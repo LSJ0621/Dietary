@@ -9,6 +9,8 @@ const tsTransform = { '^.+\\.(t|j)s$': 'ts-jest' };
 
 const config: Config = {
   rootDir: '.',
+  // 통합·e2e가 같은 테스트 DB를 공유하므로 spec 간·프로젝트 간 직렬 실행 강제.
+  maxWorkers: 1,
   projects: [
     {
       displayName: 'unit',
