@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, Project, ProjectStatus } from '@prisma/client';
+import * as fs from 'fs/promises';
+import * as path from 'path';
+import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/error-code.enum';
 import { BusinessException } from '../common/exceptions/business.exception';
@@ -11,6 +14,27 @@ import {
   formatDateOnly,
   toProjectResponse,
 } from './dto/project-response.dto';
+import { CoverImageResponseDto } from './dto/cover-image-response.dto';
+
+// 표지 이미지 허용 MIME (docs/api/01-project.md §7 — jpg/png/webp)
+const ALLOWED_COVER_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+
+// MIME → 파일 확장자 매핑. 응답 경로의 확장자가 실제 컨텐츠와 일치하도록 강제.
+const MIME_EXTENSION: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+
+// 최대 파일 크기 — 10MB. FileInterceptor `limits` 대신 service에서 직접 검사해 docs SoT 코드(FILE_TOO_LARGE)를 그대로 사용.
+const MAX_COVER_BYTES = 10 * 1024 * 1024;
+
+// 디스크 저장 위치 — docs/api/01-project.md §7 그대로 `data/images/covers/`.
+const COVER_DIR = path.join('data', 'images', 'covers');
 
 /**
  * Project 도메인 서비스.
@@ -266,6 +290,63 @@ export class ProjectService {
       data: { status: ProjectStatus.completed },
     });
     return toProjectResponse(closed);
+  }
+
+  // ─────────────────────────── 7. 표지 이미지 임시 업로드 ───────────────────────────
+
+  /**
+   * POST /projects/cover-image — 자원 ID 없는 임시 업로드.
+   *
+   * 책임: 파일 저장만 수행. Project 레코드 변경 X (docs/api/01-project.md §7).
+   * 응답 `coverImagePath`를 클라이언트가 #1 생성/#5 편집 본문에 실어야 실제 연결됨.
+   *
+   * 검증 위치:
+   *  - file 부재/buffer 부재 → VALIDATION_FAILED (400) — 컨트롤러에서 @UploadedFile()로 받은 직후의 안전장치
+   *  - MIME 화이트리스트 외 → INVALID_FILE_TYPE (400)
+   *  - 10MB 초과 → FILE_TOO_LARGE (413) — docs SoT 코드 일관성을 위해 interceptor.limits 대신 service에서 검사
+   *
+   * 파일명: `Date.now()-<8자 hex>.<ext>` — docs §7 예시(`1714000000-abc.jpg`)에 맞춘 형태.
+   * 항상 새 파일명으로 저장 — 원본 덮어쓰기 금지(ADR-0005, ERD 01-project §5.3).
+   */
+  async saveCoverImage(
+    file: Express.Multer.File | undefined,
+  ): Promise<CoverImageResponseDto> {
+    // file 자체가 안 들어왔거나 multer가 buffer를 못 채운 경우
+    if (!file || !file.buffer || file.size === 0) {
+      throw new BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        400,
+        '업로드 파일이 비어 있습니다.',
+      );
+    }
+
+    if (!ALLOWED_COVER_MIME_TYPES.has(file.mimetype)) {
+      throw new BusinessException(
+        ErrorCode.INVALID_FILE_TYPE,
+        400,
+        '지원하지 않는 이미지 형식입니다. (jpg/png/webp만 허용)',
+      );
+    }
+
+    if (file.size > MAX_COVER_BYTES) {
+      throw new BusinessException(
+        ErrorCode.FILE_TOO_LARGE,
+        413,
+        '이미지 크기는 최대 10MB까지 허용됩니다.',
+      );
+    }
+
+    const ext = MIME_EXTENSION[file.mimetype];
+    const filename = `${Date.now()}-${randomBytes(4).toString('hex')}${ext}`;
+
+    // 디렉토리 없으면 생성. docker-compose backend 컨테이너 cwd 기준 상대 경로.
+    await fs.mkdir(COVER_DIR, { recursive: true });
+    const fullPath = path.join(COVER_DIR, filename);
+    await fs.writeFile(fullPath, file.buffer);
+
+    // 응답은 항상 forward slash 경로 (Windows path.join 결과 정규화)
+    const coverImagePath = `${COVER_DIR}/${filename}`.replace(/\\/g, '/');
+    return { coverImagePath };
   }
 
   // ─────────────────────────── 내부 유틸 ───────────────────────────

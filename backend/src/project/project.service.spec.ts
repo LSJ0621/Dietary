@@ -1,8 +1,16 @@
 import { Test } from '@nestjs/testing';
 import { Prisma, ProjectStatus } from '@prisma/client';
+import * as fs from 'fs/promises';
 import { ProjectService } from './project.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/error-code.enum';
+
+// fs/promises 모듈 자체를 mock — 디스크 IO 차단.
+// happy spec의 다른 테스트는 fs를 호출하지 않으므로 모듈 mock 영향 없음.
+jest.mock('fs/promises', () => ({
+  mkdir: jest.fn(),
+  writeFile: jest.fn(),
+}));
 
 /**
  * Project 서비스 1차 패스 spec — happy path + T1 시나리오 (RED-first).
@@ -293,6 +301,73 @@ describe('unit: ProjectService', () => {
         where: { id: 'cuid_p1' },
         data: { status: ProjectStatus.completed },
       });
+    });
+  });
+
+  // ─────────────────────────── saveCoverImage — happy ───────────────────────────
+
+  /**
+   * 표지 이미지 임시 업로드 — 디스크 IO는 jest.spyOn으로 격리.
+   * 이 describe 블록 안에서만 fs 모킹이 활성화되어 다른 테스트에 영향을 주지 않음.
+   */
+  describe('saveCoverImage — happy path', () => {
+    const mkdirMock = fs.mkdir as jest.Mock;
+    const writeFileMock = fs.writeFile as jest.Mock;
+
+    beforeEach(() => {
+      mkdirMock.mockReset().mockResolvedValue(undefined);
+      writeFileMock.mockReset().mockResolvedValue(undefined);
+      // Date.now() 결과를 고정해 파일명에서 timestamp 부분을 단정 가능하게
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-04-25T00:00:00.000Z'));
+    });
+
+    const buildFile = (
+      overrides: Partial<Express.Multer.File> = {},
+    ): Express.Multer.File =>
+      ({
+        fieldname: 'file',
+        originalname: 'cover.jpg',
+        encoding: '7bit',
+        mimetype: 'image/jpeg',
+        buffer: Buffer.from('fake-image-bytes'),
+        size: 16,
+        ...overrides,
+        // multer 가 채우는 나머지 필드는 사용하지 않으므로 cast 로 우회
+      }) as Express.Multer.File;
+
+    it('jpg 업로드 성공 → coverImagePath 반환 + data/images/covers/ 에 저장', async () => {
+      const file = buildFile();
+
+      const res = await service.saveCoverImage(file);
+
+      // 응답 키는 docs/api/01-project.md §7 의 `coverImagePath`
+      expect(res).toEqual({
+        coverImagePath: expect.stringMatching(
+          /^data\/images\/covers\/\d+-[0-9a-f]{8}\.jpg$/,
+        ),
+      });
+
+      // 디렉토리 자동 생성 + 새 파일명으로 저장
+      expect(mkdirMock).toHaveBeenCalledWith(
+        expect.stringContaining('data'),
+        { recursive: true },
+      );
+      expect(writeFileMock).toHaveBeenCalledTimes(1);
+      const writtenPath = writeFileMock.mock.calls[0][0] as string;
+      expect(writtenPath).toMatch(/data[\\/]images[\\/]covers[\\/]/);
+    });
+
+    it('png/webp 도 같은 정책으로 저장 — 응답 확장자가 MIME 과 일치', async () => {
+      const png = await service.saveCoverImage(
+        buildFile({ mimetype: 'image/png' }),
+      );
+      const webp = await service.saveCoverImage(
+        buildFile({ mimetype: 'image/webp' }),
+      );
+
+      expect(png.coverImagePath).toMatch(/\.png$/);
+      expect(webp.coverImagePath).toMatch(/\.webp$/);
     });
   });
 });

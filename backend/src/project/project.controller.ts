@@ -6,7 +6,10 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ProjectService } from './project.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import {
@@ -17,16 +20,26 @@ import {
   PaginatedResponseDto,
 } from '../common/dto/paginated-response.dto';
 import { ProjectResponseDto } from './dto/project-response.dto';
+import { CoverImageResponseDto } from './dto/cover-image-response.dto';
 
 /**
  * Project HTTP 라우팅. 비즈니스 로직은 ProjectService 가 담당.
- * docs/api/01-project.md 의 엔드포인트 6개와 1:1 매핑.
- *
- * 주의: 표지 이미지 임시 업로드(POST /projects/cover-image)는 2차 패스에서 추가 예정.
+ * docs/api/01-project.md 의 엔드포인트 7개와 1:1 매핑.
  */
 @Controller('projects')
 export class ProjectController {
   constructor(private readonly service: ProjectService) {}
+
+  // 7. POST /projects/cover-image
+  // 정적 경로는 :id 보다 먼저 선언. file 필드명은 docs/api/README §3.5에 따라 'file' 고정.
+  // FileInterceptor의 `limits` 옵션은 의도적으로 미설정 — service에서 FILE_TOO_LARGE 코드로 직접 검증해 docs SoT와 일치시킴.
+  @Post('cover-image')
+  @UseInterceptors(FileInterceptor('file'))
+  uploadCoverImage(
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<CoverImageResponseDto> {
+    return this.service.saveCoverImage(file);
+  }
 
   // 1. POST /projects
   @Post()
