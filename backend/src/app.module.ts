@@ -5,9 +5,10 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ProjectModule } from './project/project.module';
 import { BrowseModule } from './browse/browse.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { DailyEntryModule } from './daily-entry/daily-entry.module';
 
 @Module({
-  imports: [PrismaModule, ProjectModule, BrowseModule, DashboardModule],
+  imports: [PrismaModule, ProjectModule, BrowseModule, DashboardModule, DailyEntryModule],
   controllers: [AppController],
   providers: [AppService],
 })
