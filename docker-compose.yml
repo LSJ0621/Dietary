@@ -39,6 +39,7 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
+      - /app/generated  # 호스트 macOS native Prisma binary가 alpine 컨테이너에 마운트되는 것 차단
     depends_on:
       postgres:
         condition: service_healthy
@@ -61,3 +62,40 @@ services:
       - /app/.next
     depends_on:
       - backend
+
+  # ====== Test profile ======
+  # `docker-compose --profile test up --abort-on-container-exit` 한 줄로
+  # 모든 테스트(unit + integration + e2e smoke)를 격리된 컨테이너에서 실행.
+  # 운영 컨테이너(postgres/backend/frontend)와 별도라 데이터 오염 X.
+  # tmpfs 메모리 디스크라 매 실행 깨끗 + 빠름.
+
+  postgres-test:
+    image: postgres:17-alpine
+    container_name: sweetbook-postgres-test
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: sweetbook
+      POSTGRES_PASSWORD: sweetbook
+      POSTGRES_DB: sweetbook_test
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sweetbook -d sweetbook_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  backend-test:
+    build:
+      context: ./backend
+      target: test
+    container_name: sweetbook-backend-test
+    profiles: ["test"]
+    environment:
+      DATABASE_URL: postgresql://sweetbook:sweetbook@postgres-test:5432/sweetbook_test
+      NODE_ENV: test
+    depends_on:
+      postgres-test:
+        condition: service_healthy

@@ -1,15 +1,117 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// SweetBook 데이터 모델 — 4 엔티티 + 3 enum
+// 식별자(필드명·enum 값)는 docs/erd 카탈로그와 1:1 일치. 변경 시 양쪽 동기화 필수.
+//
+// 부분 유니크 인덱스(활성 프로젝트·DailyEntry·Meal·Order 처리 미완) 및
+// CHECK 제약(endDate≥startDate, rangeEnd≥rangeStart)은 Prisma 스키마로 표현 불가 →
+// 첫 마이그레이션 SQL에 raw SQL로 추가 (ERD README §4.5 참조).
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  // ts-jest(CommonJS) 호환을 위해 legacy prisma-client-js 사용.
+  // output 미지정 → 기본값 node_modules/.prisma/client (표준 @prisma/client import 경로).
+  // 사용자 정의 output 경로는 nest build 시 dist에 복사되지 않아 운영 컨테이너에서 require 실패함.
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ====== Enums ======
+
+enum ProjectStatus {
+  active
+  completed
+}
+
+enum MealSlot {
+  breakfast
+  lunch
+  dinner
+  snack
+}
+
+enum OrderStatus {
+  pending
+  processing
+  completed
+  cancelled
+}
+
+// ====== Models ======
+
+/// 다이어트 여정 컨테이너. 활성(status='active' AND deletedAt IS NULL)은 동시 1개만 허용.
+model Project {
+  id             String        @id @default(cuid())
+  name           String
+  startDate      DateTime      @db.Date
+  endDate        DateTime      @db.Date
+  status         ProjectStatus @default(active)
+  coverImagePath String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  dailyEntries DailyEntry[]
+  orders       Order[]
+
+  @@index([status, deletedAt])
+}
+
+/// 프로젝트 기간 내 하루 1건. (projectId, date) 부분 유니크(deletedAt IS NULL).
+model DailyEntry {
+  id         String    @id @default(cuid())
+  projectId  String
+  date       DateTime  @db.Date
+  weight     Float?
+  reflection String?   @db.Text
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  meals   Meal[]
+
+  @@index([projectId, deletedAt])
+}
+
+/// 끼니 — 4 슬롯(breakfast/lunch/dinner/snack). (dailyEntryId, slot) 부분 유니크.
+model Meal {
+  id           String    @id @default(cuid())
+  dailyEntryId String
+  slot         MealSlot
+  foodName     String?
+  imagePath    String?
+  carbs        Float?
+  protein      Float?
+  fat          Float?
+  calories     Float?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  dailyEntry DailyEntry @relation(fields: [dailyEntryId], references: [id], onDelete: Restrict)
+
+  @@index([dailyEntryId, deletedAt])
+}
+
+/// 책 주문 — snapshot에 콘텐츠 박제(ADR-0005). 상태(status·*At)는 본체 컬럼.
+/// 처리 미완(pending/processing) 유일성은 raw SQL 부분 유니크 인덱스로 강제.
+model Order {
+  id           String      @id @default(cuid())
+  projectId    String
+  rangeStart   DateTime    @db.Date
+  rangeEnd     DateTime    @db.Date
+  status       OrderStatus @default(pending)
+  processingAt DateTime?
+  completedAt  DateTime?
+  cancelledAt  DateTime?
+  snapshot     Json
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  deletedAt    DateTime?
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, status, deletedAt])
 }

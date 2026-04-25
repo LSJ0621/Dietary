@@ -19,6 +19,9 @@ build/
 **/build/
 **/.next/
 
+# === Prisma 생성 클라이언트 ===
+**/generated/
+
 # === Claude Code 로컬 개인 설정 ===
 .claude/settings.local.json
 CLAUDE.local.md

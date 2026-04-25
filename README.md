@@ -43,6 +43,17 @@ FRONTEND_PORT=3000
 
 `NEXT_PUBLIC_API_URL`도 `BACKEND_PORT`를 바꾸면 같이 맞춰 준다 (예: `http://localhost:4001`).
 
+### 테스트 실행 (선택, 약 1~2분)
+
+```bash
+docker-compose --profile test up --abort-on-container-exit
+# → unit + integration + e2e smoke 결과를 콘솔에 출력한 뒤 컨테이너 자동 종료.
+```
+
+`--profile test`를 붙이지 않으면 테스트 컨테이너는 뜨지 않는다. 운영 환경(`docker-compose up`)과 완전히 분리되어 있어 데이터 오염이 없다.
+
+테스트 전략은 [`docs/test-strategy.md`](./docs/test-strategy.md) 참조 — 3 레이어(Service unit / 통합 / E2E smoke), 2-패스 분리, T1 카탈로그 8개.
+
 ## 3. 완성한 레벨
 
 **현재 상태: 초기 환경 세팅 단계.** 프레임워크 스캐폴드와 Docker 기동 환경까지 완료. 기능 구현(Lv1~3)은 후속 작업.
@@ -110,3 +121,50 @@ SweetBook/
 - **데이터 모델링에 집중** — Lv3의 핵심은 직렬화 능력이며, JSON+ZIP 포맷이 파트너 파이프라인 친화적 (ADR-0006)
 
 더 시간이 있었다면 추가했을 기능은 [`docs/prd/99-post-mvp.md`](./docs/prd/99-post-mvp.md) 참조.
+
+## 7. 개발 (지원자용)
+
+### 호스트에서 직접 실행
+
+```bash
+cd backend && npm install
+cd frontend && npm install
+
+# 백엔드 dev (Docker 없이 호스트에서)
+cd backend && npm run start:dev   # 3001
+
+# 프론트엔드 dev
+cd frontend && npm run dev        # 3000
+
+# 백엔드 테스트 (호스트)
+cd backend && npm run test:unit          # Service 단위, Prisma mock
+cd backend && npm run test:integration   # 실제 테스트 DB 필요 (5433)
+cd backend && npm run test:all           # unit + integration + e2e
+```
+
+### 테스트 DB 분리 (호스트 integration 실행 시)
+
+```bash
+# 1) 테스트 DB만 띄우기
+docker-compose --profile test up -d postgres-test
+
+# 2) .env.test 준비 (5433 가리킴)
+cp .env.test.example .env.test
+
+# 3) 마이그레이션 + integration 실행
+cd backend && DATABASE_URL=postgresql://sweetbook:sweetbook@localhost:5433/sweetbook_test \
+  npx prisma migrate deploy
+cd backend && npm run test:integration
+```
+
+운영 DB(`5432`)와 테스트 DB(`5433`)는 별도 Postgres 컨테이너이며, 테스트 DB는 `tmpfs` 메모리 디스크라 매 기동 시 깨끗.
+
+### 식별자 검증
+
+`docs/erd`·`docs/api`와 코드의 식별자(필드명·ErrorCode 등) 일치 검사:
+
+```bash
+cd backend && npm run verify:identifiers
+```
+
+도메인 작업 진입 전 매번 실행 권장.
