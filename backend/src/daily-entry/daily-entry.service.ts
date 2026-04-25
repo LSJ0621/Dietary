@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { DailyEntry, Meal, Prisma } from '@prisma/client';
+import { promises as fs } from 'fs';
+import { randomBytes } from 'crypto';
+import * as path from 'path';
+import { DailyEntry, Meal, MealSlot, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/error-code.enum';
 import { BusinessException } from '../common/exceptions/business.exception';
@@ -15,6 +18,17 @@ import {
   toDailyEntryResponse,
   toDailyEntrySummary,
 } from './dto/daily-entry-response.dto';
+import { MealImageResponseDto } from './dto/meal-image-response.dto';
+
+// 끼니 이미지 업로드 정책 — docs/api/02 §5 + README §3.5
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10MB
+const ALLOWED_MIME_TO_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg', // 일부 클라이언트가 잘못 보내는 케이스 보강
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+const IMAGE_DIR = 'data/images';
 
 /**
  * DailyEntry + Meal 도메인 서비스.
@@ -216,6 +230,94 @@ export class DailyEntryService {
     });
   }
 
+  // ─────────────────────────── 5. 끼니 이미지 업로드 ───────────────────────────
+
+  /**
+   * POST /projects/:projectId/entries/:date/meals/:slot/image
+   * docs/api/02-daily-entry.md §5 SoT.
+   *
+   * 정책 요약:
+   *  - 업로드 자체는 Meal/DailyEntry row 를 만들지 않는다 (§5 비즈니스 규칙).
+   *    파일 디스크 저장 후 imagePath 만 반환. 실제 끼니 연결은 PUT upsert 본문이 담당.
+   *  - 새 업로드는 항상 새 파일명으로 저장 (README §3.5, ADR-0005). 원본 덮어쓰기 금지 —
+   *    주문 스냅샷이 경로로 박제하므로 무결성을 보호한다.
+   *  - 검증 순서: file 존재 → MIME → size → slot enum → date 형식 → project → 기간.
+   *    빠른 입력 검증을 앞에 둬 디스크 I/O 전에 실패시킨다.
+   *
+   * 에러 표(§5):
+   *  - PROJECT_NOT_FOUND(404), DATE_OUT_OF_PROJECT_RANGE(422),
+   *    INVALID_SLOT(400), INVALID_FILE_TYPE(400), FILE_TOO_LARGE(413).
+   *  - file 누락 자체는 §5 표에 명시 코드가 없으므로 VALIDATION_FAILED(400) 사용.
+   */
+  async saveMealImage(
+    projectId: string,
+    dateParam: string,
+    slot: string,
+    file: Express.Multer.File | undefined,
+  ): Promise<MealImageResponseDto> {
+    // 1) file 존재
+    if (!file) {
+      throw new BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        400,
+        'file 필드가 비어 있습니다.',
+      );
+    }
+
+    // 2) MIME 타입 화이트리스트 — jpg/png/webp 만 허용
+    const ext = ALLOWED_MIME_TO_EXT[file.mimetype];
+    if (!ext) {
+      throw new BusinessException(
+        ErrorCode.INVALID_FILE_TYPE,
+        400,
+        '허용되지 않는 파일 형식입니다. (jpg/png/webp만 가능)',
+      );
+    }
+
+    // 3) size — FileInterceptor limits 가 한 번 거르지만 일관된 비즈니스 코드 응답을
+    //    보장하려고 service 에서도 보강 검사한다 (limits 만 의존 시 NestJS 가 다른 status 던질 수 있음).
+    if (file.size > MAX_IMAGE_BYTES) {
+      throw new BusinessException(
+        ErrorCode.FILE_TOO_LARGE,
+        413,
+        '파일 크기는 10MB 이하여야 합니다.',
+      );
+    }
+
+    // 4) slot enum — URL 파라미터라 ValidationPipe 가 닿지 않음. service 에서 직접 검증.
+    if (!isValidMealSlot(slot)) {
+      throw new BusinessException(
+        ErrorCode.INVALID_SLOT,
+        400,
+        'slot은 breakfast/lunch/dinner/snack 중 하나여야 합니다.',
+      );
+    }
+
+    // 5) date 형식 + 6) project 존재 + 7) 기간 검증
+    const dateOnly = parseDateOnly(dateParam);
+    const project = await this.requireActiveProject(projectId);
+    if (
+      dateOnly.getTime() < project.startDate.getTime() ||
+      dateOnly.getTime() > project.endDate.getTime()
+    ) {
+      throw new BusinessException(
+        ErrorCode.DATE_OUT_OF_PROJECT_RANGE,
+        422,
+        '프로젝트 기간을 벗어난 날짜입니다.',
+      );
+    }
+
+    // 8) 디스크 저장 — 새 파일명. 예: 2026-04-20-3f9a1c2d4e5f6071.jpg
+    const filename = `${dateParam}-${randomBytes(8).toString('hex')}.${ext}`;
+    const relPath = path.posix.join(IMAGE_DIR, filename);
+    const absDir = path.resolve(process.cwd(), IMAGE_DIR);
+    await fs.mkdir(absDir, { recursive: true });
+    await fs.writeFile(path.join(absDir, filename), file.buffer);
+
+    // 9) 응답 — Meal/DailyEntry update 없이 경로 문자열만 반환 (§5 비즈니스 규칙)
+    return { imagePath: relPath };
+  }
+
   // ─────────────────────────── 내부 헬퍼 ───────────────────────────
 
   /**
@@ -244,6 +346,15 @@ export class DailyEntryService {
  * 'YYYY-MM-DD' 문자열 → UTC 자정 Date.
  * URL 파라미터로 들어오는 date 는 DTO 가 닿지 않으므로 여기서 형식 검증.
  */
+/**
+ * 문자열이 MealSlot enum 값인지 확인.
+ * URL 파라미터로 들어오는 slot 은 ValidationPipe 가 닿지 않으므로 service 에서 분기.
+ * Prisma 가 export 한 MealSlot 객체의 키를 진실로 사용해 enum 변경 시 자동 동기화.
+ */
+function isValidMealSlot(s: string): s is MealSlot {
+  return Object.prototype.hasOwnProperty.call(MealSlot, s);
+}
+
 function parseDateOnly(s: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) {
     throw new BusinessException(

@@ -1,8 +1,23 @@
 import { Test } from '@nestjs/testing';
 import { ProjectStatus } from '@prisma/client';
+import { promises as fs } from 'fs';
 import { DailyEntryService } from './daily-entry.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/error-code.enum';
+
+// 끼니 이미지 업로드 spec 에서 디스크 I/O 를 격리하려고 fs.promises 를 mock 한다.
+// 다른 describe 는 fs 를 호출하지 않으므로 영향 없음.
+jest.mock('fs', () => {
+  const actual = jest.requireActual('fs');
+  return {
+    ...actual,
+    promises: {
+      ...actual.promises,
+      mkdir: jest.fn().mockResolvedValue(undefined),
+      writeFile: jest.fn().mockResolvedValue(undefined),
+    },
+  };
+});
 
 /**
  * DailyEntry 서비스 1차 패스 spec — happy path + T1 시나리오 (RED-first).
@@ -341,6 +356,120 @@ describe('unit: DailyEntryService', () => {
       await expect(service.remove('cuid_p1', '2026-04-20')).rejects.toMatchObject({
         code: ErrorCode.ENTRY_NOT_FOUND,
       });
+    });
+  });
+
+  // ─────────────────────────── saveMealImage — 끼니 이미지 업로드 ───────────────────────────
+
+  describe('saveMealImage — 끼니 이미지 업로드 (docs/api/02 §5)', () => {
+    // 합법 jpg 1KB. 실제 디스크 I/O 는 fs mock 으로 격리.
+    const okFile = (over: Partial<Express.Multer.File> = {}): Express.Multer.File =>
+      ({
+        fieldname: 'file',
+        originalname: 'meal.jpg',
+        encoding: '7bit',
+        mimetype: 'image/jpeg',
+        size: 1024,
+        buffer: Buffer.from('fake-jpg-bytes'),
+        ...over,
+      }) as unknown as Express.Multer.File;
+
+    beforeEach(() => {
+      (fs.mkdir as jest.Mock).mockClear();
+      (fs.writeFile as jest.Mock).mockClear();
+      (fs.mkdir as jest.Mock).mockResolvedValue(undefined);
+      (fs.writeFile as jest.Mock).mockResolvedValue(undefined);
+    });
+
+    // ── happy path ──
+    it('정상 — 새 파일명으로 디스크 저장 후 imagePath 반환 (Meal/DailyEntry update X)', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+
+      const res = await service.saveMealImage(
+        'cuid_p1',
+        '2026-04-20',
+        'breakfast',
+        okFile(),
+      );
+
+      // §5 응답 — `imagePath` 만 노출. data/images/ prefix + jpg 확장자 보장
+      expect(res).toEqual({ imagePath: expect.stringMatching(/^data\/images\/2026-04-20-[0-9a-f]{16}\.jpg$/) });
+      // §5 비즈니스 규칙 — 업로드는 Meal/DailyEntry row 를 만들지 않는다
+      expect(prisma.dailyEntry.findFirst).not.toHaveBeenCalled();
+      expect(prisma.meal.create).not.toHaveBeenCalled();
+      expect(prisma.meal.update).not.toHaveBeenCalled();
+      // README §3.5 — 디렉터리 생성 후 새 파일명으로 한 번만 write
+      expect(fs.mkdir).toHaveBeenCalledTimes(1);
+      expect(fs.writeFile).toHaveBeenCalledTimes(1);
+    });
+
+    it('webp/png 도 허용 — 확장자 매핑 일치', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+
+      const r1 = await service.saveMealImage('cuid_p1', '2026-04-20', 'lunch', okFile({ mimetype: 'image/png' }));
+      const r2 = await service.saveMealImage('cuid_p1', '2026-04-20', 'dinner', okFile({ mimetype: 'image/webp' }));
+
+      expect(r1.imagePath.endsWith('.png')).toBe(true);
+      expect(r2.imagePath.endsWith('.webp')).toBe(true);
+    });
+
+    it('동일 파일을 두 번 업로드해도 새 파일명이 부여된다 — 원본 덮어쓰기 금지(ADR-0005)', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+
+      const a = await service.saveMealImage('cuid_p1', '2026-04-20', 'breakfast', okFile());
+      const b = await service.saveMealImage('cuid_p1', '2026-04-20', 'breakfast', okFile());
+
+      expect(a.imagePath).not.toBe(b.imagePath);
+    });
+
+    // ── 검증 분기 ──
+    it('file 누락 → VALIDATION_FAILED(400) — §5 표 외 케이스의 폴백', async () => {
+      await expect(
+        service.saveMealImage('cuid_p1', '2026-04-20', 'breakfast', undefined),
+      ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
+      // 디스크/DB 어느 쪽도 닿지 않음
+      expect(fs.writeFile).not.toHaveBeenCalled();
+      expect(prisma.project.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('허용되지 않는 MIME → INVALID_FILE_TYPE(400)', async () => {
+      await expect(
+        service.saveMealImage('cuid_p1', '2026-04-20', 'breakfast', okFile({ mimetype: 'application/pdf' })),
+      ).rejects.toMatchObject({ code: ErrorCode.INVALID_FILE_TYPE });
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
+
+    it('10MB 초과 → FILE_TOO_LARGE(413) — service 가 limits 와 별개로 보강 검사', async () => {
+      await expect(
+        service.saveMealImage('cuid_p1', '2026-04-20', 'breakfast', okFile({ size: 10 * 1024 * 1024 + 1 })),
+      ).rejects.toMatchObject({ code: ErrorCode.FILE_TOO_LARGE });
+    });
+
+    it('slot enum 외 값 → INVALID_SLOT(400) — URL 파라미터라 ValidationPipe 미적용', async () => {
+      await expect(
+        service.saveMealImage('cuid_p1', '2026-04-20', 'midnight', okFile()),
+      ).rejects.toMatchObject({ code: ErrorCode.INVALID_SLOT });
+      // slot 검증은 project 조회 이전이라 DB 호출 X
+      expect(prisma.project.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('PROJECT_NOT_FOUND(404) — 프로젝트 미존재/소프트삭제', async () => {
+      prisma.project.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.saveMealImage('missing', '2026-04-20', 'breakfast', okFile()),
+      ).rejects.toMatchObject({ code: ErrorCode.PROJECT_NOT_FOUND });
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
+
+    it('DATE_OUT_OF_PROJECT_RANGE(422) — 프로젝트 기간 밖 날짜', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+
+      await expect(
+        service.saveMealImage('cuid_p1', '2026-01-31', 'breakfast', okFile()),
+      ).rejects.toMatchObject({ code: ErrorCode.DATE_OUT_OF_PROJECT_RANGE });
+      // 검증 실패 시 디스크 저장 일어나지 않아야 함
+      expect(fs.writeFile).not.toHaveBeenCalled();
     });
   });
 });
