@@ -1,0 +1,41 @@
+# === 환경변수 (비밀 정보 — 절대 커밋 금지) ===
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+!.env.example
+!**/.env.example
+
+# === 의존성 ===
+node_modules/
+**/node_modules/
+
+# === 빌드 산출물 ===
+dist/
+build/
+.next/
+**/dist/
+**/build/
+**/.next/
+
+# === Claude Code 로컬 개인 설정 ===
+.claude/settings.local.json
+CLAUDE.local.md
+
+# === Docker 볼륨 (로컬 DB / 업로드 이미지) ===
+data/
+!data/.gitkeep
+
+# === 테스트 커버리지 ===
+coverage/
+**/coverage/
+
+# === 로그·임시 ===
+*.log
+.DS_Store
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,15 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# 의존성 설치
+COPY package*.json ./
+RUN npm ci
+
+# 소스 복사
+COPY . .
+
+EXPOSE 3000
+
+# dev 모드 기동 (Next.js + Turbopack)
+CMD ["npm", "run", "dev", "--", "-H", "0.0.0.0"]
