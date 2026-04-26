@@ -3006,7 +3006,7 @@
   gap: 6px;
 }
 
-.diet-history-header h1 {
+.diet-history-header h2 {
   margin: 0;
   font-size: 22px;
   font-weight: 800;
@@ -3312,5 +3312,643 @@
   }
   .diet-history-more-spin {
     animation: none !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   05-entry — 일일 기록 작성·편집 화면
+   /entries/{date} · /projects/{id}/entries/{date}
+   ───────────────────────────────────────────────────────────────────── */
+
+.diet-entry-page {
+  width: 100%;
+}
+
+.diet-entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 80px; /* sticky 액션바 자리 */
+}
+
+/* ── 진입 헤더 ─────────────────────────────────────────────────── */
+
+.diet-entry-form-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 22px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.diet-entry-form-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: #3a423a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-entry-form-back:hover {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.diet-entry-form-headtext {
+  flex: 1;
+  min-width: 0;
+}
+
+.diet-entry-form-headtext h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.diet-entry-form-date {
+  color: #3a423a;
+}
+
+.diet-entry-form-submeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.diet-entry-form-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: oklch(0.93 0.05 145);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.diet-entry-form-badge.is-completed {
+  background: oklch(0.94 0.01 250);
+  color: var(--muted-foreground);
+}
+
+.diet-entry-form-mode {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+/* ── 끼니 4슬롯 그리드 ────────────────────────────────────────── */
+
+.diet-entry-meals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.diet-entry-slot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 6px 18px rgba(82, 74, 58, 0.05);
+}
+
+.diet-entry-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.diet-entry-slot-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #4e5f49;
+}
+
+.diet-entry-slot-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.diet-entry-slot-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(55, 62, 51, 0.16);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.diet-entry-slot-clear:hover {
+  background: rgba(244, 241, 230, 0.55);
+  color: #3a423a;
+}
+
+.diet-entry-slot-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diet-entry-slot-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.diet-entry-slot-field label {
+  color: #3a423a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.diet-entry-slot-field input[type="text"],
+.diet-entry-slot-field input[type="number"] {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(55, 62, 51, 0.16);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 13px;
+  font-family: inherit;
+  transition: border-color 120ms ease;
+}
+
+.diet-entry-slot-field input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  border-color: rgba(102, 141, 91, 0.45);
+}
+
+.diet-entry-slot-field input::placeholder {
+  color: rgba(70, 75, 68, 0.42);
+}
+
+.diet-entry-slot-counter {
+  position: absolute;
+  right: 4px;
+  bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.diet-entry-slot-counter.is-warn {
+  color: oklch(0.55 0.16 60);
+  font-weight: 700;
+}
+
+.diet-entry-slot-macros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* ── 사진 업로더 ──────────────────────────────────────────────── */
+
+.diet-entry-photo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diet-entry-photo-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 1.5;
+  padding: 14px;
+  border: 1.5px dashed rgba(55, 62, 51, 0.24);
+  border-radius: 10px;
+  background: rgba(244, 241, 230, 0.4);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.diet-entry-photo-drop:hover,
+.diet-entry-photo-drop:focus-visible {
+  border-color: rgba(102, 141, 91, 0.6);
+  background: rgba(225, 230, 217, 0.42);
+  outline: none;
+}
+
+/* label htmlFor=input(sr-only) 패턴 — 키보드 포커스가 input에 들어오면
+   부모 .diet-entry-photo에 outline을 그려 사용자가 어디 포커스됐는지 보이게. */
+.diet-entry-photo:has(input:focus-visible) .diet-entry-photo-drop {
+  border-color: rgba(102, 141, 91, 0.6);
+  background: rgba(225, 230, 217, 0.42);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.diet-entry-photo-drop.is-dragover {
+  border-color: var(--primary);
+  background: rgba(225, 230, 217, 0.6);
+  color: #3a423a;
+}
+
+.diet-entry-photo-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #3a423a;
+}
+
+.diet-entry-photo-hint {
+  font-size: 11px;
+}
+
+.diet-entry-photo-uploading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.diet-entry-photo-spinner {
+  animation: diet-entry-spin 700ms linear infinite;
+}
+
+@keyframes diet-entry-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.diet-entry-photo-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(244, 241, 230, 0.4);
+}
+
+.diet-entry-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: diet-entry-fade-in 250ms ease;
+}
+
+@keyframes diet-entry-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.diet-entry-photo-remove {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(180, 70, 50, 0.22);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--destructive);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.diet-entry-photo-remove:hover {
+  background: rgba(180, 70, 50, 0.06);
+}
+
+.diet-entry-photo-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(190, 110, 90, 0.32);
+  border-radius: 8px;
+  background: rgba(255, 240, 235, 0.7);
+  color: #8c4a3a;
+  font-size: 11px;
+}
+
+.diet-entry-photo-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgba(140, 74, 58, 0.32);
+  border-radius: 6px;
+  background: #fff;
+  color: #8c4a3a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── 체중 + 회고 ──────────────────────────────────────────────── */
+
+.diet-entry-meta-card {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 3fr);
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 6px 18px rgba(82, 74, 58, 0.05);
+}
+
+.diet-entry-meta-weight {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.diet-entry-meta-weight label,
+.diet-entry-meta-reflection label {
+  color: #3a423a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.diet-entry-meta-weight input {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgba(55, 62, 51, 0.16);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.diet-entry-meta-weight input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  border-color: rgba(102, 141, 91, 0.45);
+}
+
+.diet-entry-meta-reflection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.diet-entry-meta-reflection textarea {
+  width: 100%;
+  min-height: 88px;
+  max-height: 220px;
+  padding: 10px 12px;
+  border: 1px solid rgba(55, 62, 51, 0.16);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 13px;
+  font-family: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.diet-entry-meta-reflection textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  border-color: rgba(102, 141, 91, 0.45);
+}
+
+.diet-entry-meta-reflection-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.diet-entry-meta-counter {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.diet-entry-meta-counter.is-warn {
+  color: oklch(0.55 0.16 60);
+  font-weight: 700;
+}
+
+/* ── 액션 바 ──────────────────────────────────────────────────── */
+
+.diet-entry-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 18px rgba(82, 74, 58, 0.05);
+  backdrop-filter: blur(8px);
+}
+
+.diet-entry-action-bar-left,
+.diet-entry-action-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.diet-entry-action-cancel,
+.diet-entry-action-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: #3a423a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-entry-action-cancel:hover:not(:disabled) {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.diet-entry-action-delete {
+  border-color: rgba(180, 70, 50, 0.22);
+  color: var(--destructive);
+}
+
+.diet-entry-action-delete:hover:not(:disabled) {
+  background: rgba(180, 70, 50, 0.06);
+}
+
+.diet-entry-action-cancel:disabled,
+.diet-entry-action-delete:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.diet-entry-save-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.diet-entry-action-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 8px;
+  background: #668d5b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  transition: background-color 120ms ease;
+}
+
+.diet-entry-action-save:hover:not(:disabled) {
+  background: #557c4c;
+}
+
+.diet-entry-action-save:disabled {
+  background: rgba(102, 141, 91, 0.45);
+  cursor: not-allowed;
+}
+
+.diet-entry-save-hint {
+  margin: 0;
+  max-width: 280px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  text-align: right;
+}
+
+/* ── 반응형 ────────────────────────────────────────────────────── */
+
+@media (max-width: 1023px) {
+  .diet-entry-form-header {
+    padding: 14px 16px;
+  }
+
+  /* 명세 §8 — 768~1023(태블릿)에서도 체중·회고는 세로 스택.
+     1024+ 에서만 25/75 가로 분할 유지. */
+  .diet-entry-meta-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .diet-entry-form {
+    gap: 12px;
+    padding-bottom: 110px; /* sticky 액션바 + safe-area */
+  }
+
+  .diet-entry-meals {
+    grid-template-columns: 1fr;
+  }
+
+  .diet-entry-meta-card {
+    grid-template-columns: 1fr;
+  }
+
+  .diet-entry-slot-macros {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* 모바일 — 액션 바를 화면 하단 sticky로 (§8)
+     - z-index: 5 — 위 카드들 위로 떠야 화면 하단에 고정되어 보임
+     - box-shadow 위로 — sticky 경계가 보이도록
+     - background: var(--card) — 살짝 투명한 카드 배경 대신 불투명. 카드 위로 겹쳐 떠도 가독성 확보 */
+  .diet-entry-action-bar {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    margin: 0 -16px -16px;
+    border-radius: 14px 14px 0 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: var(--card);
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
+  }
+
+  .diet-entry-form-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .diet-entry-form-headtext h2 {
+    font-size: 16px;
+  }
+
+  .diet-entry-save-group {
+    align-items: flex-end;
+  }
+
+  .diet-entry-save-hint {
+    max-width: 200px;
+    font-size: 10px;
+  }
+}
+
+/* prefers-reduced-motion — 사진 업로드 진행·페이드 1ms 단축 (§9) */
+@media (prefers-reduced-motion: reduce) {
+  .diet-entry-photo-spinner,
+  .diet-entry-photo-img {
+    animation-duration: 1ms !important;
+  }
+  .diet-entry-form-back,
+  .diet-entry-action-cancel,
+  .diet-entry-action-delete,
+  .diet-entry-action-save,
+  .diet-entry-photo-drop {
+    transition: none !important;
   }
 }

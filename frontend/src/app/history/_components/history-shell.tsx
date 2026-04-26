@@ -43,9 +43,10 @@ export function HistoryShell({ initial, caseId, pageSize }: Props) {
 
   return (
     <section className="diet-history">
-      {/* §5.1 페이지 헤더 — "히스토리" + "책장에 N권" */}
+      {/* §5.1 페이지 헤더 — "히스토리" + "책장에 N권".
+          페이지 h1은 SiteHeader(인사말) 1개만 — 본 영역은 h2로 강등 (02·04·05 패턴 일관). */}
       <header className="diet-history-header">
-        <h1>히스토리</h1>
+        <h2>히스토리</h2>
         <p className="diet-history-subcaption">책장에 {formatTotal(total)}</p>
       </header>
 

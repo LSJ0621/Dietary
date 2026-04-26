@@ -66,6 +66,12 @@ export function ProjectShell({ project, initialDate }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
   // 좁은 폭(≤1023) — 모바일/태블릿 — 시트로 상세를 띄우고 메인 영역은 탭으로 토글
   const [isNarrow, setIsNarrow] = useState(false);
+  // 오늘 — SSR/CSR 타임존 mismatch 회피용. mount 후에만 채워서 ProjectCalendar로 전달.
+  // 컨테이너 UTC vs 브라우저 KST 차이로 today 셀이 SSR↔CSR 다르게 그려지는 hydration 경고를 차단.
+  const [today, setToday] = useState<Date | undefined>(undefined);
+  useEffect(() => {
+    setToday(new Date());
+  }, []);
 
   // ── 폭 분기 ────────────────────────────────────────────────
   // 1023 이하: 좁은 폭. 명세 §8 — 768~1023(태블릿)·<768(모바일) 모두 시트 토글 사용.
@@ -205,6 +211,7 @@ export function ProjectShell({ project, initialDate }: Props) {
         month={month}
         selectedDate={selectedDate}
         daysWithRecords={calendar.daysWithRecords}
+        today={today}
         onMonthChange={handleMonthChange}
         onSelectDate={handleSelectDate}
       />

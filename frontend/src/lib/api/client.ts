@@ -7,10 +7,18 @@ export async function apiFetch(
   path: string,
   init?: RequestInit,
 ): Promise<Response> {
+  // multipart(FormData) 본문이면 Content-Type을 직접 설정하지 않는다.
+  // 브라우저가 boundary를 포함한 multipart/form-data 헤더를 자동 부여해야 하기 때문.
+  // JSON·기타 본문은 기본으로 application/json을 부여 (기존 호출 호환).
+  const isFormData =
+    typeof FormData !== "undefined" && init?.body instanceof FormData;
+  const baseHeaders: Record<string, string> = isFormData
+    ? {}
+    : { "Content-Type": "application/json" };
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
-      "Content-Type": "application/json",
+      ...baseHeaders,
       ...(init?.headers ?? {}),
     },
   });

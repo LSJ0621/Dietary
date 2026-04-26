@@ -29,9 +29,13 @@ export function EntryDetailPanel({
   onDeleted,
 }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // 종료 프로젝트는 읽기 전용 — 편집·삭제·"이 날을 채워보기" 진입점 모두 비노출.
-  // /history/{id} 재사용 시 어떤 entry detail도 변경 가능 액션이 보이지 않도록 한다.
-  const isReadOnly = project.status === "completed";
+  // 종료 프로젝트도 편집·삭제 가능 (PRD 02 §5 + FR-L1-P06, 05-entry §10).
+  // ADR-0005 박제 정책상 원본 편집은 기존 주문 snapshot에 영향 없음.
+  // 편집 라우트만 활성·종료를 분기 — 활성: /entries/{date}, 종료: /projects/{id}/entries/{date}.
+  const isCompleted = project.status === "completed";
+  const editHref = isCompleted
+    ? `/projects/${project.id}/entries/${selectedDate}`
+    : `/entries/${selectedDate}`;
 
   const handleConfirmDelete = async () => {
     await deleteEntry(project.id, selectedDate);
@@ -51,10 +55,10 @@ export function EntryDetailPanel({
             </p>
           )}
         </div>
-        {entry && !isReadOnly && (
+        {entry && (
           <div className="diet-entry-panel-actions">
             <Link
-              href={`/entries/${selectedDate}`}
+              href={editHref}
               className="diet-entry-action-button"
               aria-label="이 날의 기록 편집"
             >
@@ -79,7 +83,7 @@ export function EntryDetailPanel({
           projectStart={project.startDate}
           projectEnd={project.endDate}
           selectedDate={selectedDate}
-          isReadOnly={isReadOnly}
+          editHref={editHref}
         />
       ) : (
         <>
@@ -130,32 +134,22 @@ function EmptyDate({
   projectStart,
   projectEnd,
   selectedDate,
-  isReadOnly,
+  editHref,
 }: {
   projectStart: string;
   projectEnd: string;
   selectedDate: string;
-  isReadOnly: boolean;
+  editHref: string;
 }) {
   const inRange = selectedDate >= projectStart && selectedDate <= projectEnd;
-  // 종료 프로젝트는 책이 닫혀 더 이상 채울 수 없음 — CTA를 숨기고 카피로 상태를 명시한다.
-  if (isReadOnly) {
-    return (
-      <div className="diet-entry-empty">
-        <CalendarOff size={28} strokeWidth={1.4} aria-hidden="true" />
-        <p>이 날은 비어 있어요. 책이 닫혀서 더 이상 채울 수 없어요.</p>
-      </div>
-    );
-  }
+  // 활성·종료 모두 동일 — "이 날은 비어 있어요." + 기간 안이면 채워보기 CTA.
+  // 종료 프로젝트도 편집 허용(05-entry §10) — 라우트만 활성/종료 분기 (editHref).
   return (
     <div className="diet-entry-empty">
       <CalendarOff size={28} strokeWidth={1.4} aria-hidden="true" />
       <p>이 날은 비어 있어요.</p>
       {inRange && (
-        <Link
-          href={`/entries/${selectedDate}`}
-          className="diet-primary-button"
-        >
+        <Link href={editHref} className="diet-primary-button">
           이 날을 채워보기
         </Link>
       )}

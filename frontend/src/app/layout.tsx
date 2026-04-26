@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "@/components/ui/sonner";
 
 const notoSansKr = Noto_Sans_KR({
   variable: "--font-noto-kr",
@@ -19,6 +20,9 @@ export const metadata: Metadata = {
 // 이유: TooltipProvider 자체가 클라이언트 컴포넌트(use client)라 layout 트리에 끼우면
 // 하위의 useId(=Sidebar) prefix가 SSR/CSR 사이에서 어긋나 hydration mismatch가 발생.
 // → 툴팁이 필요한 화면(예: 02-project)이 자체 컴포넌트 내에서 감싼다.
+//
+// Toaster: 05-entry §5.5 빈 기록 서버 422 안전망 등에서 토스트 사용. sonner 단일 인스턴스.
+// next-themes 의존을 피하기 위해 components/ui/sonner.tsx에서 theme="light" 고정.
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -26,7 +30,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body className={notoSansKr.variable}>{children}</body>
+      <body className={notoSansKr.variable}>
+        {children}
+        <Toaster position="top-center" richColors />
+      </body>
     </html>
   );
 }

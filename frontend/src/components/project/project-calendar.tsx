@@ -20,6 +20,10 @@ interface Props {
   selectedDate: string | null;
   // 마커가 찍힐 날짜들 ("YYYY-MM-DD")
   daysWithRecords: string[];
+  // 오늘 날짜 — 부모(ProjectShell)가 mount 후 클라이언트에서 결정해 내려보낸다.
+  // SSR 시점엔 undefined → react-day-picker가 today 클래스를 안 씌움 → hydration mismatch 회피.
+  // 첫 mount 직후 prop이 채워지며 today 셀에 표시가 들어온다 (한 셀 깜빡임 정도).
+  today?: Date;
   // 콜백
   onMonthChange: (month: string) => void;
   onSelectDate: (date: string) => void;
@@ -56,6 +60,7 @@ export function ProjectCalendar({
   month,
   selectedDate,
   daysWithRecords,
+  today,
   onMonthChange,
   onSelectDate,
 }: Props) {
@@ -96,6 +101,12 @@ export function ProjectCalendar({
           // 미선택→선택, 선택→재선택 모두 d가 있을 때만 콜백
           if (d) onSelectDate(dateToIso(d));
         }}
+        // today를 명시 prop으로 — SSR(컨테이너 UTC) vs CSR(브라우저 KST) 간 mismatch 회피.
+        // 라이브러리는 today prop이 undefined면 내부적으로 new Date()를 매 렌더 호출하므로
+        // SSR과 CSR이 다른 날을 today로 그릴 수 있다. 부모가 mount 전엔 의도적으로 화면 밖
+        // 날짜(1900-01-01)를 내려보내 라이브러리의 default를 차단 → SSR/CSR 모두 today 비표시 →
+        // mount 직후 진짜 오늘로 교체. (한 셀 깜빡임 정도, 의도적 트레이드오프)
+        today={today ?? new Date("1900-01-01")}
         disabled={outOfRangeMatchers}
         // 마커 modifier — 셀에 점 표시
         modifiers={{ recorded: recordDates }}
