@@ -2,14 +2,13 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-noto-kr);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-noto-kr);
+  --font-serif: var(--font-noto-kr);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,8 +38,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-cream: var(--cream);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
@@ -48,83 +50,1179 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* SweetBook — modern wellness dashboard palette (light only — 다크모드 미지원) */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  --cream: oklch(0.968 0.012 125);
+  --paper: oklch(0.995 0.003 110);
+  --ink: oklch(0.19 0.018 250);
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--cream);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+
+  --primary: oklch(0.47 0.105 155);
+  --primary-foreground: oklch(0.99 0.004 120);
+
+  --secondary: oklch(0.935 0.026 145);
+  --secondary-foreground: var(--ink);
+  --muted: oklch(0.94 0.012 240);
+  --muted-foreground: oklch(0.46 0.022 250);
+  --accent: oklch(0.9 0.06 105);
+  --accent-foreground: var(--ink);
+
+  --destructive: oklch(0.58 0.18 24);
+
+  --border: oklch(0.875 0.014 245);
+  --input: oklch(0.875 0.014 245);
+  --ring: oklch(0.55 0.09 155);
+
+  --chart-1: oklch(0.49 0.11 155);
+  --chart-2: oklch(0.72 0.13 95);
+  --chart-3: oklch(0.5 0.08 250);
+  --chart-4: oklch(0.66 0.15 32);
+  --chart-5: oklch(0.6 0.11 335);
+
+  --radius: 0.5rem;
+
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  /* 사이드바 폭 — Sidebar 클라이언트가 펼침/접힘에 따라 갱신. 펼침이 기본 */
+  --sidebar-w: 174px;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
+
   html {
     @apply font-sans;
+    font-feature-settings: "ss01", "ss02";
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image:
+      linear-gradient(180deg, oklch(0.99 0.004 120) 0%, transparent 360px),
+      radial-gradient(800px 420px at 12% -10%, oklch(0.89 0.08 105 / 0.24), transparent 60%),
+      radial-gradient(720px 360px at 90% 0%, oklch(0.8 0.08 250 / 0.14), transparent 58%);
+    background-attachment: fixed;
+    background-position: 0 0;
+  }
+
+  body, p, span, li, td, th, button, input, textarea, select, label {
+    letter-spacing: 0;
+  }
+
+  .font-heading,
+  .font-serif {
+    font-feature-settings: "kern";
+    letter-spacing: 0;
+  }
+
+  /* 숫자는 tabular figures (지표·차트 라벨) */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   디자인 셸 — 사이드바 + 메인. 사이드바 폭은 --sidebar-w로 동기화.
+   ───────────────────────────────────────────────────────────────── */
+
+.diet-app-shell {
+  min-height: 100svh;
+  color: #151815;
+  /* 사이드바 영역 전용 흰색 패널 제거 — 본문 배경이 좌측까지 이어져
+     메뉴만 자연스럽게 떠 있는 형태가 됨 */
+  background:
+    url("/design-assets/bg.png") top right / cover fixed no-repeat,
+    #fbfaf7;
+}
+
+/* ── 사이드바 (햄버거 토글) ─────────────────────────────────────── */
+
+.diet-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 50;
+  width: 174px; /* 항상 같은 폭. 접힘 시에는 transform + visibility로 화면 밖 처리 */
+  overflow: hidden;
+  /* 별도 패널·테두리·블러 없이 본문 배경 위에 메뉴만 떠 있는 형태 */
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transition: transform 200ms ease, visibility 0s linear 0s;
+}
+
+.diet-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 28px 16px 0 24px;
+}
+
+.diet-logo {
+  color: #547844;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+/* 접힘 — 사이드바 자체를 화면 밖으로. 접근성·인터랙션 모두 차단.
+   visibility: hidden으로 자식이 overflow 범위 밖에서도 안 보이도록 보장. */
+.diet-sidebar.is-collapsed {
+  transform: translateX(-100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 200ms ease, visibility 0s linear 200ms;
+}
+
+/* 접힘 상태에서 좌상단에 떠 있는 햄버거 (다시 펼치는 진입로).
+   카드 형태 없이 아이콘만 배경에 녹은 형태 — 본문에 시선이 집중되도록. */
+.diet-floating-burger {
+  position: fixed;
+  top: 22px;
+  left: 22px;
+  z-index: 60;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #4e5f49;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.diet-floating-burger:hover {
+  color: #2b302a;
+  background: rgba(36, 44, 35, 0.06);
+}
+
+.diet-floating-burger:focus-visible {
+  outline: 2px solid #6d955e;
+  outline-offset: 2px;
+}
+
+.diet-burger {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #6a7068;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-burger:hover {
+  background: rgba(0, 0, 0, 0.04);
+  color: #2b302a;
+}
+
+.diet-nav {
+  display: grid;
+  gap: 14px;
+  margin: 36px 16px 0 16px;
+}
+
+.diet-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 8px;
+  color: #646761;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.diet-nav-item svg {
+  color: #4e5f49;
+  flex-shrink: 0;
+}
+
+.diet-nav-item:hover {
+  background: rgba(225, 230, 217, 0.4);
+  color: #4a6740;
+}
+
+.diet-nav-item.is-active {
+  background: rgba(225, 230, 217, 0.72);
+  color: #55734a;
+}
+
+.diet-nav-item.is-active::before {
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 4px;
+  height: 22px;
+  border-radius: 0 4px 4px 0;
+  background: #6d955e;
+  transform: translateY(-50%);
+  content: "";
+}
+
+.diet-sidebar.is-collapsed .diet-nav-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.diet-sidebar.is-collapsed .diet-nav-item span {
+  display: none;
+}
+
+/* ── 메인 영역 ─────────────────────────────────────────────────── */
+
+.diet-main {
+  min-height: 100svh;
+  margin-left: var(--sidebar-w);
+  padding: 36px 30px 16px 36px;
+  transition: margin-left 200ms ease;
+}
+
+.diet-content {
+  width: 100%;
+  max-width: none;
+}
+
+/* ── 헤더 (인사말 + 날짜, 우측 비움) ──────────────────────────── */
+
+.diet-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 21px;
+}
+
+.diet-topbar h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.diet-topbar p {
+  margin-top: 9px;
+  color: #222722;
+  font-size: 14px;
+}
+
+/* ── 카드 공통 ─────────────────────────────────────────────────── */
+
+.diet-hero-card,
+.diet-metric-card,
+.diet-progress-card,
+.diet-chart-card,
+.diet-recent-card,
+.diet-book-cta {
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+/* ── Hero 카드 (표지 + 제목 + 오늘 기록) ──────────────────────── */
+
+.diet-hero-card {
+  display: grid;
+  grid-template-columns: minmax(153px, 220px) minmax(320px, 1fr) minmax(214px, 310px);
+  align-items: center;
+  gap: clamp(20px, 3vw, 54px);
+  min-height: 214px;
+  padding: 22px 22px;
+}
+
+.diet-cover {
+  width: 100%;
+  max-width: 220px;
+  height: 170px;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: 50% 48%;
+}
+
+.diet-project-title {
+  align-self: center;
+  padding-left: 0;
+}
+
+.diet-project-title span {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #eaf1dd;
+  color: #55734b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.diet-project-title h2 {
+  margin: 11px 0 11px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.diet-project-title p {
+  color: #303730;
+  font-size: 14px;
+}
+
+/* ── 오늘 기록 카드 (단순화 — CTA + 상태 라벨만) ──────────────── */
+
+.diet-today-card {
+  display: flex;
+  width: 100%;
+  min-height: 144px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(244, 241, 230, 0.94), rgba(237, 236, 223, 0.74));
+}
+
+.diet-today-card strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.diet-primary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  border-radius: 7px;
+  background: #668d5b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  transition: background-color 120ms ease;
+}
+
+.diet-primary-button:hover {
+  background: #557c4c;
+}
+
+.diet-today-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #2b302a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.diet-today-status .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(70, 75, 68, 0.35);
+}
+
+.diet-today-status.is-done .dot {
+  background: #6d955e;
+}
+
+/* ── 4지표 ─────────────────────────────────────────────────────── */
+
+.diet-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(13px, 1.5vw, 22px);
+  margin-top: 14px;
+}
+
+.diet-metric-card {
+  min-height: 112px;
+  padding: 15px 18px 14px;
+}
+
+.diet-metric-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #1b211b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.diet-metric-label svg {
+  color: #48613e;
+}
+
+.diet-fire {
+  color: #ff642d !important;
+}
+
+.diet-metric-card p {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.diet-metric-card p.is-loss {
+  color: #638b59;
+  font-weight: 700;
+}
+
+.diet-metric-card p.is-gain {
+  color: #c75a3b;
+  font-weight: 700;
+}
+
+.diet-metric-card p span {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.diet-metric-card small {
+  display: block;
+  margin-top: 9px;
+  color: #747870;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* ── 진행률 ────────────────────────────────────────────────────── */
+
+.diet-progress-card {
+  display: grid;
+  grid-template-columns: 86px 1fr 126px;
+  align-items: center;
+  gap: 24px;
+  min-height: 85px;
+  margin-top: 15px;
+  padding: 16px 18px;
+}
+
+.diet-progress-card strong {
+  display: block;
+  color: #1c211c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.diet-progress-card b {
+  display: block;
+  margin-top: 6px;
+  color: #638b58;
+  font-size: 29px;
+  line-height: 1;
+}
+
+.diet-progress-track {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f0eee9;
+}
+
+.diet-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #6b955e;
+}
+
+.diet-progress-card p {
+  justify-self: end;
+  color: #171d17;
+  font-size: 14px;
+}
+
+/* ── 차트 카드 ─────────────────────────────────────────────────── */
+
+.diet-chart-card {
+  min-height: 233px;
+  margin-top: 18px;
+  padding: 17px 18px 10px;
+}
+
+.diet-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.diet-section-head h2,
+.diet-recent-card h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.diet-section-head span {
+  display: block;
+  margin-top: 15px;
+  color: #697068;
+  font-size: 10px;
+}
+
+.diet-tabs {
+  display: inline-flex;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(246, 244, 239, 0.72);
+}
+
+.diet-tabs button {
+  height: 26px;
+  min-width: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #686d65;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.diet-tabs button:hover:not([aria-selected="true"]) {
+  background: rgba(255, 255, 255, 0.7);
+  color: #2b302a;
+}
+
+.diet-tabs button[aria-selected="true"],
+.diet-tabs button.is-active {
+  background: #6d945f;
+  color: #fff;
+}
+
+.diet-weight-chart {
+  display: block;
+  width: 100%;
+  /* viewBox 840:220 비율 보존 + 카드 폭에 맞춰 자동 height. preserveAspectRatio 기본(meet)
+     이라 점·라인이 비례 손상 없이 그려짐 */
+  height: auto;
+  aspect-ratio: 840 / 220;
+  max-height: 260px;
+  margin-top: -7px;
+  overflow: visible;
+}
+
+.diet-weight-chart line {
+  stroke: rgba(112, 118, 106, 0.15);
+  stroke-width: 1;
+}
+
+.diet-weight-chart line.vertical {
+  stroke: rgba(112, 118, 106, 0.06);
+}
+
+.diet-weight-chart path {
+  fill: none;
+  stroke: #6f9364;
+  stroke-width: 1.9;
+}
+
+.diet-weight-chart circle {
+  fill: #6f9364;
+  stroke: #fff;
+  stroke-width: 1.3;
+}
+
+.diet-weight-chart text {
+  fill: #6a7068;
+  font-size: 11px;
+}
+
+.diet-weight-chart .date {
+  font-size: 11px;
+}
+
+.diet-chart-tooltip rect {
+  fill: rgba(255, 255, 255, 0.9);
+  stroke: rgba(58, 64, 54, 0.1);
+  filter: drop-shadow(0 8px 12px rgba(65, 58, 48, 0.1));
+}
+
+.diet-chart-tooltip text {
+  fill: #2b302a;
+  font-size: 10px;
+}
+
+.diet-chart-tooltip .weight {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── 최근 기록 슬라이더 ────────────────────────────────────────── */
+
+.diet-recent-card {
+  position: relative;
+  min-height: 229px;
+  margin-top: 14px;
+  padding: 18px 17px 15px;
+}
+
+/* 가로 스크롤 — 화살표(diet-slide-button)와 함께 작동.
+   카드 폭은 clamp으로 화면별 자연스럽게 (모바일 좁음·데스크탑 5장이 보임) */
+.diet-meal-list {
+  display: flex;
+  gap: clamp(14px, 1.4vw, 26px);
+  margin-top: 17px;
+  padding: 2px 4px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(70, 75, 68, 0.18) transparent;
+}
+
+.diet-meal-list::-webkit-scrollbar {
+  height: 6px;
+}
+
+.diet-meal-list::-webkit-scrollbar-thumb {
+  background: rgba(70, 75, 68, 0.18);
+  border-radius: 999px;
+}
+
+.diet-meal-card {
+  flex: 0 0 clamp(150px, 18vw, 200px);
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+.diet-recent-empty {
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  padding: 24px 12px;
+  text-align: center;
+  color: #6a7068;
+  font-size: 12px;
+}
+
+.diet-recent-empty .diet-primary-button {
+  width: auto;
+  padding: 0 18px;
+}
+
+.diet-meal-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px 8px 0 0;
+  background: rgba(246, 244, 240, 0.86);
+}
+
+.diet-meal-meta strong {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.diet-meal-meta span {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid rgba(68, 74, 64, 0.16);
+  border-radius: 999px;
+  color: #30352f;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.diet-meal-card img {
+  width: 100%;
+  aspect-ratio: 1.36;
+  object-fit: cover;
+}
+
+.diet-meal-card p {
+  margin-top: 9px;
+  overflow: hidden;
+  color: #3c423b;
+  font-size: 10px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diet-slide-button {
+  position: absolute;
+  top: 111px;
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border: 1px solid rgba(53, 59, 50, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #6b7168;
+  line-height: 1;
+  box-shadow: 0 8px 18px rgba(70, 62, 54, 0.09);
+  cursor: pointer;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+
+.diet-slide-button:hover:not(:disabled) {
+  background: #fff;
+  color: #2b302a;
+}
+
+.diet-slide-button:disabled {
+  cursor: default;
+  opacity: 0.35;
+  box-shadow: none;
+}
+
+.diet-slide-button.left {
+  left: -16px;
+}
+
+.diet-slide-button.right {
+  right: -16px;
+}
+
+/* ── 책 미리보기 CTA ───────────────────────────────────────────── */
+
+.diet-book-cta {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.92fr) minmax(270px, 1.18fr) minmax(190px, 0.72fr);
+  align-items: center;
+  gap: clamp(18px, 2.8vw, 54px);
+  height: 148px;
+  min-height: 148px;
+  margin-top: 24px;
+  padding: 0 20px 0 0;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(236, 233, 216, 0.48), rgba(236, 233, 216, 0.92) 43%, rgba(226, 226, 202, 0.88)),
+    linear-gradient(100deg, rgba(238, 235, 218, 0.94), rgba(225, 224, 199, 0.9));
+}
+
+.diet-book-preview {
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 76%, transparent 100%);
+}
+
+.diet-book-preview::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(247, 246, 236, 0.2) 0%, transparent 14%, transparent 58%, rgba(247, 246, 236, 0.85) 100%),
+    linear-gradient(0deg, rgba(247, 246, 236, 0.16), rgba(247, 246, 236, 0.16));
+  content: "";
+}
+
+.diet-book-preview img {
+  position: absolute;
+  left: 2px;
+  top: -12px;
+  width: min(118%, 430px);
+  height: 172px;
+  object-fit: contain;
+  object-position: left center;
+  mix-blend-mode: multiply;
+  filter: saturate(0.97) contrast(0.98);
+}
+
+.diet-book-cta > div:not(.diet-book-actions):not(.diet-book-preview) {
+  min-width: 0;
+}
+
+.diet-book-cta p {
+  color: #4b5249;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.diet-book-cta h2 {
+  margin: 6px 0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.diet-book-cta span {
+  display: block;
+  color: #535951;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.diet-book-actions {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.diet-book-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 41px;
+  border-radius: 8px;
+  border: 1px solid #6f955f;
+  color: #668b58;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.diet-book-actions a:first-child {
+  border-color: transparent;
+  background: #6a925d;
+  color: #fff;
+}
+
+/* ── 빈 상태 (케이스 C) ────────────────────────────────────────── */
+
+.diet-empty-content {
+  display: flex;
+  min-height: calc(100svh - 80px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 46px;
+  text-align: center;
+}
+
+.diet-empty-illustration {
+  width: clamp(180px, 32vw, 420px);
+  height: auto;
+  margin-bottom: 24px;
+  filter: drop-shadow(0 14px 22px rgba(112, 99, 76, 0.1));
+}
+
+.diet-empty-content h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.diet-empty-content p {
+  margin-top: 14px;
+  color: #555b55;
+  font-size: 14px;
+}
+
+.diet-empty-content > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 200px;
+  height: 45px;
+  margin-top: 24px;
+  border-radius: 999px;
+  background: #6d985f;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 12px 20px rgba(84, 117, 72, 0.18);
+}
+
+/* ── 케이스 B (최근 종료 + 주문 제안) ─────────────────────────── */
+
+.diet-completed-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 720px;
+  margin: 32px auto 0;
+  padding: 24px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+  text-align: center;
+}
+
+.diet-completed-card h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.diet-completed-card .meta {
+  margin: 0;
+  color: #3a423a;
+  font-size: 14px;
+}
+
+.diet-completed-card .desc {
+  margin: 0;
+  color: #4b5249;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.diet-completed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.diet-completed-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.diet-completed-actions a.primary {
+  background: #6d955e;
+  color: #fff;
+}
+
+.diet-completed-actions a.secondary {
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  color: #3a423a;
+}
+
+/* ── 반응형 — 좁은 폭에서 카드 그리드를 자연스럽게 변환 ──────── */
+
+/* 태블릿: Hero·CTA·지표·리스트의 열 수를 줄여 가독성 확보 */
+@media (max-width: 1023px) {
+  .diet-main {
+    padding: 28px 22px 16px;
+  }
+
+  .diet-app-shell {
+    background:
+      url("/design-assets/bg.png") top right / cover fixed no-repeat,
+      #fbfaf7;
+  }
+
+  /* Hero 3열 → 2열 (표지 + 제목/오늘 기록 묶음) */
+  .diet-hero-card {
+    grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  /* 오늘 기록 카드는 표지·제목 행 아래에 가로 가득(두 column 가로지름) —
+     좁은 폭에서 카드가 우측 column에만 들어가 빈 공간이 생기는 문제 회피 */
+  .diet-hero-card .diet-today-card {
+    grid-column: 1 / -1;
+  }
+
+  .diet-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* 메일 리스트는 가로 스크롤(flex)이라 그리드 변경 불필요 */
+
+  /* 1024 미만에서는 사이드바가 자동 접힘 — 메인 좌측 마진 0 + floating 햄버거 자리(60px) 확보 */
+  .diet-main {
+    margin-left: 0;
+    padding-left: 60px;
+  }
+
+  /* 본문 위에 떠 있는 사이드바는 시각 단서가 필요 — 옅은 패널 + 그림자 */
+  .diet-sidebar:not(.is-collapsed) {
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 8px 0 28px rgba(75, 70, 58, 0.1);
+    backdrop-filter: blur(16px);
+  }
+
+  /* 768~1023 폭에서는 책 미리보기 CTA가 표지/본문/액션 3열로 끼워넣기 어려움 →
+     표지 hide + 본문 + 액션 2열로 단순화. 표지는 더 작은 화면에서 다시 표시. */
+  .diet-book-cta {
+    grid-template-columns: minmax(0, 1.2fr) minmax(180px, 0.8fr);
+    height: auto;
+    min-height: 120px;
+    gap: 18px;
+    padding: 16px 20px;
+  }
+
+  .diet-book-cta .diet-book-preview {
+    display: none;
+  }
+
+  /* 모바일에선 차트 비율을 살짝 키워(840/300) 라벨 가독성 확보 */
+  .diet-weight-chart {
+    aspect-ratio: 840 / 300;
+    max-height: 220px;
+  }
+}
+
+/* 모바일: 모든 다단 카드를 단일 열로 stack. 패딩·폰트 살짝 축소 */
+@media (max-width: 767px) {
+  .diet-main {
+    padding: 24px 16px 16px 56px;
+  }
+
+  /* Hero를 표지 → 제목 → 오늘 기록 순서로 세로 stack */
+  .diet-hero-card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 18px;
+  }
+
+  .diet-hero-card .diet-today-card {
+    grid-column: auto;
+  }
+
+  .diet-cover {
+    max-width: 100%;
+    height: 180px;
+  }
+
+  .diet-project-title h2 {
+    font-size: 20px;
+  }
+
+  .diet-project-title p {
+    font-size: 13px;
+  }
+
+  /* 4지표 2x2 유지 */
+  .diet-metrics {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .diet-metric-card {
+    padding: 14px 14px 12px;
+  }
+
+  .diet-metric-card p {
+    font-size: 22px;
+  }
+
+  /* 진행률은 1열(라벨/바/N/M일 순) */
+  .diet-progress-card {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .diet-progress-card p {
+    justify-self: start;
+    font-size: 13px;
+  }
+
+  /* 차트 카드 — 패딩 축소 + min-height 제거 (aspect-ratio로 폭에 맞춰 높이 자동) */
+  .diet-chart-card {
+    padding: 14px 14px 8px;
+    min-height: 0;
+  }
+
+  /* 메일 리스트(가로 스크롤) — 모바일에서는 카드 폭 살짝 줄여 한 화면에 ~2장이 보이도록 */
+  .diet-meal-card {
+    flex: 0 0 clamp(140px, 42vw, 180px);
+  }
+
+  /* 화살표는 좁은 화면에서 카드 위에 떠있도록 안쪽으로 */
+  .diet-slide-button.left { left: 4px; }
+  .diet-slide-button.right { right: 4px; }
+
+  /* 책 미리보기 CTA — 표지 + 본문 + 액션 세로 stack */
+  .diet-book-cta {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    height: auto;
+    min-height: 0;
+    padding: 14px 16px;
+  }
+
+  .diet-book-cta p,
+  .diet-book-cta h2,
+  .diet-book-cta span {
+    white-space: normal;
+  }
+
+  .diet-book-cta h2 {
+    font-size: 20px;
+  }
+
+  /* 모바일에서는 표지를 다시 표시 (1열 stack이라 자리 충분) */
+  .diet-book-cta .diet-book-preview {
+    display: block;
+    height: 120px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .diet-book-preview::after {
+    display: none;
+  }
+
+  .diet-book-preview img {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    max-width: 360px;
+    height: 120px;
+    margin: 0 auto;
+  }
+
+  .diet-book-actions {
+    grid-auto-flow: row;
+  }
+
+  /* 케이스 B 카드 — 패딩 축소, 액션 1열로 */
+  .diet-completed-card {
+    padding: 22px 18px;
+    margin-top: 18px;
+  }
+
+  .diet-completed-card h1 {
+    font-size: 22px;
+  }
+
+  .diet-completed-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .diet-completed-actions a {
+    justify-content: center;
   }
 }

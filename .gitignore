@@ -42,3 +42,9 @@ coverage/
 .vscode/
 .idea/
 *.swp
+
+.playwright-mcp
+
+# === 작업용 캡처/스크린샷 (루트의 png + images/) — 커밋 X ===
+/*.png
+/images/
