@@ -41,7 +41,7 @@ export const MOCK_PROJECT_COVERS: string[] = [
   "https://images.unsplash.com/photo-1490818387583-1baba5e638af?w=800&q=80", // 봄꽃
   "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&q=80", // 들판
   "https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=800&q=80", // 숲
-  "https://images.unsplash.com/photo-1519010470956-7a3e3a1ca3a0?w=800&q=80", // 산책길
+  "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=800&q=80", // 호수 (이전 산책길 ID 404 → 안정 ID로 교체)
   "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&q=80", // 가을
 ];
 

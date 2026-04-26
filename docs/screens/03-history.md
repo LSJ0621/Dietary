@@ -162,9 +162,28 @@ UX·FE 리뷰 합의: 카드 본체 1차 액션을 **"기록 다시 보기"**로
 
 ---
 
-## 11. 변경 이력
+## 11. 백엔드 보강 필요 항목
+
+본 화면이 현재 백엔드 상태에 맞춰 우회/임시 처리한 항목들. 백엔드 보강 시 이 표가 체크리스트가 된다. 보강 후에는 §5·§6의 해당 항목을 단일 호출 경로로 정리하고 본 §11에서 항목을 제거한다. (홈 §11 BE-Hxx, 02-project §11 BE-Pxx, 04-book §13 BE-Bxx와 동일 규약.)
+
+| ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
+|----|----------|--------------|------------|--------|
+| **BE-Hist-1** | §5.2 카드 주문 칩 (D3 후보) | mock의 `lib/mock/history.ts`가 `STATUS_BY_ID` + `EXTRA_BOOKS`로 `latestOrderStatus` 5종(null/pending/processing/completed/cancelled) 분포를 직접 부여 | `GET /projects?status=completed` 응답 각 항목에 `latestOrderStatus: enum \| null` 추가 (가장 최근 주문의 상태). README §5 D3 결정 시 본 항목 제거. 카드별 N+1 호출 회피 | 중 |
+| **BE-Hist-2** | §6 카드 정렬 박제 | mock 한정 클라이언트 정렬 (`endDate` 내림차순). `lib/mock/history.ts` 마지막에 `.sort()` 의존 | `GET /projects?status=completed`의 "최신순" 의미를 `endDate desc`로 명시. 백엔드 정렬로 위임해 페이지네이션 안전성 확보 | 중 |
+| **BE-Hist-3** | §5.4 페이지네이션 응답 모양 | mock에서 `{ total, items[] }` 형태로 반환 (홈·02·04와 동일). 02-project `useState(initial.total)` 갱신 가능하게 setTotal 도입 (1라운드 권장 처리됨) | `GET /projects` 응답이 `{ total, items[] }` 표준 페이지네이션 구조 보장 | 하 |
+| **BE-Hist-4** | §6 활성·종료 mock ID 충돌 (FE 운영 후보) | 02-project `MOCK_COMPLETED_PROJECTS` 1건과 04·03 `MOCK_COMPLETED_BOOKS` 6건이 `mock-project-winter-2025` ID 중복. 데이터 동일이라 무해하지만 단일 출처 원칙 위반 | 02-project mock에서 `MOCK_COMPLETED_PROJECTS` 제거 후 `lib/mock/history.ts`로 일원화. 본 항목은 BE 보강이 아닌 FE 정리 후보 — 다음 화면/PR | 하 |
+| **BE-Hist-5** | `/history/{id}` 종료 프로젝트 entry 검증 mock 부재 | 현재 `lib/mock/entries.ts`가 활성 프로젝트(2026-02 ~ 2026-04)에만 entry 보유. `mock-project-winter-2025`(2025-11 ~ 2026-01) 기간 entry는 0건 → "종료 + entry 있는 날" 케이스를 화면에서 직접 검증 불가 (코드 레벨로만 OK) | mock에 종료 프로젝트 기간 entry 1~2건 박아두기 (회귀 안전망). 백엔드는 무관 — FE 운영 후보 | 하 |
+
+> **우선순위**: "중"은 사용자 인지에 직접 닿거나 호출 횟수 절감 효과가 큰 항목. "하"는 임시 우회로도 큰 결함이 아닌 항목.
+
+> BE-Hist-1은 [`screens/README.md §5 D3`](./README.md#5-v02에서-확정된-화면-간-결정)와 **같은 결정**의 본 화면 영향. 백엔드 PR은 D3 결정 박제와 함께 처리.
+
+---
+
+## 12. 변경 이력
 
 | 버전 | 날짜 | 변경 |
 |---|------|------|
 | 0.1 | 2026-04-26 | 초안 — 책장 메타포 그리드, 카드 비교 UI 배제, 1차 액션은 책 미리보기 |
 | 0.2 | 2026-04-26 | UX/FE 리뷰 반영 — **카드 1차 액션 "기록 다시 보기"로 변경**, D3(`latestOrderStatus`) 적용, stretched-link 마크업 패턴 명시, 모바일 세로 2열 유지, 카피 책장 메타포(*"이전 책 더 꺼내기"*·*"책장에 N권"*), Empty 카피 책 메타포 |
+| 0.2.2 | 2026-04-26 | 화면 1차 구현 + 시니어 검증(2라운드) 통과 — `/history/{id}`가 02-project ProjectShell 재사용(종료 프로젝트는 EntryDetailPanel 읽기 전용 분기 도입), 카드 DOM 순서 정정(`<Link>` 첫 자식 = Tab 우선), §11 백엔드 보강 필요 항목 신설 (BE-Hist-1~5) |

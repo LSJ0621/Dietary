@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { XIcon } from "lucide-react";
 import {
   Sheet,
@@ -46,6 +46,9 @@ interface Props {
 export function ProjectShell({ project, initialDate }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // 03-history `/history/{id}`에서도 본 셸을 재사용하므로 현재 경로를 동적으로 사용해야 한다.
+  // 하드코딩된 "/project"로 replace하면 /history/{id} 진입 직후 /project로 튕겨나간다(회귀).
+  const pathname = usePathname();
 
   // ── 상태 ─────────────────────────────────────────────────────
   const [selectedDate, setSelectedDate] = useState<string>(initialDate);
@@ -138,8 +141,9 @@ export function ProjectShell({ project, initialDate }: Props) {
     const params = new URLSearchParams(searchParams.toString());
     if (params.get("date") === selectedDate) return;
     params.set("date", selectedDate);
-    router.replace(`/project?${params.toString()}`, { scroll: false });
-    // searchParams는 의존성에 두면 무한 루프 — selectedDate 단독 트리거로 충분
+    // 현재 경로 그대로 유지(/project 또는 /history/{id}) — 03-history 재사용 호환.
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    // searchParams·pathname을 의존성에 두면 무한 루프 — selectedDate 단독 트리거로 충분
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate]);
 

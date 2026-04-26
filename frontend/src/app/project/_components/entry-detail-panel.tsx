@@ -29,6 +29,9 @@ export function EntryDetailPanel({
   onDeleted,
 }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // 종료 프로젝트는 읽기 전용 — 편집·삭제·"이 날을 채워보기" 진입점 모두 비노출.
+  // /history/{id} 재사용 시 어떤 entry detail도 변경 가능 액션이 보이지 않도록 한다.
+  const isReadOnly = project.status === "completed";
 
   const handleConfirmDelete = async () => {
     await deleteEntry(project.id, selectedDate);
@@ -48,7 +51,7 @@ export function EntryDetailPanel({
             </p>
           )}
         </div>
-        {entry && (
+        {entry && !isReadOnly && (
           <div className="diet-entry-panel-actions">
             <Link
               href={`/entries/${selectedDate}`}
@@ -76,6 +79,7 @@ export function EntryDetailPanel({
           projectStart={project.startDate}
           projectEnd={project.endDate}
           selectedDate={selectedDate}
+          isReadOnly={isReadOnly}
         />
       ) : (
         <>
@@ -126,12 +130,23 @@ function EmptyDate({
   projectStart,
   projectEnd,
   selectedDate,
+  isReadOnly,
 }: {
   projectStart: string;
   projectEnd: string;
   selectedDate: string;
+  isReadOnly: boolean;
 }) {
   const inRange = selectedDate >= projectStart && selectedDate <= projectEnd;
+  // 종료 프로젝트는 책이 닫혀 더 이상 채울 수 없음 — CTA를 숨기고 카피로 상태를 명시한다.
+  if (isReadOnly) {
+    return (
+      <div className="diet-entry-empty">
+        <CalendarOff size={28} strokeWidth={1.4} aria-hidden="true" />
+        <p>이 날은 비어 있어요. 책이 닫혀서 더 이상 채울 수 없어요.</p>
+      </div>
+    );
+  }
   return (
     <div className="diet-entry-empty">
       <CalendarOff size={28} strokeWidth={1.4} aria-hidden="true" />
