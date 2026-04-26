@@ -33,6 +33,15 @@ export function formatMonthDay(iso: string): string {
   return monthDayKr.format(new Date(`${iso}T00:00:00`));
 }
 
+/** "4월 26일 (일)" — 02-project 상세 패널·리스트 카드·다이얼로그 공통 */
+export function formatMonthDayWithDow(iso: string): string {
+  const [, m, d] = iso.split("-");
+  const dow = new Date(`${iso}T00:00:00`).toLocaleDateString("ko-KR", {
+    weekday: "short",
+  });
+  return `${Number(m)}월 ${Number(d)}일 (${dow.replace("요일", "")})`;
+}
+
 /** -4.8 → "-4.8 kg", null → "—" */
 export function formatWeight(kg: number | null): string {
   if (kg === null || Number.isNaN(kg)) return "—";

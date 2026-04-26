@@ -1226,3 +1226,779 @@
     justify-content: center;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────
+   02-project 화면 — 요약 헤더 + (달력 | 상세) 2열 + 월별 리스트
+   ───────────────────────────────────────────────────────────────── */
+
+/* 요약 헤더 — 표지·이름·기간·편집 (얇게) */
+.diet-project-summary {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.diet-project-summary-cover {
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.diet-project-summary-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.diet-project-summary-cover-empty {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  gap: 6px;
+  background: oklch(0.94 0.012 245);
+  color: var(--muted-foreground);
+}
+
+.diet-project-summary-cover-empty small {
+  display: -webkit-box;
+  max-width: 80px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  font-size: 10px;
+  text-overflow: ellipsis;
+}
+
+.diet-project-summary-meta {
+  min-width: 0;
+}
+
+.diet-project-summary-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: oklch(0.93 0.05 145);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.diet-project-summary-meta h2 {
+  margin: 8px 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.diet-project-summary-meta p {
+  color: #303730;
+  font-size: 13px;
+}
+
+.diet-project-summary-actions {
+  align-self: center;
+}
+
+.diet-project-summary-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  color: #3a423a;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.diet-project-summary-edit:hover {
+  background: rgba(225, 230, 217, 0.4);
+  border-color: rgba(85, 115, 75, 0.4);
+}
+
+/* ── Shell — 달력 + 상세 2열 ──────────────────────────────────── */
+
+.diet-project-shell {
+  margin-top: 16px;
+}
+
+.diet-project-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 360px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.diet-project-left,
+.diet-project-right {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+/* ── 달력 (react-day-picker 오버라이드) ────────────────────────── */
+
+.diet-project-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* react-day-picker v9 — 기본 css 변수만 토큰으로 매핑 */
+.diet-project-calendar .rdp-root {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: oklch(0.93 0.05 145);
+  --rdp-day-height: 38px;
+  --rdp-day-width: 38px;
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-width: 36px;
+  --rdp-day_button-border-radius: 8px;
+  --rdp-selected-border: 1px solid var(--primary);
+  --rdp-today-color: var(--primary);
+  --rdp-outside-opacity: 0.45;
+  --rdp-weekday-opacity: 0.7;
+  --rdp-weekday-text-transform: none;
+  font-family: inherit;
+  color: #2b302a;
+}
+
+.diet-project-calendar .rdp-month_caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.diet-project-calendar .rdp-nav {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.diet-project-calendar .rdp-button_previous,
+.diet-project-calendar .rdp-button_next {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(55, 62, 51, 0.12);
+  border-radius: 6px;
+  background: transparent;
+  color: #4e5f49;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-project-calendar .rdp-button_previous:hover,
+.diet-project-calendar .rdp-button_next:hover {
+  background: rgba(225, 230, 217, 0.4);
+}
+
+.diet-project-calendar .rdp-button_previous:disabled,
+.diet-project-calendar .rdp-button_next:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.diet-project-calendar .rdp-weekday {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.diet-project-calendar .rdp-day_button {
+  position: relative;
+  font-size: 13px;
+}
+
+.diet-project-calendar .rdp-day_button:hover:not([disabled]) {
+  background: rgba(225, 230, 217, 0.5);
+}
+
+/* 마커 — 기록 보유 날짜 */
+.diet-project-calendar .diet-day-recorded .rdp-day_button::after {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--chart-1);
+  transform: translateX(-50%);
+  content: "";
+}
+
+/* 오늘 — 옅은 테두리 */
+.diet-project-calendar .diet-day-today .rdp-day_button {
+  outline: 1.5px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* 선택된 날짜 — 채워진 원 */
+.diet-project-calendar .diet-day-selected .rdp-day_button {
+  background: var(--primary);
+  color: #fff;
+}
+
+.diet-project-calendar .diet-day-selected .rdp-day_button::after {
+  background: #fff;
+}
+
+/* 기간 밖 — 회색 + cursor not-allowed (라이브러리 disabled로 클릭 차단됨) */
+.diet-project-calendar .diet-day-out-of-range .rdp-day_button {
+  color: rgba(70, 75, 68, 0.32);
+  cursor: not-allowed;
+}
+
+.diet-project-calendar-hint {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+/* ── 상세 패널 ──────────────────────────────────────────────── */
+
+.diet-entry-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.diet-entry-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.diet-entry-panel-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.diet-entry-panel-sub {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.diet-entry-panel-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.diet-entry-action-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: #3a423a;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.diet-entry-action-button:hover {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.diet-entry-action-button.is-danger {
+  border-color: rgba(180, 70, 50, 0.22);
+  color: var(--destructive);
+}
+
+.diet-entry-action-button.is-danger:hover {
+  background: rgba(180, 70, 50, 0.06);
+}
+
+.diet-entry-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.diet-entry-row-label {
+  min-width: 38px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.diet-entry-row-value {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.diet-entry-reflection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(244, 241, 230, 0.6);
+}
+
+.diet-entry-reflection p {
+  margin: 0;
+  color: #2b302a;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+/* 끼니 4슬롯 그리드 */
+.diet-meal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.diet-meal-slot {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.diet-meal-slot-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(55, 62, 51, 0.06);
+  background: rgba(244, 241, 230, 0.55);
+  color: #4e5f49;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* h3로 마크업한 슬롯 라벨 — 헤더 폰트와 시각 일치, 헤딩 위계만 부여 */
+.diet-meal-slot-label {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+
+.diet-meal-slot-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  background: rgba(244, 241, 230, 0.4);
+}
+
+.diet-meal-slot-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.diet-meal-slot-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    135deg,
+    rgba(225, 230, 217, 0.6),
+    rgba(244, 241, 230, 0.4)
+  );
+}
+
+.diet-meal-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 12px;
+}
+
+.diet-meal-slot-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.diet-meal-slot-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.diet-meal-slot-cal {
+  color: #3a423a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 빈 슬롯 placeholder */
+.diet-meal-slot.is-empty {
+  background: rgba(244, 241, 230, 0.32);
+}
+
+.diet-meal-slot-empty {
+  display: grid;
+  flex: 1;
+  min-height: 110px;
+  place-items: center;
+  padding: 16px 12px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+/* EmptyDate 상태 */
+.diet-entry-empty {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  min-height: 220px;
+  padding: 20px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}
+
+.diet-entry-empty .diet-primary-button {
+  width: auto;
+  padding: 0 18px;
+}
+
+.diet-entry-loading {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+/* ── 데이터 로딩 실패 표시 — 패널·달력·리스트 영역 inline 안내 ──── */
+.diet-project-error {
+  margin: 8px 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(190, 110, 90, 0.32);
+  border-radius: 10px;
+  background: rgba(255, 240, 235, 0.7);
+  color: #8c4a3a;
+  font-size: 12px;
+}
+
+/* ── 월별 리스트 ──────────────────────────────────────────────── */
+
+.diet-month-entries {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.diet-month-entries-head h2 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.diet-month-entries-empty {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 28px 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}
+
+.diet-month-entries-empty .diet-primary-button {
+  width: auto;
+  padding: 0 18px;
+}
+
+.diet-month-entries-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diet-month-entries-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+.diet-month-entries-card:hover {
+  border-color: rgba(85, 115, 75, 0.4);
+  box-shadow: 0 6px 14px rgba(82, 74, 58, 0.1);
+  transform: translateY(-1px);
+}
+
+.diet-month-entries-card.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px oklch(0.93 0.05 145);
+}
+
+.diet-month-entries-card-img {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  background: rgba(244, 241, 230, 0.4);
+}
+
+.diet-month-entries-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.diet-month-entries-card-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    135deg,
+    rgba(225, 230, 217, 0.5),
+    rgba(244, 241, 230, 0.4)
+  );
+}
+
+.diet-month-entries-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+
+.diet-month-entries-card-body header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.diet-month-entries-card-body strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.diet-month-entries-card-body header span {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid rgba(68, 74, 64, 0.16);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.diet-month-entries-card-body p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #3c423b;
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+}
+
+/* ── 모바일 탭 + Sheet ─────────────────────────────────────────── */
+
+.diet-project-tabs {
+  margin-top: 4px;
+}
+
+.diet-project-tabs > [role="tablist"] {
+  width: 100%;
+}
+
+.diet-project-tabs [role="tabpanel"] {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+/* 시트 — 좁은 폭(≤1023)에서 상세 패널을 띄우는 컨테이너.
+   shadcn 기본(data-[side=bottom]:h-auto)을 덮어 viewport 비율로 강제 + 내부 스크롤.
+   - 768~1023(태블릿): 모달 톤 — max-width 640 + 가운데. 높이는 콘텐츠 ~70svh.
+   - <768(모바일): 풀폭 풀스크린에 가까움 — 92svh. */
+.diet-project-sheet {
+  max-height: 92svh;
+  height: 92svh;
+  padding: 20px 18px 28px;
+  overflow-y: auto;
+  border-top: 1px solid rgba(55, 62, 51, 0.1);
+  background: var(--background);
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .diet-project-sheet {
+    max-width: 640px;
+    height: auto;
+    max-height: 80svh;
+    margin: 0 auto;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+/* 시트 닫기 버튼 — 기본 영문 sr-only "Close" 대신 한국어 라벨.
+   shadcn SheetContent에 showCloseButton={false}로 기본 X 끄고 직접 추가. */
+.diet-sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(55, 62, 51, 0.12);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-sheet-close:hover {
+  background: rgba(225, 230, 217, 0.4);
+}
+
+/* 반응형 — 태블릿 (1024 미만) — 2열 비율 조정 */
+@media (max-width: 1023px) {
+  .diet-project-grid {
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  }
+
+  .diet-project-summary {
+    grid-template-columns: 80px 1fr auto;
+    gap: 14px;
+  }
+
+  .diet-project-summary-cover {
+    width: 80px;
+    height: 80px;
+  }
+
+  .diet-project-summary-meta h2 {
+    font-size: 18px;
+  }
+
+  .diet-meal-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 반응형 — 모바일 (768 미만) — 단일 열 + Sheet */
+@media (max-width: 767px) {
+  .diet-project-summary {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    text-align: center;
+  }
+
+  .diet-project-summary-cover {
+    width: 100%;
+    max-width: 280px;
+    height: 180px;
+    margin: 0 auto;
+  }
+
+  .diet-project-summary-actions {
+    justify-self: stretch;
+  }
+
+  .diet-project-summary-edit {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .diet-meal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── 빈 상태 (NoActive) — secondary 링크 ──────────────────────
+   primary CTA "새 책 시작하기"와 위계 차이를 두기 위해 텍스트 링크(outline 톤).
+   임의 hex 금지 — 토큰(--muted-foreground)만 사용.
+   `.diet-empty-content > a`(channel A primary)를 덮어야 하므로 동일 specificity 상위로 작성. */
+.diet-empty-content > a.diet-project-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: auto;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: none;
+  transition: color 120ms ease;
+}
+
+.diet-empty-content > a.diet-project-secondary-link:hover {
+  color: var(--foreground);
+}
+
+/* ── prefers-reduced-motion — 모든 트랜지션 단축 ───────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .diet-month-entries-card,
+  .diet-entry-action-button,
+  .diet-project-summary-edit,
+  .diet-project-calendar .rdp-button_previous,
+  .diet-project-calendar .rdp-button_next {
+    transition: none !important;
+  }
+}

@@ -15,6 +15,10 @@ export const metadata: Metadata = {
     "감정 중심 다이어트 일지. 매일 한 번 몰아쓰는 기록을 한 권의 책으로 남깁니다.",
 };
 
+// TooltipProvider는 layout에 두지 않는다.
+// 이유: TooltipProvider 자체가 클라이언트 컴포넌트(use client)라 layout 트리에 끼우면
+// 하위의 useId(=Sidebar) prefix가 SSR/CSR 사이에서 어긋나 hydration mismatch가 발생.
+// → 툴팁이 필요한 화면(예: 02-project)이 자체 컴포넌트 내에서 감싼다.
 export default function RootLayout({
   children,
 }: Readonly<{
