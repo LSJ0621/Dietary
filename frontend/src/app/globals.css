@@ -54,6 +54,9 @@
 :root {
   --cream: oklch(0.968 0.012 125);
   --paper: oklch(0.995 0.003 110);
+  /* 책 페이지 배경 — 일반 카드(--paper)보다 한 단계 따뜻하게 톤 다운.
+     책 메타포(04-book-preview §5.3)를 카드 배경으로 강조. */
+  --book-paper: oklch(0.985 0.005 95);
   --ink: oklch(0.19 0.018 250);
 
   --background: var(--cream);
@@ -1999,6 +2002,983 @@
   .diet-project-summary-edit,
   .diet-project-calendar .rdp-button_previous,
   .diet-project-calendar .rdp-button_next {
+    transition: none !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   04-book-preview — 책 미리보기 화면.
+   "책을 펼쳐 읽는 경험"이 1순위(§1). 컨트롤 바·표지·일일 펼침·마지막 페이지·
+   라이트박스·다이얼로그/시트가 한 본문에 통합.
+   ───────────────────────────────────────────────────────────────── */
+
+/* 본문 컨테이너 */
+.diet-book-preview-content,
+.diet-book-preview-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── 컨트롤 바 (§5.1) ──────────────────────────────────────────── */
+
+.diet-book-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.diet-book-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.diet-book-control-group.is-range {
+  flex: 1;
+}
+
+.diet-book-control-label {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.diet-book-control-select {
+  min-width: 200px;
+  height: 36px;
+}
+
+.diet-book-control-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diet-book-control-range > span {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.diet-book-control-date {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.diet-book-control-date:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.diet-book-control-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.diet-book-control-apply:hover:not(:disabled) {
+  background: oklch(0.43 0.105 155);
+}
+
+.diet-book-control-apply:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.diet-book-control-hint {
+  margin: 4px 0 0;
+  color: var(--destructive);
+  font-size: 11px;
+}
+
+/* ── 책 stage (표지/일일/마지막) ──────────────────────────────── */
+
+.diet-book-stage-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 560px;
+  padding: 12px 0;
+  /* cross-fade 진입 애니메이션 (§5.4) */
+  animation: diet-book-fade-in 180ms ease both;
+}
+
+@keyframes diet-book-fade-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.diet-book-stage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 1080px;
+}
+
+/* 좌우 펼침 — 데스크탑(≥1024) 일일 페이지 2장. 페이지 사이에 옅은 책등 라인. */
+.diet-book-stage.is-spread {
+  align-items: stretch;
+  gap: 0;
+}
+
+.diet-book-stage.is-spread > .diet-book-page + .diet-book-page {
+  border-left: 1px solid rgba(55, 62, 51, 0.08);
+  /* 책등 표현 — 옅은 그림자 */
+  box-shadow: -8px 0 14px -10px rgba(82, 74, 58, 0.18);
+}
+
+/* ── 책 페이지 공통 ────────────────────────────────────────────── */
+
+.diet-book-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 520px);
+  min-height: 560px;
+  padding: 28px 28px 36px;
+  background: var(--book-paper);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.1);
+}
+
+/* 펼침 시 양쪽 페이지가 한 권처럼 보이도록 외곽 라운드는 양 끝만 */
+.diet-book-stage.is-spread > .diet-book-page:first-child {
+  border-radius: 16px 0 0 16px;
+}
+.diet-book-stage.is-spread > .diet-book-page:last-child {
+  border-radius: 0 16px 16px 0;
+}
+
+/* 단독 페이지(표지/마지막/모바일 1장) */
+.diet-book-stage:not(.is-spread) > .diet-book-page {
+  border-radius: 16px;
+}
+
+/* ── 표지 페이지 (§5.2) ────────────────────────────────────────── */
+
+.diet-book-cover {
+  align-items: center;
+  text-align: center;
+  padding: 36px 28px;
+}
+
+.diet-book-cover-image {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: 8px;
+  object-fit: cover;
+  aspect-ratio: 4 / 5;
+  box-shadow: 0 14px 30px rgba(82, 74, 58, 0.18);
+}
+
+.diet-book-cover-placeholder {
+  display: grid;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 4 / 5;
+  place-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  background: oklch(0.94 0.012 245);
+  color: var(--muted-foreground);
+}
+
+.diet-book-cover-placeholder small {
+  display: -webkit-box;
+  max-width: 220px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.diet-book-cover-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.diet-book-cover-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.diet-book-cover-period {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.diet-book-cover-count {
+  margin: 4px 0 0;
+  color: #3a423a;
+  font-size: 13px;
+}
+
+.diet-book-cover-weight-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.diet-book-cover-weight-line {
+  color: #3a423a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 미니 라인 차트 — 75x40px */
+.diet-book-mini-chart {
+  width: 75px;
+  height: 40px;
+  overflow: visible;
+}
+
+.diet-book-mini-chart path {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.diet-book-mini-chart .endpoint {
+  fill: var(--chart-1);
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.diet-book-mini-empty {
+  display: inline-block;
+  width: 75px;
+  height: 40px;
+  line-height: 40px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* ── 일일 페이지 (§5.3) ────────────────────────────────────────── */
+
+.diet-book-daily-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.diet-book-daily-date {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.diet-book-daily-weight {
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(244, 241, 230, 0.7);
+  color: #3a423a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.diet-book-daily-reflection {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid oklch(0.85 0.04 125);
+  background: rgba(244, 241, 230, 0.55);
+  border-radius: 0 8px 8px 0;
+  color: #2b302a;
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.diet-book-daily-meals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.diet-book-daily-pagenum {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* ── 끼니 사진 카드 (§5.3.1) ──────────────────────────────────── */
+
+.diet-book-meal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(55, 62, 51, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.diet-book-meal.is-empty {
+  background: rgba(244, 241, 230, 0.32);
+}
+
+.diet-book-meal-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(55, 62, 51, 0.05);
+  background: rgba(244, 241, 230, 0.55);
+  color: #4e5f49;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.diet-book-meal-label {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+
+/* 사진 영역 — 버튼으로 마크업해 클릭 시 라이트박스 */
+.diet-book-meal-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.5;
+  padding: 0;
+  border: 0;
+  background: rgba(244, 241, 230, 0.4);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.diet-book-meal-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 200ms ease;
+}
+
+.diet-book-meal-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    135deg,
+    rgba(225, 230, 217, 0.6),
+    rgba(244, 241, 230, 0.4)
+  );
+}
+
+/* 데스크탑 호버 오버레이 — 매크로/칼로리 (§5.3.1) */
+.diet-book-meal-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px 12px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 30%,
+    rgba(0, 0, 0, 0.6) 100%
+  );
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+/* 호버 오버레이는 데스크탑(≥768px, hover 가능 환경)에서만 활성.
+   hover 가능성과 폭 분기 둘 다 만족할 때만 — 터치+마우스 하이브리드(예: 터치스크린 노트북)도 데스크탑 폭에서 동작. */
+@media (min-width: 768px) and (hover: hover) {
+  .diet-book-meal-photo:hover .diet-book-meal-overlay,
+  .diet-book-meal-photo:focus-visible .diet-book-meal-overlay {
+    opacity: 1;
+  }
+  .diet-book-meal-photo:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.diet-book-meal-photo:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.diet-book-meal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px 10px;
+}
+
+.diet-book-meal-name {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 영양 캡션 — 모바일(<768px) 항상 표시. 데스크탑은 호버 오버레이가 대신하므로 숨김.
+   명세 §5.3.1 *"모바일에서는 호버가 없으니 카드 하단 캡션으로 항상 표시"* — 분기는 폭 기준.
+   기존 `@media (hover: hover)`는 hover 가능한 모바일/태블릿(터치+마우스)에서 캡션이 사라지는 사고 발생 → 폭 기준으로 교체. */
+.diet-book-meal-caption {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+  .diet-book-meal-caption {
+    display: none;
+  }
+}
+
+.diet-book-meal-empty {
+  display: grid;
+  flex: 1;
+  min-height: 90px;
+  place-items: center;
+  padding: 14px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+/* ── 마지막 페이지 (§5.5) ──────────────────────────────────────── */
+
+.diet-book-last {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 20px;
+}
+
+.diet-book-last-headline {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.diet-book-last-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 22px rgba(84, 117, 72, 0.2);
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.diet-book-last-cta:hover:not(:disabled) {
+  background: oklch(0.43 0.105 155);
+}
+
+.diet-book-last-cta:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.diet-book-last-policy {
+  max-width: 360px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.diet-book-last-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.diet-book-last-note p {
+  margin: 0;
+  color: #3a423a;
+  font-size: 13px;
+}
+
+.diet-book-last-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.diet-book-last-link:hover {
+  text-decoration: underline;
+}
+
+/* ── 페이지 네비게이션 (§5.4) ──────────────────────────────────── */
+
+.diet-book-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.diet-book-nav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #3a423a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+
+.diet-book-nav-button:hover:not(:disabled) {
+  background: rgba(225, 230, 217, 0.5);
+  border-color: rgba(85, 115, 75, 0.4);
+}
+
+.diet-book-nav-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.diet-book-nav-progress {
+  min-width: 80px;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ── 라이트박스 (§5.3.2) ────────────────────────────────────────── */
+
+.diet-book-lightbox {
+  /* shadcn dialog 기본 max-w 덮기 — 풀 화면급으로 키움 */
+  max-width: min(92vw, 1100px) !important;
+  width: min(92vw, 1100px);
+  padding: 0 !important;
+  /* B4 — 라이트박스 배경 검정 95% 명시. 사진 몰입감 ↑, 회색 톤 잔존 제거. */
+  background: rgba(0, 0, 0, 0.95);
+  color: #fff;
+  border: 0;
+}
+
+/* B4 보강 — base-ui DialogOverlay(Backdrop) 기본 bg-black/10을 라이트박스에서는 검정으로 강화.
+   라이트박스 popup이 화면 일부(max-width 1100px)만 차지하므로 backdrop이 옅으면 회색 톤이 보임.
+   같은 portal 안에 라이트박스 popup이 함께 존재할 때만 overlay에 검정 적용. */
+[data-slot="dialog-portal"]:has(.diet-book-lightbox) [data-slot="dialog-overlay"] {
+  background: rgba(0, 0, 0, 0.95) !important;
+}
+
+.diet-book-lightbox-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 60vh;
+  padding: 24px;
+  /* 모바일 스와이프 — 세로 스크롤 보존(§5.4) */
+  touch-action: pan-y;
+}
+
+.diet-book-lightbox-img {
+  max-width: 100%;
+  max-height: 76vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.diet-book-lightbox-error {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+}
+
+.diet-book-lightbox-caption {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.diet-book-lightbox-caption strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.diet-book-lightbox-caption span {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+}
+
+.diet-book-lightbox-close,
+.diet-book-lightbox-arrow {
+  position: absolute;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-book-lightbox-close {
+  top: 12px;
+  right: 12px;
+}
+
+.diet-book-lightbox-close:hover,
+.diet-book-lightbox-arrow:hover {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.diet-book-lightbox-arrow.left {
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+}
+.diet-book-lightbox-arrow.right {
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+}
+
+/* ── 주문 확정 다이얼로그/시트 (§5.6) ──────────────────────────── */
+
+.diet-book-confirm-dialog {
+  max-width: 460px !important;
+}
+
+.diet-book-confirm-sheet {
+  padding: 22px 18px 28px;
+  border-top: 1px solid rgba(55, 62, 51, 0.1);
+  background: var(--background);
+}
+
+.diet-book-confirm-title {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.diet-book-confirm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diet-book-confirm-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.diet-book-confirm-period {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.diet-book-confirm-policy {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(244, 241, 230, 0.6);
+  color: #2b302a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.diet-book-confirm-error {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(190, 110, 90, 0.32);
+  border-radius: 10px;
+  background: rgba(255, 240, 235, 0.7);
+  color: #8c4a3a;
+  font-size: 12px;
+}
+
+.diet-book-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.diet-book-confirm-cancel {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: #3a423a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-book-confirm-cancel:hover:not(:disabled) {
+  background: rgba(225, 230, 217, 0.4);
+}
+
+.diet-book-confirm-cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.diet-book-confirm-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.diet-book-confirm-submit:hover:not(:disabled) {
+  background: oklch(0.43 0.105 155);
+}
+
+.diet-book-confirm-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ── 반응형 ─────────────────────────────────────────────────────── */
+
+/* 1024-1279: 좌우 펼침 유지하되 폭 축소 (§8) */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .diet-book-page {
+    width: min(100%, 460px);
+    padding: 22px 22px 32px;
+  }
+}
+
+/* 768-1023: 1장 페이지 (펼침 X) + 컨트롤 바 2행으로 (§8) */
+@media (max-width: 1023px) {
+  .diet-book-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .diet-book-control-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .diet-book-page {
+    width: min(100%, 540px);
+  }
+
+  /* 펼침이 있어도 1장만 보이게 — Shell의 isWide 분기와 별도로 안전장치 */
+  .diet-book-stage.is-spread {
+    flex-wrap: wrap;
+  }
+}
+
+/* <768 모바일: 페이지 패딩 축소 + 컨트롤 바 컴팩트 (§8) */
+@media (max-width: 767px) {
+  .diet-book-stage-wrap {
+    min-height: 480px;
+    padding: 4px 0;
+    /* 모바일 스와이프 — 세로 스크롤 보존(§5.4) */
+    touch-action: pan-y;
+  }
+
+  .diet-book-page {
+    width: 100%;
+    min-height: 480px;
+    padding: 20px 18px 32px;
+  }
+
+  .diet-book-cover {
+    padding: 24px 18px;
+  }
+
+  .diet-book-cover-image,
+  .diet-book-cover-placeholder {
+    max-width: 240px;
+  }
+
+  .diet-book-cover-title {
+    font-size: 20px;
+  }
+
+  .diet-book-daily-meals {
+    grid-template-columns: 1fr;
+  }
+
+  .diet-book-last-headline {
+    font-size: 18px;
+  }
+
+  .diet-book-nav-button span {
+    display: none;
+  }
+
+  .diet-book-nav-button {
+    padding: 0 12px;
+  }
+
+  .diet-book-controls {
+    padding: 12px 14px;
+  }
+
+  .diet-book-control-range {
+    width: 100%;
+  }
+
+  .diet-book-control-date {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* 04 빈 상태(NoProjects/EmptyRange) 아이콘 — illustration class 대체.
+   lucide 아이콘은 stroke 기반이라 SVG 이미지 톤보다 가볍게. */
+.diet-book-empty-icon {
+  margin-bottom: 18px;
+  color: var(--muted-foreground);
+  opacity: 0.65;
+}
+
+/* B3 — EmptyRange 본문 (컨트롤 바와 함께 책 stage 자리에 들어가는 빈 안내) */
+.diet-book-empty-range {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 360px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.diet-book-empty-range h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.diet-book-empty-range p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.diet-book-empty-range-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* prefers-reduced-motion: reduce — 페이지 전환·라이트박스 페이드 단축 (§9) */
+@media (prefers-reduced-motion: reduce) {
+  .diet-book-stage-wrap {
+    animation-duration: 1ms !important;
+  }
+  .diet-book-meal-photo img,
+  .diet-book-meal-overlay,
+  .diet-book-nav-button,
+  .diet-book-control-apply,
+  .diet-book-confirm-cancel,
+  .diet-book-confirm-submit,
+  .diet-book-last-cta {
     transition: none !important;
   }
 }
