@@ -6,7 +6,7 @@ import type {
   PreviewResult,
   ProjectOptions,
 } from "@/lib/types/book-preview";
-import { MOCK_ACTIVE_PROJECT } from "@/lib/mock/project";
+import { getActiveProjectMock } from "@/lib/mock/project";
 import { MOCK_COMPLETED_BOOKS } from "@/lib/mock/completed-projects";
 import { getMockPreview } from "@/lib/mock/book-preview";
 import {
@@ -24,8 +24,10 @@ export async function getProjectOptions(
     if (caseId === "no-projects") {
       return { active: null, completed: [] };
     }
+    // 06-projects-form 편집/닫기로 활성 슬롯이 갱신/null이 되어 있을 수 있으므로
+    // 항상 globalThis 슬롯에서 최신 값을 읽는다 (시드 const 직접 참조 X).
     return {
-      active: MOCK_ACTIVE_PROJECT,
+      active: getActiveProjectMock(),
       completed: MOCK_COMPLETED_BOOKS,
     };
   }

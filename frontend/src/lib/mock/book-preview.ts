@@ -13,7 +13,7 @@ import type { Project, Meal, MealSlot, DailyEntry } from "@/lib/types/project";
 import { isMealEmpty } from "@/lib/types/project";
 import { getValidEntries } from "./entries";
 import { findCompletedBook } from "./completed-projects";
-import { MOCK_ACTIVE_PROJECT } from "./project";
+import { MOCK_ACTIVE_PROJECT, getActiveProjectMock } from "./project";
 
 // 02-project Meal[] → snapshot meals 객체형 변환.
 // "빈 슬롯" 정의(§5.3.3 — isMealEmpty)는 02-project와 통일 — 빈 슬롯은 null로 표현.
@@ -145,8 +145,13 @@ function buildCover(
 // 단일 진실 — 활성/종료 프로젝트 모두 같은 entries.ts 풀을 본다.
 // (활성·종료가 다른 데이터 소스를 가지면 시각 검증 시 어느 쪽이 실제인지 알 수 없어
 //  미리보기 신뢰가 떨어짐. mock 단계에선 같은 풀을 보는 게 단순함을 산다.)
+//
+// 1라운드 회귀: 활성 항목을 시드 const 직접 참조하면 06-projects-form 편집 후
+// 04 미리보기/표지/이름이 옛 값으로 보임. 활성 슬롯은 항상 getter로 최신화.
 function findProjectInMock(projectId: string): Project | null {
-  if (projectId === MOCK_ACTIVE_PROJECT.id) return MOCK_ACTIVE_PROJECT;
+  if (projectId === MOCK_ACTIVE_PROJECT.id) {
+    return getActiveProjectMock() ?? MOCK_ACTIVE_PROJECT;
+  }
   return findCompletedBook(projectId);
 }
 

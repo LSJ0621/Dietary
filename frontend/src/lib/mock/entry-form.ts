@@ -6,15 +6,25 @@ import type { DailyEntry } from "@/lib/types/project";
 import { MEAL_SLOT_ORDER } from "@/lib/types/project";
 import type { EntryFormBody } from "@/lib/types/entry-form";
 
-// 클라이언트가 바로 구분할 수 있도록 코드+상태를 명시.
+// 클라이언트가 바로 구분할 수 있다록 코드+상태를 명시.
 // filter 단일 매핑(backend/common/filters/all-exceptions.filter)과 같은 정신.
+//
+// detail은 06-projects-form §5.4 기간 축소 안전망(`{minimumRange}`)처럼
+// 에러 코드별 부가 페이로드를 운반한다. 호출자가 `err.detail`을 필요한 모양으로 좁혀서 사용.
 export class MockBusinessError extends Error {
   readonly status: number;
   readonly code: string;
-  constructor(code: string, status: number, message?: string) {
+  readonly detail: unknown;
+  constructor(
+    code: string,
+    status: number,
+    message?: string,
+    detail?: unknown,
+  ) {
     super(message ?? code);
     this.code = code;
     this.status = status;
+    this.detail = detail;
   }
 }
 

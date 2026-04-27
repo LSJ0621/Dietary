@@ -119,12 +119,53 @@ export const MOCK_HISTORY_BOOKS: CompletedProjectListItem[] = [
   ...EXTRA_BOOKS,
 ].sort((a, b) => b.endDate.localeCompare(a.endDate));
 
-// 페이지네이션 시뮬 — 12개 단위.
+// ── 06-projects-form: 닫힌 책 archive 풀 ──────────────────────
+// 06에서 mockCloseProject가 호출되면 닫힌 활성 책을 본 풀에 push.
+// 03-history 카드 그리드와 /history/{id} 진입에서 자연스럽게 보이도록 함.
+//
+// **globalThis 싱글턴 패턴** — 09-admin·project getActiveSlot과 같은 정책.
+// turbopack RSC 모듈 재평가에도 push된 책이 보존된다.
+const ARCHIVE_KEY = "__SWEETBOOK_HISTORY_ARCHIVE__" as const;
+type ArchiveHolder = { [K in typeof ARCHIVE_KEY]?: CompletedProjectListItem[] };
+const archiveHolder = globalThis as unknown as ArchiveHolder;
+
+function getArchive(): CompletedProjectListItem[] {
+  if (!(ARCHIVE_KEY in archiveHolder)) {
+    archiveHolder[ARCHIVE_KEY] = [];
+  }
+  return archiveHolder[ARCHIVE_KEY] ?? [];
+}
+
+// 06 mockCloseProject가 호출. 같은 id가 이미 있으면 무시(중복 push 방지).
+export function pushClosedToHistory(item: CompletedProjectListItem): void {
+  const archive = getArchive();
+  if (archive.some((p) => p.id === item.id)) return;
+  archive.unshift(item);
+}
+
+// archive + 시드를 합친 최신 풀. 같은 id가 양쪽에 있으면 archive(최신) 우선.
+function getMergedHistory(): CompletedProjectListItem[] {
+  const archive = getArchive();
+  const archiveIds = new Set(archive.map((p) => p.id));
+  const merged = [
+    ...archive,
+    ...MOCK_HISTORY_BOOKS.filter((p) => !archiveIds.has(p.id)),
+  ];
+  return merged.sort((a, b) => b.endDate.localeCompare(a.endDate));
+}
+
+// 03-history 카드 진입에서 단건 조회 — archive 우선.
+export function findHistoryBook(id: string): CompletedProjectListItem | null {
+  return getMergedHistory().find((p) => p.id === id) ?? null;
+}
+
+// 페이지네이션 시뮬 — 12개 단위. archive 포함 최신 풀에서 슬라이스.
 export function listMockHistory(
   offset: number,
   limit: number,
 ): { total: number; items: CompletedProjectListItem[] } {
-  const total = MOCK_HISTORY_BOOKS.length;
-  const items = MOCK_HISTORY_BOOKS.slice(offset, offset + limit);
+  const merged = getMergedHistory();
+  const total = merged.length;
+  const items = merged.slice(offset, offset + limit);
   return { total, items };
 }

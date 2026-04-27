@@ -212,9 +212,14 @@ placeholder: *"예: 2026 봄 다이어트"*
 
 ## 11. 백엔드 보강 필요 항목
 
-현재 발견된 항목 없음 — API 01-project가 본 화면 동작에 필요한 모든 엔드포인트(`POST /projects`, `PATCH /projects/{id}`, `PATCH .../close`, `POST /projects/cover-image`, `GET /projects/{id}`)를 정의·구현 폴더 보유 (`backend/src/project/`).
+| ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
+|----|----------|--------------|------------|--------|
+| **BE-PF1** | §5.4 기간 축소 안전망 (422 detail 운반) | mock의 `MockBusinessError("RANGE_SHRINK_ORPHANS_RECORDS", 422, msg, { minimumRange })`로 detail 운반. 실 백엔드는 `apiFetch`가 비-2xx에서 단순 throw(`API 422: ...`)만 하므로 `code`/`detail` 추출 불가 — `minimumRange` UI 안전망이 dead branch | `apiFetch`가 비-2xx 응답 body에서 `code`·`detail` 추출 → 공통 `BusinessError({ status, code, detail })` throw. 05 BE-E1·09 BE-AD5와 동일 보강(같은 PR로 처리) | 중 |
+| **BE-PF2** | mock 페이지 간 mutation 영속화 (dev 한계) | globalThis 싱글턴 + force-dynamic 패턴(09·08과 동일)이지만 Turbopack RSC worker 격리로 같은 worker 안에서만 동작. 06으로 활성 이름·기간 변경 후 02·04·09 화면 stale 가능성 | 백엔드 단계에서 본질적으로 해소됨(실 DB 영속). dev 시연 시 production build 권장(`npm run build && npm start`). 09 BE-AD8·08 BE-OU6과 동일 한계 | 하 (시연용) |
 
-후속 발견 시 02-project §11과 동일 형식(`BE-PFx`)으로 본 §11에 박제.
+> **`getActiveProjectMock()` getter 통일** (1라운드 차단력 처리): book-preview·admin·book-preview mock이 `MOCK_ACTIVE_PROJECT` 시드 const를 직접 참조하던 회귀를 getter 호출로 통일. 활성 ID 비교에만 시드 const 사용, 데이터 노출은 모두 getter — 06 mutation이 모든 화면에 일관 반영. ID·이름·기간·표지 단일 출처 보장.
+
+> **닫힌 책 history archive** (1라운드 권장 처리): `mockCloseProject`가 `lib/mock/history.ts`의 globalThis archive pool에 push → `/history` 첫 카드로 자연 노출 + `/history/{id}` 진입 가능. 02-project는 `getActiveProjectMock()` null로 NoActive 자연 전환.
 
 ---
 
@@ -223,3 +228,4 @@ placeholder: *"예: 2026 봄 다이어트"*
 | 버전 | 날짜 | 변경 |
 |---|---|---|
 | 0.1 | 2026-04-27 | 초안 — `/projects/new`+`/projects/{id}/edit` 단일 폼 명세. PRD 99 §2.1(편집 컷)·§2.2(표지 컷) 본 명세에서 채택해 컷 해제. NewBlocked 분기 + 기간 축소 안전망 + 책 닫기(수동 종료) 다이얼로그 + 표지 4:5 즉시 업로드 |
+| 0.1.1 | 2026-04-27 | 화면 1차 구현 + 시니어 검증(2라운드 통과) — `getActiveProjectMock()` getter 통일(book-preview·admin 회귀 차단), 닫힌 책 history archive(BE-PF2 한계 인지), 사후 NewBlocked 활성 ID `getActiveProject()` fetch, 이름 카운터 헤딩 옆 분리, 표지 fail 라벨 *"다시 시도"* + nowrap, CoverUploader name prop alt 동적, CloseProjectDialog Button type 명시. §11 BE-PF1·PF2 박제 |

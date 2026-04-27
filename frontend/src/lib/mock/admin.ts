@@ -27,7 +27,7 @@ import type {
 } from "@/lib/types/admin";
 import type { OrderPreview } from "@/lib/types/book-preview";
 import { getMockPreview } from "./book-preview";
-import { MOCK_ACTIVE_PROJECT } from "./project";
+import { MOCK_ACTIVE_PROJECT, getActiveProjectMock } from "./project";
 import { MOCK_COMPLETED_BOOKS } from "./completed-projects";
 import { MockBusinessError } from "./entry-form";
 
@@ -139,12 +139,34 @@ const ORDER_SEEDS: OrderSeed[] =
   (seedHolder[SEEDS_KEY] = DEFAULT_ORDER_SEEDS.map((s) => ({ ...s })));
 
 // 프로젝트 풀 — id로 조회. 02·04에 흩어진 mock을 합쳐 admin이 한 곳에서 본다.
+//
+// 1라운드 회귀: 06-projects-form이 활성 프로젝트의 name·기간을 mutate한 뒤에도
+// 본 맵이 모듈 로드 시점의 시드 const(MOCK_ACTIVE_PROJECT)를 capture하고 있어
+// 09-admin 테이블에 옛 이름이 그대로 노출되는 차단력 발생.
+// 해결: 활성 프로젝트 항목은 lookup 시점에 getActiveProjectMock()으로 최신화.
+//       (활성 슬롯 ID는 시드와 동일하게 고정되어 있어 맵 키 자체는 안정.)
 const PROJECT_BY_ID = new Map(
   [MOCK_ACTIVE_PROJECT, ...MOCK_COMPLETED_BOOKS].map((p) => [p.id, p]),
 );
 
+// 활성 프로젝트 항목 lookup — 슬롯이 비어 있으면(닫힌 책) 시드 fallback으로 이름은 유지.
+function lookupProject(projectId: string): { name: string; coverImagePath: string | null } | null {
+  if (projectId === MOCK_ACTIVE_PROJECT.id) {
+    const live = getActiveProjectMock();
+    if (live) return { name: live.name, coverImagePath: live.coverImagePath };
+    // 활성 슬롯이 닫혔어도 이미 만들어진 주문의 표시는 유지 — 시드 const fallback.
+    return {
+      name: MOCK_ACTIVE_PROJECT.name,
+      coverImagePath: MOCK_ACTIVE_PROJECT.coverImagePath,
+    };
+  }
+  const found = PROJECT_BY_ID.get(projectId);
+  if (!found) return null;
+  return { name: found.name, coverImagePath: found.coverImagePath };
+}
+
 function projectName(projectId: string): string {
-  return PROJECT_BY_ID.get(projectId)?.name ?? "알 수 없는 책";
+  return lookupProject(projectId)?.name ?? "알 수 없는 책";
 }
 
 // 상태 → 전이 타임스탬프 채움.
@@ -234,8 +256,11 @@ export function findMockAdminOrder(id: string): AdminOrderDetail | null {
   const seed = ORDER_SEEDS.find((s) => s.id === id);
   if (!seed) return null;
 
-  const project = PROJECT_BY_ID.get(seed.projectId);
-  if (!project) return null;
+  // 활성 프로젝트는 06에서 기간이 바뀌었을 수 있으므로 getter 우선,
+  // 종료 프로젝트는 시드 const(맵)에서 그대로 가져온다.
+  const projectStart = projectStartOf(seed.projectId);
+  const projectEnd = projectEndOf(seed.projectId);
+  if (projectStart === null || projectEnd === null) return null;
 
   // 04-book-preview mock에서 미리보기 트리 가져오기.
   // EmptyRange가 발생하면 mock 데이터 정의 자체의 문제라 throw로 표면화.
@@ -246,7 +271,7 @@ export function findMockAdminOrder(id: string): AdminOrderDetail | null {
     );
   }
 
-  const snapshot = previewToSnapshot(preview.data, project.startDate, project.endDate);
+  const snapshot = previewToSnapshot(preview.data, projectStart, projectEnd);
   const transitions = seedToDetail(seed);
 
   return {
@@ -259,6 +284,21 @@ export function findMockAdminOrder(id: string): AdminOrderDetail | null {
     createdAt: seed.createdAt,
     snapshot,
   };
+}
+
+// 활성 프로젝트는 슬롯 우선, 종료는 시드 const 맵 fallback.
+// (활성 슬롯이 닫혔으면 시드 fallback — 이미 만들어진 주문 표시 보존.)
+function projectStartOf(projectId: string): string | null {
+  if (projectId === MOCK_ACTIVE_PROJECT.id) {
+    return getActiveProjectMock()?.startDate ?? MOCK_ACTIVE_PROJECT.startDate;
+  }
+  return PROJECT_BY_ID.get(projectId)?.startDate ?? null;
+}
+function projectEndOf(projectId: string): string | null {
+  if (projectId === MOCK_ACTIVE_PROJECT.id) {
+    return getActiveProjectMock()?.endDate ?? MOCK_ACTIVE_PROJECT.endDate;
+  }
+  return PROJECT_BY_ID.get(projectId)?.endDate ?? null;
 }
 
 // OrderPreview → AdminOrderSnapshot.
@@ -418,8 +458,9 @@ export function cancelMockAdminSeed(
 // 시드 1건 → 사용자 시점 list item.
 // projectName 평면화(BE-OU2 mock 단계 대응) + coverThumbnailPath는 프로젝트의 표지 경로를 그대로 사용.
 // (실 백엔드는 snapshot.cover.coverSourcePath 기반 별도 경로 — mock은 같은 경로로 충분.)
+// 활성 프로젝트 항목은 lookupProject 경유 — 06에서 이름·표지 변경 즉시 반영.
 export function toMockUserOrderListItem(seed: OrderSeed): OrderListItem {
-  const project = PROJECT_BY_ID.get(seed.projectId) ?? null;
+  const project = lookupProject(seed.projectId);
   return {
     id: seed.id,
     projectId: seed.projectId,

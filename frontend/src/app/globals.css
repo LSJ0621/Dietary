@@ -5058,3 +5058,654 @@
   color: var(--muted-foreground);
   line-height: 1.5;
 }
+
+/* ──────────────────────────────────────────────────────────────
+   06-projects-form — 프로젝트 생성·편집 폼
+   /projects/new + /projects/{id}/edit
+   ─────────────────────────────────────────────────────────── */
+
+/* 페이지 컨테이너 — 600px 중앙 정렬 (명세 §4 데스크탑) */
+.projects-form-page {
+  display: flex;
+  justify-content: center;
+}
+
+.projects-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 600px;
+  padding-bottom: 80px; /* 모바일 sticky 액션바 자리 */
+}
+
+/* ── 진입 헤더 ─────────────────────────────────────────────────── */
+.projects-form-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 22px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.projects-form-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: #3a423a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.projects-form-back:hover {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.projects-form-headtext {
+  flex: 1;
+  min-width: 0;
+}
+
+.projects-form-headtext h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.projects-form-submeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.projects-form-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: oklch(0.93 0.05 145);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.projects-form-badge.is-completed {
+  background: oklch(0.94 0.01 250);
+  color: var(--muted-foreground);
+}
+
+/* ── 섹션 공통 ─────────────────────────────────────────────────── */
+.projects-form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 6px 18px rgba(82, 74, 58, 0.05);
+}
+
+.projects-form-section-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4e5f49;
+}
+
+/* 헤딩 + 카운터 한 줄 — 06 §5.3 input 가림 회귀 대응(카운터를 헤딩 옆으로) */
+.projects-form-section-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.projects-form-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.projects-form-field-label {
+  color: #3a423a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.projects-form-field input[type="text"],
+.projects-form-field input[type="date"] {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(55, 62, 51, 0.16);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 120ms ease;
+}
+
+.projects-form-field input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  border-color: rgba(102, 141, 91, 0.45);
+}
+
+.projects-form-field input::placeholder {
+  color: rgba(70, 75, 68, 0.42);
+}
+
+.projects-form-counter {
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.projects-form-counter.is-warn {
+  color: oklch(0.55 0.16 60);
+  font-weight: 700;
+}
+
+/* ── 표지 업로더 (4:5) ─────────────────────────────────────────── */
+.projects-form-cover {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.projects-form-cover-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 4 / 5;
+  padding: 18px;
+  border: 1.5px dashed rgba(55, 62, 51, 0.24);
+  border-radius: 12px;
+  background: rgba(244, 241, 230, 0.4);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.projects-form-cover-drop:hover,
+.projects-form-cover-drop:focus-visible {
+  border-color: rgba(102, 141, 91, 0.6);
+  background: rgba(225, 230, 217, 0.42);
+  outline: none;
+}
+
+/* sr-only file input 포커스 시 부모 카드에 outline */
+.projects-form-cover:has(input:focus-visible) .projects-form-cover-drop {
+  border-color: rgba(102, 141, 91, 0.6);
+  background: rgba(225, 230, 217, 0.42);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.projects-form-cover-drop.is-dragover {
+  border-color: var(--primary);
+  background: rgba(225, 230, 217, 0.6);
+  color: #3a423a;
+}
+
+.projects-form-cover-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a423a;
+  line-height: 1.4;
+}
+
+.projects-form-cover-hint {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.projects-form-cover-uploading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.projects-form-cover-spinner {
+  animation: projects-form-spin 700ms linear infinite;
+}
+
+@keyframes projects-form-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.projects-form-cover-preview {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(244, 241, 230, 0.4);
+  box-shadow: 0 8px 24px rgba(82, 74, 58, 0.1);
+}
+
+.projects-form-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: projects-form-fade-in 250ms ease;
+}
+
+@keyframes projects-form-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.projects-form-cover-remove {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(180, 70, 50, 0.22);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--destructive);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.projects-form-cover-remove:hover {
+  background: rgba(180, 70, 50, 0.06);
+}
+
+.projects-form-cover-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(190, 110, 90, 0.32);
+  border-radius: 8px;
+  background: rgba(255, 240, 235, 0.7);
+  color: #8c4a3a;
+  font-size: 11px;
+  width: 100%;
+  max-width: 280px;
+}
+
+.projects-form-cover-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgba(140, 74, 58, 0.32);
+  border-radius: 6px;
+  background: #fff;
+  color: #8c4a3a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  /* 좁은 카드폭에서 "다 시"로 줄바꿈 방지 */
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── 기간 ─────────────────────────────────────────────────────── */
+.projects-form-period {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.projects-form-period .projects-form-field {
+  flex: 1;
+}
+
+.projects-form-period-sep {
+  padding: 0 4px 10px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.projects-form-inline-error {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(255, 240, 235, 0.7);
+  color: #8c4a3a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ── 422 RANGE_SHRINK 안전망 배너 ─────────────────────────────── */
+.projects-form-shrink-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(190, 110, 90, 0.32);
+  border-radius: 8px;
+  background: rgba(255, 240, 235, 0.6);
+}
+
+.projects-form-shrink-text {
+  margin: 0;
+  color: #6e3a2a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.projects-form-shrink-text strong {
+  color: #4a2418;
+  font-weight: 700;
+}
+
+.projects-form-shrink-fix {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(102, 141, 91, 0.4);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.projects-form-shrink-fix:hover {
+  background: rgba(225, 230, 217, 0.5);
+}
+
+/* ── 액션 바 ──────────────────────────────────────────────────── */
+.projects-form-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 18px rgba(82, 74, 58, 0.05);
+  backdrop-filter: blur(8px);
+}
+
+.projects-form-action-left,
+.projects-form-action-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.projects-form-action-cancel,
+.projects-form-action-close-book {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: transparent;
+  color: #3a423a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.projects-form-action-cancel:hover:not(:disabled) {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.projects-form-action-close-book {
+  border-color: rgba(180, 70, 50, 0.22);
+  color: var(--destructive);
+}
+
+.projects-form-action-close-book:hover:not(:disabled) {
+  background: rgba(180, 70, 50, 0.06);
+}
+
+.projects-form-action-cancel:disabled,
+.projects-form-action-close-book:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.projects-form-save-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.projects-form-action-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 8px;
+  background: #668d5b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  transition: background-color 120ms ease;
+}
+
+.projects-form-action-save:hover:not(:disabled) {
+  background: #557c4c;
+}
+
+.projects-form-action-save:disabled {
+  background: rgba(102, 141, 91, 0.45);
+  cursor: not-allowed;
+}
+
+.projects-form-save-hint {
+  margin: 0;
+  max-width: 280px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  text-align: right;
+}
+
+/* ── NewBlocked 카드 ──────────────────────────────────────────── */
+.projects-form-blocked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  margin: 40px auto 0;
+  padding: 32px 28px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 12px 32px rgba(82, 74, 58, 0.08);
+}
+
+.projects-form-blocked-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: rgba(225, 230, 217, 0.5);
+  color: var(--primary);
+}
+
+.projects-form-blocked-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.projects-form-blocked-body {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 360px;
+}
+
+.projects-form-blocked-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.projects-form-blocked-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: #668d5b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  transition: background-color 120ms ease;
+}
+
+.projects-form-blocked-primary:hover {
+  background: #557c4c;
+}
+
+.projects-form-blocked-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(180, 70, 50, 0.22);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--destructive);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.projects-form-blocked-secondary:hover {
+  background: rgba(180, 70, 50, 0.06);
+}
+
+/* ── 반응형 ────────────────────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .projects-form-header {
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .projects-form {
+    gap: 12px;
+    padding-bottom: 110px; /* sticky 액션바 + safe-area */
+  }
+
+  .projects-form-period {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .projects-form-period-sep {
+    display: none;
+  }
+
+  /* 모바일 — 액션 바 화면 하단 sticky (§8) */
+  .projects-form-action-bar {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    margin: 0 -16px -16px;
+    border-radius: 14px 14px 0 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: var(--card);
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
+  }
+
+  .projects-form-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .projects-form-blocked {
+    margin-top: 24px;
+    padding: 24px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects-form-cover-spinner,
+  .projects-form-cover-img {
+    animation: none;
+  }
+  .projects-form-back,
+  .projects-form-action-cancel,
+  .projects-form-action-close-book,
+  .projects-form-action-save,
+  .projects-form-cover-drop {
+    transition: none;
+  }
+}
