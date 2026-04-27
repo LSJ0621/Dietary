@@ -144,7 +144,8 @@ export function pushClosedToHistory(item: CompletedProjectListItem): void {
 }
 
 // archive + 시드를 합친 최신 풀. 같은 id가 양쪽에 있으면 archive(최신) 우선.
-function getMergedHistory(): CompletedProjectListItem[] {
+// 07-projects-list가 활성 first 통합을 위해 종료 풀 전체를 한 번에 읽어가므로 export.
+export function getMergedHistory(): CompletedProjectListItem[] {
   const archive = getArchive();
   const archiveIds = new Set(archive.map((p) => p.id));
   const merged = [
