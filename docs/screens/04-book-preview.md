@@ -333,7 +333,7 @@ UX 리뷰: "차별화 축 ②(감성적 배치)가 큰 사진이라면 라이트
 | **BE-B2** | §5.3 끼니 사진 경로 (ADR-0005 enforcement) | mock에서는 ERD 필드명 `imagePath`로 통일했으나, API/snapshot은 `photoSourcePath`(서버 원본) ↔ manifest는 `photoPath`(ZIP 상대) 두 표기를 가짐 | 백엔드 미리보기 응답에서 `meals.{slot}.photoSourcePath` 필드명 사용. ZIP 경로(`photoPath`)로의 변환은 [07-export](../api/07-export.md)에서만 발생 | 중 |
 | **BE-B3** | §5.2 카운트 카피 (`totalRecordedDays`) | 명세 §6 매핑상 `summary.totalRecordedDays` 필드. 백엔드 미구현 시 클라이언트가 `dailyPages.length`로 우회 가능하나 EmptyRange와 0건의 의미 차이가 모호 | `GET /orders/preview` 응답 `summary.totalRecordedDays`를 명시 필드로 보장 (ERD 04-order §3 snapshot.summary와 일관) | 하 |
 | **BE-B4** | §5.6 주문 확정 후 응답 (cover 필드명 분리) | mock POST는 가짜 응답 + `/orders/{id}`로 라우팅. 실제 응답의 `cover.coverSourcePath` ↔ ZIP 경로 분리는 미검증 | `POST /orders` 응답에서 사용자 시점 `cover.coverSourcePath`만 노출 (ZIP 변환은 07-export). API 05-order §"snapshot 노출 정책" 그대로 — 본 항목은 enforcement 점검용 | 중 |
-| **BE-B5** | §5.6 주문 확정 후 라우팅 종결지 | `/orders/[id]` stub 페이지(*"주문이 접수됐어요. 곧 한 권으로 만들어 드릴게요."*) 1장 + `/orders` stub 1장 신설. PRD 05 §5의 정식 주문 목록·상세 화면 미구현 | PRD 05 §5의 `/orders` 목록·`/orders/{id}` 상세 화면 명세 후 본 화면들 정식 구현. 신설된 stub 2개는 그 시점에 교체 | 중 |
+| **BE-B5** | §5.6 주문 확정 후 라우팅 종결지 | `/orders/[id]` stub 페이지(*"주문이 접수됐어요. 곧 한 권으로 만들어 드릴게요."*) 1장 + `/orders` stub 1장 신설. ~~PRD 05 §5의 정식 주문 목록·상세 화면 미구현~~ | ~~PRD 05 §5의 `/orders` 목록·`/orders/{id}` 상세 화면 명세 후 본 화면들 정식 구현~~ → **v0.2.4에서 [08-orders-user.md](./08-orders-user.md)로 명세 완료**. 구현 사이클 진입 시 stub 2개 교체 | 중 |
 
 > **우선순위**: "중"은 사용자 인지에 직접 닿거나 호출 횟수 절감 효과가 큰 항목. "하"는 임시 우회로도 큰 결함이 아닌 항목.
 

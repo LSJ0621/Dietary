@@ -3173,7 +3173,10 @@
   font-size: 12px;
 }
 
-/* 주문 상태 칩 — 00-layout §6.2 4종 색 매핑. 색 + 텍스트 병기 (§9) */
+/* 주문 상태 칩 — 00-layout §6.2 4종 색 매핑. 색 + 텍스트 병기 (§9)
+   .diet-order-status-pill = 중립 단일 진실. 09-admin이 이걸 사용.
+   .diet-history-order-pill = 03-history 호환 alias. 두 클래스가 같은 시각이 되도록 묶어서 정의한다. */
+.diet-order-status-pill,
 .diet-history-order-pill {
   display: inline-flex;
   align-items: center;
@@ -3186,21 +3189,25 @@
   font-weight: 700;
 }
 
+.diet-order-status-pill.is-pending,
 .diet-history-order-pill.is-pending {
   background: oklch(0.95 0.04 95);
   color: oklch(0.45 0.10 75);
 }
 
+.diet-order-status-pill.is-processing,
 .diet-history-order-pill.is-processing {
   background: oklch(0.93 0.06 250);
   color: oklch(0.42 0.12 250);
 }
 
+.diet-order-status-pill.is-completed,
 .diet-history-order-pill.is-completed {
   background: oklch(0.93 0.05 145);
   color: var(--primary);
 }
 
+.diet-order-status-pill.is-cancelled,
 .diet-history-order-pill.is-cancelled {
   background: oklch(0.93 0.02 25);
   color: var(--destructive);
@@ -3952,3 +3959,886 @@
     transition: none !important;
   }
 }
+
+/* ──────────────────────────────────────────────────────────────
+   09-admin — 관리자 주문 처리
+   /admin (테이블) + /admin/orders/{id} (상세)
+   ─────────────────────────────────────────────────────────── */
+
+/* ── /admin 페이지 공통 ─────────────────────────────────────── */
+.diet-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.diet-admin-header h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.diet-admin-subcaption {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* ── 툴바 (필터 + 정렬) ─────────────────────────────────────── */
+.diet-admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.diet-admin-status-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.diet-admin-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid rgba(55, 62, 51, 0.16);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.diet-admin-status-chip:hover {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.diet-admin-status-chip-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 4px;
+  height: 17px;
+  border-radius: 999px;
+  background: rgba(55, 62, 51, 0.08);
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* 활성 시 — 색은 status별, 단 chip은 outline 강조로 통일 */
+.diet-admin-status-chip.is-active {
+  border-color: var(--primary);
+  background: rgba(225, 230, 217, 0.5);
+}
+
+.diet-admin-status-chip.is-active.is-pending {
+  background: oklch(0.95 0.04 95);
+  border-color: oklch(0.55 0.10 75);
+  color: oklch(0.35 0.10 75);
+}
+.diet-admin-status-chip.is-active.is-processing {
+  background: oklch(0.93 0.06 250);
+  border-color: oklch(0.5 0.12 250);
+  color: oklch(0.32 0.12 250);
+}
+.diet-admin-status-chip.is-active.is-completed {
+  background: oklch(0.93 0.05 145);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.diet-admin-status-chip.is-active.is-cancelled {
+  background: oklch(0.93 0.02 25);
+  border-color: var(--destructive);
+  color: var(--destructive);
+}
+.diet-admin-status-chip.is-active .diet-admin-status-chip-count {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* ── 정렬 드롭다운 ─────────────────────────────────────────── */
+.diet-admin-sort-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-admin-sort-trigger:hover {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+/* ── 테이블 ────────────────────────────────────────────────── */
+.diet-admin-table-wrap {
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.diet-admin-table thead tr {
+  background: rgba(244, 241, 230, 0.5);
+}
+
+.diet-admin-table th {
+  padding: 12px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #3a423a;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.diet-admin-table td {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+/* 행 — 클릭형 row(role="link"). <table> 안 stretched-link는 td만 덮는 한계가 있어
+   row 자체에 onClick + tabIndex를 주는 시맨틱 정공법으로 전환했다(1라운드 리뷰 A1). */
+.diet-admin-row {
+  cursor: pointer;
+}
+
+.diet-admin-row:hover {
+  background: rgba(244, 241, 230, 0.4);
+}
+
+/* row 자체가 포커스를 받음. table-row에 outline-offset 음수면 잘려서 양수로 살짝 띄움. */
+.diet-admin-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.diet-admin-td-id {
+  font-weight: 600;
+  font-family: var(--font-noto-kr), system-ui, monospace;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* 첫 셀 안의 보조 link — 시각만 유지(클릭 진입은 row가 담당). Tab 순서에서 제외. */
+.diet-admin-row-link {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.diet-admin-td-name {
+  font-weight: 600;
+}
+
+.diet-admin-td-range {
+  color: #4a4a45;
+  font-size: 12px;
+}
+
+.diet-admin-td-created {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+/* ── 페이지네이션 ──────────────────────────────────────────── */
+.diet-admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.diet-admin-pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-admin-pagination-btn:hover:not(:disabled) {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.diet-admin-pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.diet-admin-pagination-info {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+/* ── EmptyFiltered ─────────────────────────────────────────── */
+.diet-admin-empty-filtered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 56px 24px;
+  border: 1px dashed rgba(55, 62, 51, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.diet-admin-empty-filtered p {
+  margin: 0;
+}
+
+.diet-admin-empty-clear {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.diet-admin-empty-clear:hover {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+/* EmptyAll 보조 링크 모음 — /orders + /home 두 줄 노출 (§3.1) */
+.diet-admin-empty-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── 반응형 (테이블) ───────────────────────────────────────── */
+@media (max-width: 1023px) {
+  /* 768~1023px — ID·생성일 컬럼 숨김 (§8) */
+  .diet-admin-th-id,
+  .diet-admin-td-id,
+  .diet-admin-th-created,
+  .diet-admin-td-created {
+    display: none;
+  }
+  /* 행 자체가 클릭형이므로(role="link" + onClick) ID 컬럼이 숨겨져도 행 진입은 그대로 유지된다. */
+}
+
+/* ───────────────────────────────────────────────────────────────
+   /admin/orders/{id} — 상세
+   ──────────────────────────────────────────────────────────── */
+
+.diet-admin-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.diet-admin-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.diet-admin-back-link:hover {
+  color: var(--foreground);
+}
+
+/* ── 메타 헤더 (표지 + 텍스트) ─────────────────────────────── */
+.diet-admin-detail-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diet-admin-detail-meta {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 20px;
+  padding: 18px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.diet-admin-detail-cover {
+  position: relative;
+  width: 200px;
+  aspect-ratio: 4 / 5;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(244, 241, 230, 0.6);
+}
+
+.diet-admin-detail-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.diet-admin-detail-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  text-align: center;
+  padding: 12px;
+}
+
+.diet-admin-detail-cover-placeholder small {
+  font-size: 11px;
+}
+
+.diet-admin-detail-meta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diet-admin-detail-id-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.diet-admin-detail-id {
+  margin: 0;
+  font-family: var(--font-noto-kr), system-ui, monospace;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  word-break: break-all;
+}
+
+.diet-admin-detail-title {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.diet-admin-detail-period {
+  margin: 0;
+  color: #4a4a45;
+  font-size: 13px;
+}
+
+.diet-admin-detail-received {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.diet-admin-user-view-link {
+  margin-top: 10px;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.diet-admin-user-view-link:hover {
+  color: var(--primary);
+}
+
+/* ── 2열 그리드 (timeline+action / summary) ───────────────── */
+.diet-admin-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.diet-admin-detail-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 1023px) {
+  .diet-admin-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── 카드 공통 (timeline·action·summary·daily-pages) ─────── */
+.diet-admin-timeline-card,
+.diet-admin-summary-card,
+.diet-admin-daily-card {
+  padding: 16px 18px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.diet-admin-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.diet-admin-card-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a423a;
+}
+
+/* ── Timeline ─────────────────────────────────────────────── */
+.diet-admin-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diet-admin-timeline-step {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+}
+
+/* 단계 사이 세로 연결선 — dot 아래로 내려서 다음 dot까지 연결 */
+.diet-admin-timeline-step::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  width: 2px;
+  height: calc(100% + 4px);
+  background: rgba(55, 62, 51, 0.12);
+}
+
+.diet-admin-timeline-step:last-child::after {
+  display: none;
+}
+
+.diet-admin-timeline-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(55, 62, 51, 0.06);
+  color: var(--muted-foreground);
+  border: 2px solid transparent;
+}
+
+.diet-admin-timeline-step.is-done .diet-admin-timeline-dot {
+  background: oklch(0.93 0.05 145);
+  color: var(--primary);
+}
+
+.diet-admin-timeline-step.is-current .diet-admin-timeline-dot {
+  background: var(--primary);
+  color: #fff;
+  border-color: rgba(102, 141, 91, 0.3);
+  box-shadow: 0 0 0 4px rgba(102, 141, 91, 0.18);
+}
+
+.diet-admin-timeline-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.diet-admin-timeline-step.is-pending .diet-admin-timeline-label {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+.diet-admin-timeline-time {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+/* 취소 박스 */
+.diet-admin-cancelled-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: oklch(0.96 0.02 25);
+  border: 1px solid rgba(180, 70, 50, 0.18);
+}
+
+.diet-admin-cancelled-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(180, 70, 50, 0.12);
+  color: var(--destructive);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diet-admin-cancelled-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--destructive);
+}
+
+.diet-admin-cancelled-time {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+/* ── 액션 바 ────────────────────────────────────────────── */
+.diet-admin-action-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 12px;
+  background: rgba(244, 241, 230, 0.4);
+}
+
+.diet-admin-action-bar.is-final {
+  align-items: center;
+  justify-content: center;
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.diet-admin-action-final {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-action-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+  transition: background-color 120ms ease;
+}
+
+.diet-admin-action-primary:hover:not(:disabled) {
+  background: #557c4c;
+}
+
+.diet-admin-action-primary:disabled {
+  background: rgba(102, 141, 91, 0.5);
+  cursor: not-allowed;
+}
+
+.diet-admin-action-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+.diet-admin-action-spin {
+  animation: diet-admin-spin 700ms linear infinite;
+}
+
+@keyframes diet-admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── 요약 통계 ────────────────────────────────────────────── */
+.diet-admin-summary-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diet-admin-summary-row {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(55, 62, 51, 0.06);
+}
+
+.diet-admin-summary-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.diet-admin-summary-row dt {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.diet-admin-summary-row dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.diet-admin-summary-delta {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* ── 일일 페이지 ────────────────────────────────────────── */
+.diet-admin-daily-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.diet-admin-daily-toggle:hover {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.diet-admin-daily-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.diet-admin-daily-row {
+  padding: 14px;
+  border: 1px solid rgba(55, 62, 51, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.diet-admin-daily-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.diet-admin-daily-date {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.diet-admin-daily-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-daily-weight {
+  font-weight: 600;
+}
+
+.diet-admin-daily-reflection {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid oklch(0.85 0.04 125);
+  background: rgba(244, 241, 230, 0.5);
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+  color: #3a423a;
+  line-height: 1.6;
+}
+
+.diet-admin-daily-meals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diet-admin-meal-row {
+  display: grid;
+  grid-template-columns: 60px 76px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(244, 241, 230, 0.3);
+}
+
+.diet-admin-meal-row.is-empty {
+  grid-template-columns: 60px 1fr;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-meal-slot {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-meal-thumb-wrap {
+  width: 64px;
+  height: 64px;
+}
+
+.diet-admin-meal-thumb {
+  display: block;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(244, 241, 230, 0.6);
+  cursor: zoom-in;
+}
+
+.diet-admin-meal-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.diet-admin-meal-thumb:hover {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.diet-admin-meal-thumb-empty {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  background: rgba(244, 241, 230, 0.6);
+  border: 1px dashed rgba(55, 62, 51, 0.16);
+}
+
+.diet-admin-meal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.diet-admin-meal-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diet-admin-meal-macros {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-meal-empty {
+  font-size: 12px;
+}
+
+/* ── 부분 실패 다이얼로그 ────────────────────────────────── */
+.diet-admin-retry-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: oklch(0.55 0.16 60);
+}
+
+/* ── 모바일 (768 미만) — 메타 헤더 세로 스택 ─────────── */
+@media (max-width: 767px) {
+  .diet-admin-detail-meta {
+    grid-template-columns: 1fr;
+  }
+  .diet-admin-detail-cover {
+    width: 160px;
+  }
+  .diet-admin-meal-row {
+    grid-template-columns: 50px 64px 1fr;
+    gap: 8px;
+  }
+  .diet-admin-meal-thumb,
+  .diet-admin-meal-thumb-empty,
+  .diet-admin-meal-thumb-wrap {
+    width: 56px;
+    height: 56px;
+  }
+}
+

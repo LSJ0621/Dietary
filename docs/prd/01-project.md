@@ -54,12 +54,14 @@
 
 ## 5. 화면
 
-| 화면 | 경로 | 주요 구성 |
-|------|------|---------|
-| 프로젝트 생성 | `/projects/new` | 이름 · 시작일 · 종료일 · **표지 이미지(선택)** 입력 폼 |
-| 프로젝트 목록 | `/projects` | 활성 + 종료 프로젝트 통합 리스트 (상태 배지, 기간, 기록 수, 주문 수). "새 프로젝트 시작" CTA |
-| 프로젝트 상세 | `/projects/{id}` | 특정 프로젝트의 대시보드 재방문 (종료 프로젝트 히스토리 뷰 포함). 체중 차트 · 스트릭 · 기록 개수 등 지표를 해당 프로젝트 기준으로 표시 |
-| 프로젝트 편집 | `/projects/{id}/edit` | 이름 · 기간 · 표지 이미지 교체 폼 (FR-L1-P08 제약 반영) |
+| 화면 | 경로 | 주요 구성 | 명세 |
+|------|------|---------|------|
+| 프로젝트 생성 | `/projects/new` | 이름 · 시작일 · 종료일 · **표지 이미지(선택)** 입력 폼. 활성 1개 제약 안내(NewBlocked) | [screens/06-projects-form.md](../screens/06-projects-form.md) |
+| 프로젝트 통합 목록 | `/projects` | 활성 + 종료 통합 카드 그리드(활성 first + endDate desc) + 상태 뱃지. 사이드바 외 화면 | [screens/07-projects-list.md](../screens/07-projects-list.md) |
+| 프로젝트 상세 (redirect) | `/projects/{id}` | RSC가 status 보고 redirect — 활성→`/project`, 종료→`/history/{id}`. 화면 자체는 없음 | [screens/07-projects-list.md §3.2](../screens/07-projects-list.md) |
+| 프로젝트 편집 | `/projects/{id}/edit` | 이름 · 기간 · 표지 교체 폼. 기간 축소 안전망(`RANGE_SHRINK_ORPHANS_RECORDS`) + (활성만) "책 닫기" 수동 종료 | [screens/06-projects-form.md](../screens/06-projects-form.md) |
+
+> **v0.2.4 화면 통합 결정**: ① `/projects/new`·`/projects/{id}/edit`은 [screens/06-projects-form.md](../screens/06-projects-form.md)가 단일 폼 컴포넌트로 흡수(05-entry의 두 라우트 같은 폼 패턴 답습) ② `/projects/{id}` 단일 라우트는 화면을 갖지 않고 [screens/07-projects-list.md §3.2](../screens/07-projects-list.md)의 redirect 정책으로만 동작 — 02-project(`/project`)·03-history(`/history/{id}`)의 책임 영역 침범 회피 ③ `/projects` 통합 목록은 사이드바 외 화면(4메뉴 평면 구조 유지) — 03-history(종료만)·01-home(활성 1개)으로 충분하므로 보조 진입점.
 
 > **URL 설계 원칙**: 활성 프로젝트는 단일 유저 전제상 서비스 계층에서 암묵 선택되므로 URL에서 생략(예: `/`, `/entries/{date}`). 종료된 프로젝트에 접근할 때만 `/projects/{id}/...` 경로로 명시적 식별.
 

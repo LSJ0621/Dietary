@@ -24,6 +24,7 @@ MVP 이후에 다룰 예외처리 · 고도화 요구사항을 누적하는 문�
 - **컷 범위**: 편집 기능 자체를 Post-MVP로 이월. 생성 시 입력한 값이 프로젝트의 최종값.
 - **MVP 대체**: 오타·기간 실수는 "새 프로젝트로 다시 시작 → 기존 프로젝트 삭제"로 우회. 더미 데이터로 시연할 거라 실제 충돌 가능성 낮음.
 - **후속 복구**: FR-L1-P08을 다시 살리고 `[ERD 01 §4.2](../erd/01-project.md)`의 기간 축소 검증 규칙만 Service 계층에 구현하면 끝.
+- **MVP 채택 결정 (v0.2.4 — 2026-04-27)**: ❌ **컷 해제**. 화면 명세 [`screens/06-projects-form.md`](../screens/06-projects-form.md)로 본 항목을 정식 구현하기로 결정. `/projects/{id}/edit`은 06으로, `/projects/{id}`는 [`screens/07-projects-list.md`](../screens/07-projects-list.md)의 redirect 라우트(활성→`/project`, 종료→`/history/{id}`)로 정의. 기간 축소 검증(`RANGE_SHRINK_ORPHANS_RECORDS`)은 06 §5.4에 인라인 안전망으로 박제.
 
 ### 2.2 프로젝트 표지 이미지 업로드 (FR-L1-P07)
 
@@ -31,6 +32,7 @@ MVP 이후에 다룰 예외처리 · 고도화 요구사항을 누적하는 문�
 - **컷 범위**: 업로드 UI 제거. `Project.coverImagePath`는 DB에 남기되 항상 `null` 기본값.
 - **MVP 대체**: manifest의 `cover.coverImagePath`가 `null`이면 파트너가 **제목·기간 텍스트만 있는 표지**를 구성. spec 문서에도 이미 "미업로드 시 null" 처리가 정의돼 있음.
 - **후속 복구**: 업로드 UI와 파일 저장 로직만 추가. 박제·변환 규약은 이미 spec에 있음.
+- **MVP 채택 결정 (v0.2.4 — 2026-04-27)**: ❌ **컷 해제**. 표지 업로드 UI를 [`screens/06-projects-form.md §5.2`](../screens/06-projects-form.md)에 정식 명세. 05-entry의 `PhotoUploader` 패턴을 4:5 비율로 답습 — 즉시 업로드(`POST /projects/cover-image`) + `<label htmlFor>` 시맨틱.
 
 ### 2.3 주문 미리보기 고도화 (FR-L2-O05)
 
@@ -52,6 +54,7 @@ MVP 이후에 다룰 예외처리 · 고도화 요구사항을 누적하는 문�
 - **컷 범위**: 종료 후에는 **읽기 전용**. 편집 경로 `/projects/{id}/entries/{date}` 제거, 리스트·달력 조회만 허용.
 - **MVP 대체**: 활성 프로젝트의 기록만 편집. 과거 프로젝트는 "책으로 남긴 아카이브"로 고정.
 - **후속 복구**: 기존 `/entries/{date}` 컴포넌트를 경로만 추가해 재사용.
+- **MVP 채택 결정 (v0.2.3 — 2026-04-27)**: ❌ **컷 해제**. [`screens/05-entry.md`](../screens/05-entry.md)에서 활성·종료 두 라우트가 같은 폼 컴포넌트를 공유하도록 명세. ADR-0005 박제 정책상 원본 편집은 기존 주문 snapshot에 영향 없음 — "책으로 남긴 아카이브" 의미는 주문 snapshot이 보장. 02-project §5.3 EntryDetailPanel의 `isReadOnly` 분기는 05-entry 사이클에서 해제됨.
 
 ### 2.6 Soft delete 복구 기능
 

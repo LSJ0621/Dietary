@@ -26,19 +26,18 @@
 | 문서 | 경로(라우트) | 한 줄 설명 |
 |------|------------|----------|
 | [05-entry.md](./05-entry.md) | `/entries/{date}` · `/projects/{id}/entries/{date}` | 일일 기록 작성·편집 폼 (활성·종료 두 라우트가 같은 폼 공유) |
+| [06-projects-form.md](./06-projects-form.md) | `/projects/new` · `/projects/{id}/edit` | 프로젝트 생성·편집 폼 (표지·이름·기간 + 수동 종료) |
+| [07-projects-list.md](./07-projects-list.md) | `/projects` · `/projects/{id}` | 활성+종료 통합 목록 + 상세 redirect (활성→`/project`, 종료→`/history/{id}`) |
+| [08-orders-user.md](./08-orders-user.md) | `/orders` · `/orders/{id}` | 사용자 시점 주문 목록(상태 필터)·상세(timeline·취소·재주문) |
+| [09-admin.md](./09-admin.md) | `/admin` · `/admin/orders/{id}` | 관리자 주문 처리 + **"ZIP 내보내기 & 처리 시작" 원클릭**(Lv3 핵심) |
 
 본 폴더 화면들이 이탈 경로로 호출하는 **사이드바 외 화면 (stub — 본 문서에서 화면 명세를 담지 않고 PRD를 단일 출처로 둔다)**:
 
 | 라우트 | 책임 문서 | 호출되는 위치 |
 |--------|----------|-------------|
-| `/projects/new` | PRD 01 §5 | 01-home 케이스 B·C, 02-project No Active |
-| `/projects/{id}/edit` | PRD 01 §5 | 02-project 요약 헤더 보조 링크 |
 | `/history/{id}` | 본 폴더 02-project를 종료 프로젝트 ID로 재사용 | 03-history 카드 본체 1차 액션 |
-| `/orders` | PRD 05 §5 | 01-home "진행 중 주문 보기", 04-book "주문 보기" |
-| `/orders/{id}` | PRD 05 §5 | 04-book 주문 확정 후 자동 라우팅 |
-| `/admin/...` | PRD 06 (운영 화면) | 사이드바에서 의도적으로 제외 |
 
-> stub 화면들도 화면 단위 명세가 필요해지면 본 폴더에 `0X-*.md`로 추가한다. `/entries/{date}`는 v0.2.3에서 stub → 본 폴더 명세(05-entry.md)로 승격됐다.
+> stub 화면들도 화면 단위 명세가 필요해지면 본 폴더에 `0X-*.md`로 추가한다. `/entries/{date}`는 v0.2.3에서, `/projects/new`·`/projects/{id}/edit`·`/projects`·`/projects/{id}`·`/orders`·`/orders/{id}`·`/admin/...`은 v0.2.4에서 stub → 본 폴더 명세로 일괄 승격됐다.
 
 ---
 
@@ -159,7 +158,7 @@ UX 시니어 리뷰에서 "수치 표시가 등장할 때마다 톤이 다이어
 
 | ID | 결정 | 영향 받는 명세 |
 |----|------|--------------|
-| **D1** | 사이드바 "내 프로젝트" 화면(`/project`)이 PRD 04의 활성 프로젝트 달력 뷰(`/calendar`)·리스트 뷰(`/entries`)를 **흡수**한다. PRD 04의 두 라우트는 폐기 예정이며, screens 02-project.md가 단일 화면 명세 | `prd/04-browse.md` §4 갱신 필요 (활성 라우트 2개 폐기, 종료 라우트는 본 폴더 03-history와 04-book에서 흡수) |
+| **D1** ✅ | 사이드바 "내 프로젝트" 화면(`/project`)이 PRD 04의 활성 프로젝트 달력 뷰(`/calendar`)·리스트 뷰(`/entries`)를 **흡수**한다. PRD 04의 두 라우트는 폐기, screens 02-project.md가 단일 화면 명세 | `prd/04-browse.md §4` v0.2.4에서 동반 갱신 완료 — 표가 통합 흡수 2개 라우트로 정리됨 |
 | **D3** | `GET /projects` 응답의 각 항목에 **`latestOrderStatus: enum \| null`** 필드 추가 (가장 최근 주문의 상태, 주문 없으면 null) | `api/01-project.md` §2 |
 
 > 이 결정들이 백엔드에 반영되기 전까지 화면 구현은 ① 임시로 추가 호출(D3) 또는 ② 정적 mock 값으로 진행 가능. 어느 쪽이든 본 명세의 컴포넌트 구조·UX는 변하지 않는다.
@@ -184,3 +183,4 @@ UX 시니어 리뷰에서 "수치 표시가 등장할 때마다 톤이 다이어
 | 0.2.1 | 2026-04-26 | 시니어 v0.2 재리뷰 마감 패치 — D5/D6 보류 후보 등재, 화면 간 빈 슬롯 정의 통일, 모바일 사진 탭 충돌 해소, 마지막 페이지 비활성 버튼 자리 유지 정책 |
 | 0.2.2 | 2026-04-26 | 홈 전용 결정(D2·D4)을 [01-home §11](./01-home.md#11-백엔드-보강-필요-항목)로 이전 — 단일 화면 영향 보강 항목은 화면 문서 하단에서 단일 박제. §5 표 제목을 "화면 간 결정"으로 명시 |
 | 0.2.3 | 2026-04-27 | `/entries/{date}` 일일 기록 작성·편집 화면을 stub에서 본 폴더 명세([05-entry.md](./05-entry.md))로 승격. §1 화면 인덱스에 "사이드바 외 명세 보유" 표 신설. 02-project §5.3 isReadOnly 분기는 다음 사이클에서 해제 예정 (PRD 02 §5 + FR-L1-P06 종료 프로젝트 편집 허용) |
+| 0.2.4 | 2026-04-27 | **남은 stub 화면 일괄 명세화** — 06-projects-form / 07-projects-list / 08-orders-user / 09-admin 4개 신설. PRD 99 §2.1·§2.2 컷 후보 채택해 컷 해제(편집·표지 업로드 정식 구현). PRD 05 `/orders/new`는 04-book 단일 흡수 박제. `/projects/{id}` redirect 정책 박제(활성→`/project`, 종료→`/history/{id}`). `/admin`은 PRD 06대로 사이드바 의도적 제외. **stub 표는 `/history/{id}` 1건만 잔존**(02-project 컴포넌트 재사용) |

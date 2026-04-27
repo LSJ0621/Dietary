@@ -6,6 +6,16 @@ export type OrderStatus = "pending" | "processing" | "completed" | "cancelled";
 // 미처리 = pending | processing — 04 §5.5 비활성 안내용
 export const UNPROCESSED_STATUSES: OrderStatus[] = ["pending", "processing"];
 
+// 00-layout §6.2 — 주문 상태 4종 라벨 (관리자/일반 행정 톤).
+// 09-admin 화면이 이 라벨을 사용. OrderStatusBadge가 import해 단일 진실로 삼는다.
+// (03-history는 카드 도메인 톤이 다르므로 — `책 주문 완료`/`취소됨` — 별도 매핑을 유지.)
+export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  pending: "접수",
+  processing: "처리 중",
+  completed: "완료",
+  cancelled: "취소",
+};
+
 // `GET /orders` 리스트 항목 (목록용 최소 표시 필드)
 export interface OrderListItem {
   id: string;
