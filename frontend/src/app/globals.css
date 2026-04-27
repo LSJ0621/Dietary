@@ -4556,6 +4556,20 @@
   background: rgba(225, 230, 217, 0.36);
 }
 
+/* 사용자 시점 주문 상세(/orders/{id}) 모바일 sticky — 명세 §8 480px 분기.
+   페이지 끝까지 스크롤 안 해도 "취소하기"·"다시 주문"에 한 손으로 도달.
+   09 admin은 운영 화면이라 sticky 미적용 (관리자 데스크탑 1순위). */
+@media (max-width: 480px) {
+  .diet-orders-action-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+    background: var(--card);
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
+  }
+}
+
 .diet-admin-action-final {
   margin: 0;
   font-size: 13px;
@@ -4842,3 +4856,205 @@
   }
 }
 
+/* ──────────────────────────────────────────────────────────────
+   08-orders-user — 사용자 주문 목록·상세
+   /orders (카드 그리드) + /orders/{id} (상세)
+   ─────────────────────────────────────────────────────────── */
+
+/* ── /orders 페이지 공통 ────────────────────────────────────── */
+.diet-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.diet-orders-header h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.diet-orders-subcaption {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.diet-orders-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ── 카드 그리드 ─────────────────────────────────────────── */
+.diet-orders-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+@media (max-width: 1279px) {
+  .diet-orders-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 1023px) {
+  .diet-orders-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 479px) {
+  .diet-orders-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.diet-orders-grid-item {
+  display: flex;
+}
+
+/* ── 카드 1장 (stretched-link 패턴) ─────────────────────── */
+.diet-orders-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid rgba(55, 62, 51, 0.08);
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+  transition: box-shadow 120ms ease, transform 120ms ease;
+}
+
+.diet-orders-card:hover {
+  box-shadow: 0 8px 24px rgba(55, 62, 51, 0.08);
+  transform: translateY(-1px);
+}
+
+.diet-orders-card-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  text-decoration: none;
+  border-radius: inherit;
+}
+
+.diet-orders-card-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.diet-orders-card-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: rgba(244, 241, 230, 0.6);
+  overflow: hidden;
+}
+
+.diet-orders-card-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.diet-orders-card-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  text-align: center;
+  padding: 12px;
+}
+
+.diet-orders-card-cover-placeholder small {
+  font-size: 11px;
+}
+
+.diet-orders-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 14px;
+}
+
+.diet-orders-card-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+  /* 두 줄 ellipsis */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+.diet-orders-card-period {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.diet-orders-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.diet-orders-card-received {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+/* ── 상세 액션 — 취소 버튼 (destructive 톤) ─────────────── */
+.diet-orders-action-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border: 1px solid rgba(180, 70, 50, 0.5);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--destructive);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.diet-orders-action-cancel:hover:not(:disabled) {
+  background: oklch(0.96 0.02 25);
+}
+
+.diet-orders-action-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── 취소 박스 보조 카피 (사용자 시점만) ─────────────────── */
+.diet-admin-cancelled-hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}

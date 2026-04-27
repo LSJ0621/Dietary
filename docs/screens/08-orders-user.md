@@ -249,8 +249,11 @@
 | **BE-OU1** | §5.1 보조 텍스트 상태별 카운트 | mock에서 직접 집계. 백엔드는 `?status=X&limit=0` 4번 호출 또는 별도 `/orders/counts` 엔드포인트 필요 | `GET /orders/counts` 신설 또는 `GET /orders` 응답에 `counts: {pending,processing,completed,cancelled}` 추가 | 하 |
 | **BE-OU2** | §5.3 카드 표지 미니 | `GET /orders` list item에 cover 정보 없음 (현재는 `id/projectId/projectName/rangeStart/rangeEnd/status/createdAt`만) | list item에 `coverThumbnailPath: string \| null` 추가. 카드별 N+1 호출 회피 | 중 |
 | **BE-OU3** | §5.5 "이 책 펼쳐 보기" 라우팅 인자 | `GET /orders/{id}` 응답 `rangeStart`·`rangeEnd`·`projectId`로 URL 조립 가능 — 보강 불필요 | — | — |
+| **BE-OU4** | CSS 토큰 admin/orders 분리 (FE 운영 후보) | order-detail-meta·summary·action-bar·empty-filtered·status-filter·timeline 등이 09 admin의 `.diet-admin-*` 클래스 직접 사용 — admin 색·spacing 변경 시 사용자 시점도 영향 | `.diet-orders-*` 중립 클래스 신설 + globals.css 묶음 셀렉터(09 status-badge B5 패턴 답습). status-badge·timeline은 본 사이클에서 추출 정리, 나머지는 후속 PR | 하 |
+| **BE-OU5** | `OrdersStatusFilter` ↔ `AdminStatusFilter` DRY (FE 운영 후보) | 두 컴포넌트가 거의 동일 — 칩 라벨·동작 같음. 라벨 분기 prop으로 추출 가능 | `components/orders/status-filter.tsx`로 추출 + `labels` prop으로 사용자/관리자 분기 | 하 |
+| **BE-OU6** | mock seed mutation 영속화 (dev 한계) | 09 admin과 동일한 globalThis 싱글턴 + force-dynamic 패턴이지만 Turbopack RSC worker 격리로 dev에서 mutation 보존 X — 취소 후 timeline 즉시 갱신 안 보일 수 있음 | production build로 시연 (`npm run build && npm start`). 09 §11 BE-AD8과 같은 한계 | 하 (시연용) |
 
-> BE-OU2가 가장 큰 영향 — 목록 화면이 카드별 추가 호출 없이 표지 노출. 04-book·06-projects 표지 정책과 일관(snapshot 박제 표지 단일 출처).
+> BE-OU2가 가장 큰 영향 — 목록 화면이 카드별 추가 호출 없이 표지 노출. 04-book·06-projects 표지 정책과 일관(snapshot 박제 표지 단일 출처). BE-OU6은 09 BE-AD8과 동일 dev 환경 한계.
 
 ---
 
@@ -259,3 +262,4 @@
 | 버전 | 날짜 | 변경 |
 |---|---|---|
 | 0.1 | 2026-04-27 | 초안 — `/orders` 통합 목록(상태 필터 + 카드 그리드) + `/orders/{id}` 상세(표지·timeline·요약·취소·재주문). PRD 05 `/orders/new`는 04-book 단일 흡수(README §5 결정 박제). 04-book §13 BE-B5(stub→정식 화면) 본 명세로 충족 |
+| 0.1.1 | 2026-04-27 | 화면 1차 구현 + 시니어 검증(1라운드 차단력 0 통과) — stub 2장 정식 교체, 09-admin과 컴포넌트 공유(`OrderTimeline`+`OrderStatusBadge`+`OrdersPagination` 추출), `createMockOrder`가 admin 시드 풀에 push해 04-book 주문 확정 회귀 보장. 권장 2건 처리(F1 OrdersPagination 추출·R1 모바일 sticky 액션 바). §11 BE-OU4·OU5·OU6 박제(잔여 권장은 후속 PR) |

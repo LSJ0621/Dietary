@@ -1,17 +1,46 @@
-// 04-book-preview — 미처리 주문 시나리오 mock.
-// §5.5: 마지막 페이지 "주문하기" 버튼 비활성 자리 유지 + 안내 노출 검증용.
+// 사용자 시점 주문 mock — 08-orders-user 화면(`/orders`·`/orders/{id}`)이 사용.
 //
+// 단일 진실 정책:
+//   - 09-admin이 도입한 globalThis 싱글턴 시드 풀(`mock/admin.ts`의 ORDER_SEEDS)를 그대로 import.
+//     같은 주문이 admin/사용자 양쪽 화면에서 같은 데이터로 보이도록 한다(BE-OU2 회피의 mock 단계 대응).
+//   - 04-book의 주문 확정(`createMockOrder`)도 같은 시드 풀에 push — 주문 확정 후 /orders/{id} 정식
+//     상세 페이지에 도착했을 때 NotFound가 아닌 방금 만든 주문이 떠야 한다.
+//   - cancel은 admin 시드 풀의 status를 mutate (mockComplete/mockStartProcessing 패턴).
+//
+// 04-book의 미처리 시나리오(`listMockOrdersByStatus`)는 그대로 유지 — caseId 토글 케이스가
+// 본 mock 풀과는 독립적으로 작동(별도 시드 객체)해야 진입 안내 검증이 깔끔.
+
+import type {
+  Order,
+  OrderDetail,
+  OrderListItem,
+  OrderListResponse,
+  OrderStatus,
+} from "@/lib/types/order";
+import {
+  cancelMockAdminSeed,
+  getOrCreateAdminSeedPool,
+  pushMockAdminSeed,
+  toMockUserOrderDetail,
+  toMockUserOrderListItem,
+  type OrderSeed,
+} from "./admin";
+import { MockBusinessError } from "./entry-form";
+
+// ── 04-book 미처리 안내용 — 기존 호출부 호환 유지 ─────────────────
 // caseId 토글:
 //   "has-unprocessed-pending"    → status=pending 주문 1건
 //   "has-unprocessed-processing" → status=processing 주문 1건
 //   기본                         → 미처리 0건
-
-import type { Order, OrderListItem, OrderStatus } from "@/lib/types/order";
+//
+// 본 함수는 admin 시드 풀과 격리 — 04 §5.5 비활성 자리 유지 안내만 검증.
 
 function buildPendingOrder(projectId: string): OrderListItem {
   return {
     id: "mock-order-pending-001",
     projectId,
+    projectName: "2026 봄 다이어트",
+    coverThumbnailPath: null,
     status: "pending",
     rangeStart: "2026-02-01",
     rangeEnd: "2026-04-25",
@@ -23,6 +52,8 @@ function buildProcessingOrder(projectId: string): OrderListItem {
   return {
     id: "mock-order-processing-001",
     projectId,
+    projectName: "2026 봄 다이어트",
+    coverThumbnailPath: null,
     status: "processing",
     rangeStart: "2026-02-01",
     rangeEnd: "2026-04-20",
@@ -30,7 +61,7 @@ function buildProcessingOrder(projectId: string): OrderListItem {
   };
 }
 
-// `GET /orders?projectId=&status=` 응답 시뮬.
+// `GET /orders?projectId=&status=` 응답 시뮬 — 04-book §5.5 미처리 체크 전용.
 export function listMockOrdersByStatus(
   projectId: string,
   status: OrderStatus,
@@ -46,21 +77,86 @@ export function listMockOrdersByStatus(
   return { total: items.length, items };
 }
 
-// `POST /orders` 시뮬 — 200ms 후 가짜 주문 반환.
-// 실제 라우팅은 /orders/{id}가 미구현이므로 호출자가 alert로 대체.
+// ── 사용자 시점 주문 목록·상세 (08-orders-user) ─────────────────
+
+interface ListOpts {
+  status?: OrderStatus;
+  limit?: number;
+  offset?: number;
+  caseId?: string;
+}
+
+// `GET /orders` — admin 시드 풀을 사용자 시점 list item으로 변환.
+// 정렬은 createdAt 내림차순 고정(08 §10 — 정렬 UI X).
+export function listMockUserOrders(opts: ListOpts = {}): OrderListResponse {
+  if (opts.caseId === "empty") {
+    return { total: 0, items: [] };
+  }
+  const pool = getOrCreateAdminSeedPool();
+  const filtered = opts.status
+    ? pool.filter((s) => s.status === opts.status)
+    : pool;
+  const sorted = [...filtered].sort((a, b) =>
+    a.createdAt > b.createdAt ? -1 : a.createdAt < b.createdAt ? 1 : 0,
+  );
+  const offset = opts.offset ?? 0;
+  const limit = opts.limit ?? 12;
+  const items = sorted.slice(offset, offset + limit).map(toMockUserOrderListItem);
+  return { total: sorted.length, items };
+}
+
+// `GET /orders/{id}` — admin 시드 → 사용자 시점 detail (cover+summary, dailyPages X).
+export function getMockUserOrder(id: string): OrderDetail | null {
+  return toMockUserOrderDetail(id);
+}
+
+// `PATCH /orders/{id}/cancel` — admin 시드 풀의 status를 pending → cancelled로 mutate.
+// pending 외의 상태에서는 INVALID_STATUS_TRANSITION(409). 09 mockComplete 패턴 답습.
+export async function cancelMockOrder(id: string): Promise<OrderDetail> {
+  await new Promise((r) => setTimeout(r, 250));
+  const result = cancelMockAdminSeed(id);
+  if (result === "not-found") {
+    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+  }
+  if (result === "invalid-transition") {
+    throw new MockBusinessError(
+      "INVALID_STATUS_TRANSITION",
+      409,
+      "이미 처리가 시작돼서 취소할 수 없어요.",
+    );
+  }
+  const detail = getMockUserOrder(id);
+  if (!detail) {
+    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+  }
+  return detail;
+}
+
+// `POST /orders` 시뮬 — admin 시드 풀에 새 주문을 push.
+// 04-book의 주문 확정 → /orders/{id} 정식 상세 도착 회귀를 보장하기 위함.
 export async function createMockOrder(input: {
   projectId: string;
   rangeStart: string;
   rangeEnd: string;
 }): Promise<Order> {
   await new Promise((r) => setTimeout(r, 200));
-  console.warn("[mock] POST /orders", input);
+  const id = `mock-order-${Date.now()}`;
+  const createdAt = new Date().toISOString();
+  const seed: OrderSeed = {
+    id,
+    projectId: input.projectId,
+    rangeStart: input.rangeStart,
+    rangeEnd: input.rangeEnd,
+    status: "pending",
+    createdAt,
+  };
+  pushMockAdminSeed(seed);
   return {
-    id: `mock-order-${Date.now()}`,
+    id,
     projectId: input.projectId,
     status: "pending",
     rangeStart: input.rangeStart,
     rangeEnd: input.rangeEnd,
-    createdAt: new Date().toISOString(),
+    createdAt,
   };
 }

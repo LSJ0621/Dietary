@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
 import type { AdminOrderDetail } from "@/lib/types/admin";
-import { OrderStatusBadge } from "@/components/admin/order-status-badge";
+import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { imageUrl } from "@/lib/imageUrl";
 
 interface Props {

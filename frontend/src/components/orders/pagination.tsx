@@ -1,11 +1,12 @@
 "use client";
 
-// 09-admin §5.3 — 페이지네이션 (이전/다음 + 현재 페이지/전체 표시).
-// 03-history "더 꺼내기" 패턴은 운영자 화면엔 부적합 — 숫자 페이지 컨트롤.
+// 주문 도메인 공유 페이지네이션 — 09-admin·08-orders-user 양쪽에서 사용.
+// 1라운드 검증에서 admin/_components/admin-pagination을 다른 라우트(orders)가 직접
+// import하는 frontend.md §1·§2.2 위배(컨벤션: _components/는 그 페이지 전용)로 잡혀
+// components/orders/로 추출. 09-admin은 import 경로만 변경.
 //
-// 본 구현은 "이전 / 1 / 2 / ... / N / 다음" 같은 numbered가 아니라,
-// 8건 mock에서 페이지가 1~2개라 numbered가 과해 보이는 점·운영자 화면이라 페이지 수 직관 표시가 더 중요한 점을 감안해
-// "이전 페이지 · N / M · 다음 페이지" 형태로 단순화. 페이지 수가 늘어나면 numbered로 확장 가능.
+// 단순 형태(이전 · N/M · 다음) — 8건 mock 기준이면 numbered는 과해 보이고,
+// 운영자·사용자 양쪽 모두 페이지 수 직관 표시가 더 중요하다는 09 결정 그대로.
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -14,9 +15,16 @@ interface Props {
   pageSize: number;
   total: number;
   onOffsetChange: (next: number) => void;
+  ariaLabel?: string;
 }
 
-export function AdminPagination({ offset, pageSize, total, onOffsetChange }: Props) {
+export function OrdersPagination({
+  offset,
+  pageSize,
+  total,
+  onOffsetChange,
+  ariaLabel = "주문 목록 페이지",
+}: Props) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.floor(offset / pageSize) + 1;
   const canPrev = offset > 0;
@@ -26,7 +34,7 @@ export function AdminPagination({ offset, pageSize, total, onOffsetChange }: Pro
   if (totalPages <= 1) return null;
 
   return (
-    <nav className="diet-admin-pagination" aria-label="주문 목록 페이지">
+    <nav className="diet-admin-pagination" aria-label={ariaLabel}>
       <button
         type="button"
         className="diet-admin-pagination-btn"

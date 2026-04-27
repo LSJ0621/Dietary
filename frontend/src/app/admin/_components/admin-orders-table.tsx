@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { AdminOrderListItem } from "@/lib/types/admin";
 import { formatPeriod } from "@/lib/format";
-import { OrderStatusBadge } from "@/components/admin/order-status-badge";
+import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 
 interface Props {
   items: AdminOrderListItem[];

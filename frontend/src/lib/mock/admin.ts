@@ -11,7 +11,11 @@
 // snapshot은 04-book-preview의 mock 빌더(book-preview.ts)에서 만든 OrderPreview 트리를
 // 관리자 시점 AdminOrderSnapshot으로 변환해 재사용. dailyPages 풀을 한 곳에서 관리.
 
-import type { OrderStatus } from "@/lib/types/order";
+import type {
+  OrderDetail,
+  OrderListItem,
+  OrderStatus,
+} from "@/lib/types/order";
 import type {
   AdminDailyPage,
   AdminOrderDetail,
@@ -31,7 +35,8 @@ import { MockBusinessError } from "./entry-form";
 // projectId — 02-project mock 활성 + 04-book-preview mock 종료 6건 풀에서 골라 사용.
 // rangeStart/End — 각 프로젝트 기간 안의 부분 구간.
 // createdAt — 최신순으로 미리 정렬.
-interface OrderSeed {
+// 08-orders-user 사이클: mock/orders.ts가 같은 시드 풀을 사용자 시점으로 변환해 사용 → export.
+export interface OrderSeed {
   id: string;
   projectId: string;
   rangeStart: string;
@@ -379,5 +384,71 @@ export async function mockExportOrderZip(
   return {
     blob,
     filename: `order-${detail.id}.zip`,
+  };
+}
+
+// ── 08-orders-user 사이클: 사용자 시점 mock에서 같은 시드 풀을 공유하기 위한 헬퍼 ─────
+
+// 시드 풀 자체를 외부(mock/orders.ts)에 노출. 정렬·필터는 호출자가 책임.
+// 직접 push하면 createdAt 정렬이 무너질 수 있으므로 mutation은 pushMockAdminSeed 경유 권장.
+export function getOrCreateAdminSeedPool(): OrderSeed[] {
+  return ORDER_SEEDS;
+}
+
+// 새 주문(04-book → POST /orders 시뮬)을 시드 풀 맨 앞에 push.
+// 맨 앞에 두는 이유: 사용자 시점 목록은 createdAt 내림차순 고정이라 새 주문이 첫 카드여야 자연스럽다.
+// 이미 같은 id가 있으면(이중 클릭 등) 무시 — 시드 중복 방지.
+export function pushMockAdminSeed(seed: OrderSeed): void {
+  if (ORDER_SEEDS.some((s) => s.id === seed.id)) return;
+  ORDER_SEEDS.unshift(seed);
+}
+
+// 사용자 시점 취소 mutation. pending → cancelled.
+// 반환값으로 결과를 분기 — 호출자(mock/orders.ts)가 MockBusinessError로 변환해 던진다.
+export function cancelMockAdminSeed(
+  id: string,
+): "ok" | "not-found" | "invalid-transition" {
+  const seed = ORDER_SEEDS.find((s) => s.id === id);
+  if (!seed) return "not-found";
+  if (seed.status !== "pending") return "invalid-transition";
+  seed.status = "cancelled";
+  return "ok";
+}
+
+// 시드 1건 → 사용자 시점 list item.
+// projectName 평면화(BE-OU2 mock 단계 대응) + coverThumbnailPath는 프로젝트의 표지 경로를 그대로 사용.
+// (실 백엔드는 snapshot.cover.coverSourcePath 기반 별도 경로 — mock은 같은 경로로 충분.)
+export function toMockUserOrderListItem(seed: OrderSeed): OrderListItem {
+  const project = PROJECT_BY_ID.get(seed.projectId) ?? null;
+  return {
+    id: seed.id,
+    projectId: seed.projectId,
+    projectName: project?.name ?? "알 수 없는 책",
+    coverThumbnailPath: project?.coverImagePath ?? null,
+    status: seed.status,
+    rangeStart: seed.rangeStart,
+    rangeEnd: seed.rangeEnd,
+    createdAt: seed.createdAt,
+  };
+}
+
+// 시드 1건 → 사용자 시점 detail.
+// admin findMockAdminOrder가 만드는 AdminOrderDetail에서 dailyPages·orderMetadata를 떨어내고
+// cover + summary만 추리는 형태. 04-book preview 빌더를 같은 입력으로 재사용해 일관성 유지.
+export function toMockUserOrderDetail(id: string): OrderDetail | null {
+  const adminDetail = findMockAdminOrder(id);
+  if (!adminDetail) return null;
+  return {
+    id: adminDetail.id,
+    projectId: adminDetail.projectId,
+    rangeStart: adminDetail.rangeStart,
+    rangeEnd: adminDetail.rangeEnd,
+    status: adminDetail.status,
+    processingAt: adminDetail.processingAt,
+    completedAt: adminDetail.completedAt,
+    cancelledAt: adminDetail.cancelledAt,
+    createdAt: adminDetail.createdAt,
+    cover: adminDetail.snapshot.cover,
+    summary: adminDetail.snapshot.summary,
   };
 }

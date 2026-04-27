@@ -1,122 +1,24 @@
-// 09-admin §5.5 — 진행 상황 timeline (4단계 + 취소 분기 박스).
-// 시맨틱 <ol aria-label> + 각 단계 <li>, 현재 단계는 aria-current="step" (§9 접근성).
-//
-// 분기:
-//   pending/processing/completed → 정상 timeline 3단계(접수·처리 중·완료)
-//   cancelled                    → 취소 박스 (timeline 대신)
-//
-// "현재 단계" 정의:
-//   pending    → 접수 (다음 단계 = 처리 중)
-//   processing → 처리 중
-//   completed  → 완료
-// 도달한 단계는 처리 중 상태가 done. 다음 단계는 muted.
+// 09-admin §5.5 — 진행 상황 timeline.
+// 08-orders-user 사이클에서 공통 컴포넌트 components/orders/order-timeline.tsx 로 추출.
+// 본 wrapper는 AdminOrderDetail 객체를 풀어서 OrderTimeline에 전달.
 
-import { Check, CircleDashed, Clock, Package, X } from "lucide-react";
 import type { AdminOrderDetail } from "@/lib/types/admin";
+import { OrderTimeline } from "@/components/orders/order-timeline";
 
 interface Props {
   order: AdminOrderDetail;
 }
 
-interface Step {
-  key: "received" | "processing" | "completed";
-  label: string;
-  // 단계가 도달한 시각 (없으면 null = 미도달)
-  reachedAt: string | null;
-}
-
-// "4월 25일 17:33" — UTC 기준 (SSR/CSR hydration mismatch 회피).
-function formatStepTime(iso: string): string {
-  const d = new Date(iso);
-  const m = d.getUTCMonth() + 1;
-  const day = d.getUTCDate();
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mi = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${m}월 ${day}일 ${hh}:${mi}`;
-}
-
 export function AdminOrderTimeline({ order }: Props) {
-  // ── 취소 분기 ──
-  if (order.status === "cancelled") {
-    return (
-      <section className="diet-admin-timeline-card" aria-label="진행 상황">
-        <header className="diet-admin-card-head">
-          <h3>진행 상황</h3>
-        </header>
-        <div className="diet-admin-cancelled-box" role="status">
-          <div className="diet-admin-cancelled-icon" aria-hidden="true">
-            <X size={18} strokeWidth={1.8} />
-          </div>
-          <div>
-            <p className="diet-admin-cancelled-title">취소된 주문</p>
-            {order.cancelledAt && (
-              <p className="diet-admin-cancelled-time tabular-nums">
-                {formatStepTime(order.cancelledAt)}에 취소됐어요.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  const steps: Step[] = [
-    { key: "received", label: "접수", reachedAt: order.createdAt },
-    { key: "processing", label: "처리 중", reachedAt: order.processingAt },
-    { key: "completed", label: "완료", reachedAt: order.completedAt },
-  ];
-
-  // 현재 단계 인덱스 — "도달한 마지막 단계".
-  const currentIdx = (() => {
-    if (order.status === "completed") return 2;
-    if (order.status === "processing") return 1;
-    return 0;
-  })();
-
+  // admin은 취소 박스에 사용자 시점 보조 카피("이 시점의 책 내용은…") 노출하지 않는다 — 단순 상태 표시.
   return (
-    <section className="diet-admin-timeline-card" aria-label="진행 상황">
-      <header className="diet-admin-card-head">
-        <h3>진행 상황</h3>
-      </header>
-      <ol className="diet-admin-timeline" aria-label="주문 진행 단계">
-        {steps.map((step, i) => {
-          const reached = step.reachedAt !== null;
-          const isCurrent = i === currentIdx;
-          // CSS 분기 클래스: is-done / is-current / is-pending
-          const stateClass = isCurrent
-            ? "is-current"
-            : reached
-              ? "is-done"
-              : "is-pending";
-          const Icon = stepIcon(step.key, reached);
-          return (
-            <li
-              key={step.key}
-              className={`diet-admin-timeline-step ${stateClass}`}
-              aria-current={isCurrent ? "step" : undefined}
-            >
-              <span className="diet-admin-timeline-dot" aria-hidden="true">
-                <Icon size={14} strokeWidth={1.8} />
-              </span>
-              <span className="diet-admin-timeline-label">{step.label}</span>
-              <span className="diet-admin-timeline-time tabular-nums">
-                {step.reachedAt ? formatStepTime(step.reachedAt) : "—"}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
+    <OrderTimeline
+      status={order.status}
+      createdAt={order.createdAt}
+      processingAt={order.processingAt}
+      completedAt={order.completedAt}
+      cancelledAt={order.cancelledAt}
+      showCancelledHint={false}
+    />
   );
-}
-
-function stepIcon(
-  key: Step["key"],
-  reached: boolean,
-): typeof Check {
-  if (!reached) return CircleDashed;
-  if (key === "received") return Check;
-  if (key === "processing") return Package;
-  if (key === "completed") return Check;
-  return Clock;
 }

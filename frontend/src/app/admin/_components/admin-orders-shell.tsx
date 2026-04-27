@@ -20,7 +20,7 @@ import { ORDER_STATUS_LABEL } from "@/lib/types/order";
 import { AdminStatusFilter } from "./admin-status-filter";
 import { AdminSortDropdown } from "./admin-sort-dropdown";
 import { AdminOrdersTable } from "./admin-orders-table";
-import { AdminPagination } from "./admin-pagination";
+import { OrdersPagination } from "@/components/orders/pagination";
 
 interface Props {
   total: number; // 현재 필터 적용 후 total
@@ -128,7 +128,7 @@ export function AdminOrdersShell({
       ) : (
         <>
           <AdminOrdersTable items={items} />
-          <AdminPagination
+          <OrdersPagination
             offset={offset}
             pageSize={pageSize}
             total={total}
