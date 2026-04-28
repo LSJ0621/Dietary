@@ -10,13 +10,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/error-code.enum';
 import { BusinessException } from '../common/exceptions/business.exception';
-import { PaginatedResponseDto } from '../common/dto/paginated-response.dto';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { ListOrdersQueryDto } from './dto/list-orders-query.dto';
 import { PreviewQueryDto } from './dto/preview-query.dto';
 import {
-  OrderListItemDto,
+  OrderListResponseDto,
   OrderResponseDto,
+  OrderStatusCounts,
   toOrderListItem,
   toOrderResponse,
 } from './dto/order-response.dto';
@@ -143,18 +143,31 @@ export class OrderService {
 
   // ─────────────────────────── 2. 주문 목록 ───────────────────────────
 
+  /**
+   * BE-OU1·OU2(08-orders-user §11) 보강:
+   *  - 응답에 counts(4종 status별 카운트) 객체 추가 — 칩 라벨 4번 호출 → 1번으로 절감.
+   *  - list item에 coverThumbnailPath 평면화 — 카드별 N+1 회피.
+   *
+   * counts는 status 필터 무관하게 baseWhere(projectId 필터만 적용)에서 산출.
+   * 칩 라벨에 4종이 모두 표시돼야 하므로, 현재 활성 칩 외 카운트도 노출 필요.
+   */
   async findAll(
     query: ListOrdersQueryDto,
-  ): Promise<PaginatedResponseDto<OrderListItemDto>> {
-    const where: Prisma.OrderWhereInput = {
+  ): Promise<OrderListResponseDto> {
+    // counts 집계용 baseWhere — status 필터를 제외한 나머지만 적용
+    const baseWhere: Prisma.OrderWhereInput = {
       deletedAt: null,
       ...(query.projectId ? { projectId: query.projectId } : {}),
+    };
+    // 본 목록용 where — status 필터까지 적용
+    const where: Prisma.OrderWhereInput = {
+      ...baseWhere,
       ...(query.status ? { status: query.status } : {}),
     };
     const limit = query.limit ?? 20;
     const offset = query.offset ?? 0;
 
-    const [total, items] = await this.prisma.$transaction([
+    const [total, items, grouped] = await this.prisma.$transaction([
       this.prisma.order.count({ where }),
       this.prisma.order.findMany({
         where,
@@ -163,11 +176,22 @@ export class OrderService {
         skip: offset,
         include: { project: { select: { name: true } } },
       }),
+      // BE-OU1 — status별 집계 (4종 칩 라벨 카운트)
+      // orderBy는 Prisma groupBy 시그니처 필수 — status로 고정(결과 키 정렬과 무관)
+      this.prisma.order.groupBy({
+        by: ['status'],
+        where: baseWhere,
+        _count: { _all: true },
+        orderBy: { status: 'asc' },
+      }),
     ]);
 
     return {
       total,
-      items: items.map((o) => toOrderListItem(o as Order & { project: { name: string } })),
+      items: items.map((o) =>
+        toOrderListItem(o as Order & { project: { name: string } }),
+      ),
+      counts: normalizeCounts(grouped),
     };
   }
 
@@ -317,4 +341,42 @@ function isPrismaUniqueViolation(e: unknown): boolean {
     e !== null &&
     (e as { code?: unknown }).code === 'P2002'
   );
+}
+
+/**
+ * Prisma groupBy 결과를 4종 키로 정규화 — BE-OU1.
+ * 누락된 status는 0으로 채워 칩 라벨이 항상 4종을 보여줄 수 있게 한다.
+ * Admin 도메인에서도 같은 모양이 필요하지만 도메인 격리를 위해 export 하지 않고
+ * 두 서비스에 동일 헬퍼를 둔다(공유 시 common 위치 결정 부담 — 3회 룰 미달).
+ *
+ * Prisma 의 groupBy 결과 타입은 _count 가 `true | object` 유니언으로 추론되어
+ * 정확한 좁힘이 까다롭다. 본 헬퍼는 요청 시점에 `_count: { _all: true }`로 고정한
+ * 결과만 처리한다는 가정 하에 unknown으로 받고 안전 추출한다.
+ */
+function normalizeCounts(grouped: unknown[]): OrderStatusCounts {
+  const counts: OrderStatusCounts = {
+    pending: 0,
+    processing: 0,
+    completed: 0,
+    cancelled: 0,
+  };
+  for (const item of grouped) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as { status?: unknown; _count?: unknown };
+    const status = row.status;
+    if (
+      status !== 'pending' &&
+      status !== 'processing' &&
+      status !== 'completed' &&
+      status !== 'cancelled'
+    ) {
+      continue;
+    }
+    const count =
+      row._count && typeof row._count === 'object'
+        ? (row._count as { _all?: unknown })._all
+        : undefined;
+    counts[status] = typeof count === 'number' ? count : 0;
+  }
+  return counts;
 }

@@ -205,8 +205,8 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 
 | UI | 출처 | 비고 |
 |---|---|---|
-| 테이블 메타 | `GET /admin/orders?status&sort&limit&offset` | RSC 1회 + 페이지네이션 |
-| 상태 카운트 | mock 직접 집계 / 백엔드 보강 (BE-AD1) | |
+| 테이블 메타 | `GET /admin/orders?status&sort&limit&offset` | RSC 1회 + 페이지네이션. **응답에 `counts` 포함**(BE-AD1 ✅) |
+| 상태 카운트 | `GET /admin/orders` 응답의 `counts: {pending,processing,completed,cancelled}` (BE-AD1 ✅) | status 필터 무관하게 풀 전체에서 산출. 별도 호출 불필요 |
 | 상세 메타·표지·timeline·요약 | `GET /admin/orders/{id}` 응답 (`AdminOrderResponseDto` — snapshot 전체 포함) | API 06 §2 |
 | dailyPages 전체 | `GET /admin/orders/{id}` 응답 `snapshot.dailyPages[]` | 사용자 시점 응답엔 없음 |
 | ZIP 내보내기 시퀀스 | `PATCH .../start-processing` → 200 → `GET .../export` (Blob 응답) | API 06 §3 + API 07 §1 |
@@ -276,7 +276,7 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 
 | ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
 |----|----------|--------------|------------|--------|
-| **BE-AD1** | §5.1 상태 카운트 | mock 직접 집계 또는 `?status=X&limit=0` 4번 호출 (08 §11 BE-OU1과 동일 보강) | `GET /admin/orders/counts` 또는 `GET /admin/orders` 응답에 `counts` 객체 추가. 사용자/관리자 양쪽 동일 패턴 | 하 |
+| **BE-AD1** ✅ | §5.1 상태 카운트 | ~~mock 직접 집계 또는 `?status=X&limit=0` 4번 호출 (08 §11 BE-OU1과 동일 보강)~~ | ✅ **0.1.3 완료** — `GET /admin/orders` 응답에 `counts: {pending,processing,completed,cancelled}` 객체 추가. status 필터 무관하게 baseWhere(deletedAt만)에서 산출 → 칩 라벨에 4종이 항상 표시. 화면 상 RSC fetch 1회로 통합(이전 2회 → 1회). 08 BE-OU1과 같은 PR | ~~하~~ ✅ |
 | **BE-AD2** | §5.6 부분 실패 안전망 | start-processing 200 후 export 실패 시 클라이언트가 *"ZIP만 다시 받기"* 다이얼로그로 안내 | 백엔드가 두 단계를 묶어 트랜잭션으로 처리하거나, status 롤백 정책 명시. 현재는 의미상 "처리 시작은 진행" — 별도 보강 불필요 가능 | 하 |
 | **BE-AD3** | §5.8 dailyPages 사진 thumb | snapshot의 `photoSourcePath`(서버 원본)로 직접 next/image. ZIP 경로 변환은 export 단계에서만 | API 응답에 thumb URL 별도 필드 도입 시 페이로드 ↑. 현재 패턴 유지 권장 | — |
 | **BE-AD4** | §5.6 ZIP 다운로드 진행률 | 응답이 `Content-Length` 포함하면 fetch + ReadableStream으로 진행률 계산 가능. 현재는 *"ZIP 만들고 있어요"* 인디케이터만 | 백엔드 변경 X — 프론트에서 fetch 스트림 진행률 구현 가능 | 하 |
@@ -296,3 +296,4 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 | 0.1 | 2026-04-27 | 초안 — `/admin` 주문 테이블(필터·정렬·페이지네이션) + `/admin/orders/{id}` 상세(snapshot 전체·dailyPages 펼침) + **"ZIP 내보내기 & 처리 시작" 원클릭**(start-processing → export 시퀀스, 부분 실패 안전망) + "완료 처리" 분기. 사이드바 의도적 제외(PRD 06 — 운영자 시점 분리) |
 | 0.1.1 | 2026-04-27 | 화면 1차 구현 + 시니어 검증(2라운드 + 핀포인트 2건) 완료 — A1(클릭형 row `<tr role="link">`)·A2(URL.revokeObjectURL 1초 비동기)·B1(mock seed mutation)·B2(`<th scope="col">`)·B3(풀 ID Tooltip)·B4(EmptyAll 보조 링크)·B5(상태 칩 토큰 중립화 — `.diet-order-status-pill` + `.diet-history-order-pill` alias). C2 시간 포맷 hydration mismatch 해소(getUTCHours 통일 + force-dynamic). §11 BE-AD5~AD8 박제. **C1(timeline 즉시 갱신)은 BE-AD8로 dev 한계 인정 + 평가자 안내 박제** — production build 시연 권장 |
 | 0.1.2 | 2026-04-28 | **BE-AD5 ✅ 완료** — `apiFetch` 도메인 에러 매핑(05 BE-E1·06 BE-PF1과 일괄). `getAdminOrder`에 try/catch + `ORDER_NOT_FOUND` → null 매핑(mock·실 백엔드 양쪽 정합). `INVALID_STATUS_TRANSITION` 분기 4 곳 활성화 검증. 시니어 A·B 병렬 검증 통과 |
+| 0.1.3 | 2026-04-28 | **BE-AD1 ✅ 완료** — `GET /admin/orders` 응답에 `counts: {pending,processing,completed,cancelled}` 객체 추가. 칩 라벨 카운트용 추가 호출 제거(2회 → 1회 fetch). 사용자 시점 BE-OU1과 같은 PR(같은 `OrderStatusCounts` 모양 공유). ADR-0005 영향 없음(snapshot 무관 보강). backend unit 138 통과·frontend tsc·eslint 통과 |

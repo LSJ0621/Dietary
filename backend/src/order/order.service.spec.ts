@@ -93,6 +93,8 @@ describe('unit: OrderService', () => {
         count: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
+        // BE-OU1 — status별 카운트 집계용
+        groupBy: jest.fn().mockResolvedValue([]),
       },
       dailyEntry: { findMany: jest.fn() },
       // findAll 의 $transaction([count, findMany]) 호출 형태를 단순 Promise.all 로 대체
@@ -300,13 +302,27 @@ describe('unit: OrderService', () => {
   // ─────────────────────────── findAll — happy ───────────────────────────
 
   describe('findAll — happy path', () => {
-    it('total/items({total, items}) 형태로 반환 — projectName join + cover/summary 제외', async () => {
+    it('total/items({total, items, counts}) 형태로 반환 — projectName join + coverThumbnailPath 평면화 + cover/summary 제외', async () => {
+      // BE-OU2 — snapshot 박제 표지를 list item으로 끌어올림. 카드별 N+1 회피.
+      const snapshotWithCover = {
+        cover: {
+          title: '2026 봄 다이어트',
+          period: '2026.02.01 ~ 2026.04.30',
+          coverSourcePath: 'data/images/cover-spring.jpg',
+          startWeight: 70,
+          endWeight: 65.2,
+        },
+      };
       const orderWithProject = {
-        ...buildOrderRow(),
+        ...buildOrderRow({ snapshot: snapshotWithCover }),
         project: { name: '2026 봄 다이어트' },
       };
       prisma.order.count.mockResolvedValue(1);
       prisma.order.findMany.mockResolvedValue([orderWithProject]);
+      // BE-OU1 — status 별 카운트 (사용자 시점 4종) — 같은 응답에 집계
+      prisma.order.groupBy.mockResolvedValue([
+        { status: 'pending', _count: { _all: 1 } },
+      ]);
 
       const res = await service.findAll({ limit: 20, offset: 0 });
 
@@ -315,6 +331,7 @@ describe('unit: OrderService', () => {
         id: 'cuid_o1',
         projectId: 'cuid_p1',
         projectName: '2026 봄 다이어트',
+        coverThumbnailPath: 'data/images/cover-spring.jpg',
         rangeStart: '2026-02-01',
         rangeEnd: '2026-04-30',
         status: 'pending',
@@ -324,11 +341,49 @@ describe('unit: OrderService', () => {
       expect(res.items[0]).not.toHaveProperty('cover');
       expect(res.items[0]).not.toHaveProperty('summary');
       expect(res.items[0]).not.toHaveProperty('processingAt');
+      // BE-OU1 — counts 객체 (4종 모두 채움, 누락 시 0)
+      expect(res.counts).toEqual({
+        pending: 1,
+        processing: 0,
+        completed: 0,
+        cancelled: 0,
+      });
+    });
+
+    it('snapshot.cover.coverSourcePath 가 null/누락이면 coverThumbnailPath 도 null', async () => {
+      const orderWithProject = {
+        ...buildOrderRow({ snapshot: { cover: { coverSourcePath: null } } }),
+        project: { name: '2026 봄 다이어트' },
+      };
+      prisma.order.count.mockResolvedValue(1);
+      prisma.order.findMany.mockResolvedValue([orderWithProject]);
+      prisma.order.groupBy.mockResolvedValue([]);
+
+      const res = await service.findAll({ limit: 20, offset: 0 });
+      expect(res.items[0].coverThumbnailPath).toBeNull();
+    });
+
+    it('counts — groupBy 결과를 4종 키로 정규화 (없는 상태는 0)', async () => {
+      prisma.order.count.mockResolvedValue(3);
+      prisma.order.findMany.mockResolvedValue([]);
+      prisma.order.groupBy.mockResolvedValue([
+        { status: 'pending', _count: { _all: 2 } },
+        { status: 'completed', _count: { _all: 1 } },
+      ]);
+
+      const res = await service.findAll({ limit: 20, offset: 0 });
+      expect(res.counts).toEqual({
+        pending: 2,
+        processing: 0,
+        completed: 1,
+        cancelled: 0,
+      });
     });
 
     it('projectId·status 필터가 where 에 반영', async () => {
       prisma.order.count.mockResolvedValue(0);
       prisma.order.findMany.mockResolvedValue([]);
+      prisma.order.groupBy.mockResolvedValue([]);
 
       await service.findAll({
         projectId: 'cuid_p1',
@@ -344,6 +399,27 @@ describe('unit: OrderService', () => {
             projectId: 'cuid_p1',
             status: 'pending',
           },
+        }),
+      );
+    });
+
+    it('counts 집계는 status 필터 무관 — 항상 같은 baseWhere(projectId만 적용)에서 산출', async () => {
+      prisma.order.count.mockResolvedValue(0);
+      prisma.order.findMany.mockResolvedValue([]);
+      prisma.order.groupBy.mockResolvedValue([]);
+
+      await service.findAll({
+        projectId: 'cuid_p1',
+        status: OrderStatus.pending, // 필터 적용 중
+        limit: 20,
+        offset: 0,
+      });
+
+      // BE-OU1 — counts는 칩 라벨에 4종 모두 보여야 하므로 status 필터를 제외한 baseWhere에서 집계
+      expect(prisma.order.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['status'],
+          where: { deletedAt: null, projectId: 'cuid_p1' },
         }),
       );
     });

@@ -126,7 +126,7 @@
 ### 5.3 주문 카드 (`/orders` 그리드)
 | 영역 | 표시 | 출처 |
 |---|---|---|
-| 책 표지 (4:5 미니) | snapshot 표지 (`cover.coverSourcePath`) — 본 응답에는 미포함이라 추가 호출 또는 list item에 포함 결정 (BE-OU2) | mock 단계는 placeholder |
+| 책 표지 (4:5 미니) | `coverThumbnailPath` (BE-OU2 ✅ — list item 평면화) | snapshot.cover.coverSourcePath 단일 출처 |
 | 책 제목 | `projectName` | `GET /orders` `items[].projectName` |
 | 기간 | `2026.02.01 ~ 2026.04.30 · N일` | `rangeStart`·`rangeEnd` |
 | 상태 뱃지 | 4종 (00-layout §6.2) | `status` |
@@ -181,8 +181,9 @@
 
 | UI | 출처 | 비고 |
 |---|---|---|
-| 목록 카드 메타 | `GET /orders?limit=12&offset=0&status=...` | RSC 1회 + 페이지네이션 |
-| 상태 카운트 | `GET /orders?status=X&limit=0` 4번 호출 (또는 백엔드 보강 — BE-OU1) | mock 단계는 mock 객체에서 직접 집계 |
+| 목록 카드 메타 | `GET /orders?limit=12&offset=0&status=...` | RSC 1회 + 페이지네이션. **응답에 `counts`·`coverThumbnailPath` 포함**(BE-OU1·OU2 ✅) |
+| 상태 카운트 | `GET /orders` 응답의 `counts: {pending,processing,completed,cancelled}` (BE-OU1 ✅) | status 필터 무관하게 풀 전체에서 산출. 별도 호출 불필요 |
+| 카드 표지 미니 | `GET /orders` list item의 `coverThumbnailPath` (BE-OU2 ✅) | snapshot.cover.coverSourcePath 단일 출처. 카드별 N+1 회피 |
 | 상세 표지·메타·요약 | `GET /orders/{id}` 응답 `cover`·`summary` | API 05-order §3 |
 | 상태 timeline 시각 | `createdAt`·`processingAt`·`completedAt`·`cancelledAt` | 같은 응답 |
 | 취소 | `PATCH /orders/{id}/cancel` (본문 없음) | 409 시 토스트 |
@@ -246,8 +247,8 @@
 
 | ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
 |----|----------|--------------|------------|--------|
-| **BE-OU1** | §5.1 보조 텍스트 상태별 카운트 | mock에서 직접 집계. 백엔드는 `?status=X&limit=0` 4번 호출 또는 별도 `/orders/counts` 엔드포인트 필요 | `GET /orders/counts` 신설 또는 `GET /orders` 응답에 `counts: {pending,processing,completed,cancelled}` 추가 | 하 |
-| **BE-OU2** | §5.3 카드 표지 미니 | `GET /orders` list item에 cover 정보 없음 (현재는 `id/projectId/projectName/rangeStart/rangeEnd/status/createdAt`만) | list item에 `coverThumbnailPath: string \| null` 추가. 카드별 N+1 호출 회피 | 중 |
+| **BE-OU1** ✅ | §5.1 보조 텍스트 상태별 카운트 | ~~mock에서 직접 집계. 백엔드는 `?status=X&limit=0` 4번 호출 또는 별도 `/orders/counts` 엔드포인트 필요~~ | ✅ **0.1.2 완료** — `GET /orders` 응답에 `counts: {pending,processing,completed,cancelled}` 추가. status 필터 무관하게 baseWhere(projectId 필터만 적용)에서 산출 → 칩 라벨에 4종이 항상 표시. 화면 상 RSC fetch 1회로 통합(이전 2회 → 1회). 09 BE-AD1과 같은 PR | ~~하~~ ✅ |
+| **BE-OU2** ✅ | §5.3 카드 표지 미니 | ~~`GET /orders` list item에 cover 정보 없음 (현재는 `id/projectId/projectName/rangeStart/rangeEnd/status/createdAt`만)~~ | ✅ **0.1.2 완료** — list item에 `coverThumbnailPath: string \| null` 추가. snapshot.cover.coverSourcePath 단일 출처(박제 시점에 결정된 표지) → 카드별 N+1 호출 회피. snapshot 미설정/cover 누락/coverSourcePath null 모두 동일하게 null 매핑(목록은 부분 실패에 강해야 함). ADR-0005 불변성 유지(snapshot 가공 X — 추출만) | ~~중~~ ✅ |
 | **BE-OU3** | §5.5 "이 책 펼쳐 보기" 라우팅 인자 | `GET /orders/{id}` 응답 `rangeStart`·`rangeEnd`·`projectId`로 URL 조립 가능 — 보강 불필요 | — | — |
 | **BE-OU4** | CSS 토큰 admin/orders 분리 (FE 운영 후보) | order-detail-meta·summary·action-bar·empty-filtered·status-filter·timeline 등이 09 admin의 `.diet-admin-*` 클래스 직접 사용 — admin 색·spacing 변경 시 사용자 시점도 영향 | `.diet-orders-*` 중립 클래스 신설 + globals.css 묶음 셀렉터(09 status-badge B5 패턴 답습). status-badge·timeline은 본 사이클에서 추출 정리, 나머지는 후속 PR | 하 |
 | **BE-OU5** | `OrdersStatusFilter` ↔ `AdminStatusFilter` DRY (FE 운영 후보) | 두 컴포넌트가 거의 동일 — 칩 라벨·동작 같음. 라벨 분기 prop으로 추출 가능 | `components/orders/status-filter.tsx`로 추출 + `labels` prop으로 사용자/관리자 분기 | 하 |
@@ -263,3 +264,4 @@
 |---|---|---|
 | 0.1 | 2026-04-27 | 초안 — `/orders` 통합 목록(상태 필터 + 카드 그리드) + `/orders/{id}` 상세(표지·timeline·요약·취소·재주문). PRD 05 `/orders/new`는 04-book 단일 흡수(README §5 결정 박제). 04-book §13 BE-B5(stub→정식 화면) 본 명세로 충족 |
 | 0.1.1 | 2026-04-27 | 화면 1차 구현 + 시니어 검증(1라운드 차단력 0 통과) — stub 2장 정식 교체, 09-admin과 컴포넌트 공유(`OrderTimeline`+`OrderStatusBadge`+`OrdersPagination` 추출), `createMockOrder`가 admin 시드 풀에 push해 04-book 주문 확정 회귀 보장. 권장 2건 처리(F1 OrdersPagination 추출·R1 모바일 sticky 액션 바). §11 BE-OU4·OU5·OU6 박제(잔여 권장은 후속 PR) |
+| 0.1.2 | 2026-04-28 | **BE-OU1·OU2 ✅ 완료** — `GET /orders` 응답에 `counts: {pending,processing,completed,cancelled}` 객체 + list item에 `coverThumbnailPath` 평면화. 칩 라벨 카운트용 추가 호출 제거(2회 → 1회 fetch). snapshot.cover.coverSourcePath 단일 출처로 카드 표지 N+1 해소. ADR-0005 불변성 유지(snapshot 가공 X — 추출만). 09 BE-AD1과 같은 PR. backend unit 138 통과·frontend tsc·eslint 통과 |

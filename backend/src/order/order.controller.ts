@@ -11,9 +11,8 @@ import { OrderService } from './order.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { ListOrdersQueryDto } from './dto/list-orders-query.dto';
 import { PreviewQueryDto } from './dto/preview-query.dto';
-import { PaginatedResponseDto } from '../common/dto/paginated-response.dto';
 import {
-  OrderListItemDto,
+  OrderListResponseDto,
   OrderResponseDto,
 } from './dto/order-response.dto';
 import { OrderPreviewResponseDto } from './dto/order-preview.dto';
@@ -38,7 +37,7 @@ export class OrderController {
   @Get()
   findAll(
     @Query() query: ListOrdersQueryDto,
-  ): Promise<PaginatedResponseDto<OrderListItemDto>> {
+  ): Promise<OrderListResponseDto> {
     return this.service.findAll(query);
   }
 

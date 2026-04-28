@@ -23,10 +23,17 @@ export interface AdminOrderListItem {
   createdAt: string; // ISO
 }
 
-// `GET /admin/orders` 페이지네이션 응답
+// 4종 status별 카운트 — BE-AD1(09 §11) · BE-OU1(08 §11) 공용 모양.
+// 단일 진실은 types/order.ts의 OrderStatusCounts. 본 파일은 호환을 위해 재export.
+import type { OrderStatusCounts } from "./order";
+export type { OrderStatusCounts } from "./order";
+
+// `GET /admin/orders` 페이지네이션 응답.
+// BE-AD1 — counts 객체 추가. 4번 호출 → 1번으로 절감.
 export interface AdminOrderListResponse {
   total: number;
   items: AdminOrderListItem[];
+  counts: OrderStatusCounts;
 }
 
 // 정렬 옵션 — API 06 §1: createdAt 한 가지만 허용.

@@ -46,18 +46,18 @@ export default async function OrdersPage({ searchParams }: PageProps) {
   const status = parseStatus(sp.status);
   const offset = parseOffset(sp.offset);
 
-  // 카운트 보조 텍스트(§5.1) — 09-admin과 같은 패턴(BE-OU1 보강 전 임시 대응).
-  // limit=100 + 클라이언트 집계. 8건 mock에서는 부담 없음.
-  const allRes = await listOrders({ limit: 100, offset: 0, caseId: sp.case });
-  const counts = countByStatus(allRes.items);
-
-  // 본 표시용 — status 필터 적용 + 페이지네이션.
+  // BE-OU1 ✅ — 백엔드가 응답에 counts 객체를 포함한다(시점 무관 풀 전체 집계).
+  // 칩 라벨용 추가 호출(allRes) 제거 → fetch 1회로 카운트·표시 데이터 모두 확보.
+  // allTotal 도 counts 4종 합으로 산출 — EmptyAll 분기는 그 합이 0인지로 판정.
   const filteredRes = await listOrders({
     status,
     limit: PAGE_SIZE,
     offset,
     caseId: sp.case,
   });
+  const counts = filteredRes.counts;
+  const allTotal =
+    counts.pending + counts.processing + counts.completed + counts.cancelled;
 
   return (
     <div className="diet-app-shell">
@@ -65,12 +65,12 @@ export default async function OrdersPage({ searchParams }: PageProps) {
       <main className="diet-main">
         <SiteHeader />
         <div className="diet-content">
-          {allRes.total === 0 ? (
+          {allTotal === 0 ? (
             <EmptyAllState />
           ) : (
             <OrdersShell
               total={filteredRes.total}
-              allTotal={allRes.total}
+              allTotal={allTotal}
               counts={counts}
               items={filteredRes.items}
               status={status}
@@ -82,18 +82,6 @@ export default async function OrdersPage({ searchParams }: PageProps) {
       </main>
     </div>
   );
-}
-
-// 4종 카운트 — Record로 미리 0 채움.
-function countByStatus(items: { status: OrderStatus }[]): Record<OrderStatus, number> {
-  const c: Record<OrderStatus, number> = {
-    pending: 0,
-    processing: 0,
-    completed: 0,
-    cancelled: 0,
-  };
-  for (const it of items) c[it.status]++;
-  return c;
 }
 
 // 주문이 0건 — EmptyAll. 명세 §3.1 — 책 미리보기 CTA 함께 노출.

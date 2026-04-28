@@ -1,9 +1,8 @@
 import { Controller, Get, Param, Patch, Query } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { ListAdminOrdersQueryDto } from './dto/list-admin-orders-query.dto';
-import { PaginatedResponseDto } from '../common/dto/paginated-response.dto';
 import {
-  AdminOrderListItemDto,
+  AdminOrderListResponseDto,
   AdminOrderResponseDto,
 } from './dto/admin-order-response.dto';
 
@@ -21,7 +20,7 @@ export class AdminController {
   @Get()
   findAll(
     @Query() query: ListAdminOrdersQueryDto,
-  ): Promise<PaginatedResponseDto<AdminOrderListItemDto>> {
+  ): Promise<AdminOrderListResponseDto> {
     return this.service.findAll(query);
   }
 

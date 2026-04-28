@@ -1,4 +1,5 @@
 import { Order, OrderStatus } from '@prisma/client';
+import { OrderStatusCounts } from '../../order/dto/order-response.dto';
 import { OrderSnapshot } from '../../order/snapshot/order-snapshot.types';
 
 /**
@@ -33,6 +34,16 @@ export interface AdminOrderListItemDto {
   rangeEnd: string;
   status: OrderStatus;
   createdAt: string;
+}
+
+/**
+ * 관리자 목록 응답 — docs §1 + BE-AD1 보강.
+ * counts 모양은 사용자 시점(OrderListResponseDto)과 동일 — OrderStatusCounts 재사용.
+ */
+export interface AdminOrderListResponseDto {
+  total: number;
+  items: AdminOrderListItemDto[];
+  counts: OrderStatusCounts;
 }
 
 /** Prisma @db.Date(UTC 자정) → 'YYYY-MM-DD' */

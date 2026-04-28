@@ -16,6 +16,7 @@ import type {
   OrderListItem,
   OrderListResponse,
   OrderStatus,
+  OrderStatusCounts,
 } from "@/lib/types/order";
 import {
   cancelMockAdminSeed,
@@ -62,6 +63,8 @@ function buildProcessingOrder(projectId: string): OrderListItem {
 }
 
 // `GET /orders?projectId=&status=` 응답 시뮬 — 04-book §5.5 미처리 체크 전용.
+// 본 함수는 04-book의 미처리 체크에만 쓰이므로 counts는 의미 없지만, 응답 모양 정합을 위해
+// status별로 0/1만 채워준다(호출자는 total만 본다).
 export function listMockOrdersByStatus(
   projectId: string,
   status: OrderStatus,
@@ -74,7 +77,14 @@ export function listMockOrdersByStatus(
   if (caseId === "has-unprocessed-processing" && status === "processing") {
     items.push(buildProcessingOrder(projectId));
   }
-  return { total: items.length, items };
+  const counts: OrderStatusCounts = {
+    pending: 0,
+    processing: 0,
+    completed: 0,
+    cancelled: 0,
+  };
+  counts[status] = items.length;
+  return { total: items.length, items, counts };
 }
 
 // ── 사용자 시점 주문 목록·상세 (08-orders-user) ─────────────────
@@ -88,11 +98,16 @@ interface ListOpts {
 
 // `GET /orders` — admin 시드 풀을 사용자 시점 list item으로 변환.
 // 정렬은 createdAt 내림차순 고정(08 §10 — 정렬 UI X).
+//
+// BE-OU1 — counts는 status 필터 무관하게 baseWhere(deletedAt만)에서 산출.
+// 칩 라벨에 4종이 모두 표시돼야 하므로 현재 활성 칩 외 카운트도 노출 필요.
 export function listMockUserOrders(opts: ListOpts = {}): OrderListResponse {
   if (opts.caseId === "empty") {
-    return { total: 0, items: [] };
+    return { total: 0, items: [], counts: emptyCounts() };
   }
   const pool = getOrCreateAdminSeedPool();
+  // counts는 풀 전체에서 산출 (status 필터 무관)
+  const counts = countSeedsByStatus(pool);
   const filtered = opts.status
     ? pool.filter((s) => s.status === opts.status)
     : pool;
@@ -102,7 +117,18 @@ export function listMockUserOrders(opts: ListOpts = {}): OrderListResponse {
   const offset = opts.offset ?? 0;
   const limit = opts.limit ?? 12;
   const items = sorted.slice(offset, offset + limit).map(toMockUserOrderListItem);
-  return { total: sorted.length, items };
+  return { total: sorted.length, items, counts };
+}
+
+// 4종 카운트 — 풀 1회 순회로 모두 채움.
+function countSeedsByStatus(pool: ReadonlyArray<{ status: OrderStatus }>): OrderStatusCounts {
+  const c = emptyCounts();
+  for (const s of pool) c[s.status]++;
+  return c;
+}
+
+function emptyCounts(): OrderStatusCounts {
+  return { pending: 0, processing: 0, completed: 0, cancelled: 0 };
 }
 
 // `GET /orders/{id}` — admin 시드 → 사용자 시점 detail (cover+summary, dailyPages X).

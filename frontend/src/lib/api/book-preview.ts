@@ -109,7 +109,11 @@ export async function listOrders(opts?: {
 }): Promise<OrderListResponse> {
   if (shouldUseMock()) {
     // 본 헬퍼는 백엔드 모드에서만 의미가 있고 mock은 checkUnprocessedOrders에서 직접 호출.
-    return { total: 0, items: [] };
+    return {
+      total: 0,
+      items: [],
+      counts: { pending: 0, processing: 0, completed: 0, cancelled: 0 },
+    };
   }
   const params = new URLSearchParams();
   if (opts?.projectId) params.set("projectId", opts.projectId);

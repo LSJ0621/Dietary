@@ -55,7 +55,13 @@
       "status": "pending",
       "createdAt": "2026-04-25T01:00:00.000Z"
     }
-  ]
+  ],
+  "counts": {
+    "pending": 3,
+    "processing": 2,
+    "completed": 6,
+    "cancelled": 1
+  }
 }
 ```
 
@@ -63,6 +69,7 @@
 
 - 정렬 키는 `createdAt` 한 가지로 한정 (단일 유저 시연 환경에서 충분).
 - `projectName`은 응답에 평면화해 노출 — 관리자 화면에서 한 줄에 한 주문이 보여야 함 (FR-L2-A02).
+- `counts`는 status 필터 무관하게 baseWhere(deletedAt만 적용)에서 산출 — 칩 라벨에 4종이 항상 표시. `?status=X`를 함께 보내도 `counts`는 풀 전체에서 산출된다(필터된 결과는 `total`·`items`에만 반영). 4종 키는 항상 채워지며 누락 시 0. 사용자 시점(05 #2)과 동일 모양.
 
 ---
 

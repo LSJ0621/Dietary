@@ -92,6 +92,8 @@ describe('unit: AdminService', () => {
         findMany: jest.fn(),
         count: jest.fn(),
         update: jest.fn(),
+        // BE-AD1 — status별 카운트 집계용
+        groupBy: jest.fn().mockResolvedValue([]),
       },
       // findAll 의 $transaction([count, findMany]) 호출 형태를 단순 Promise.all 로 대체
       $transaction: jest
@@ -116,13 +118,17 @@ describe('unit: AdminService', () => {
   // ─────────────────────────── findAll — happy ───────────────────────────
 
   describe('findAll — happy path', () => {
-    it('total/items 형태 + projectName join + cover/summary 제외', async () => {
+    it('total/items/counts 형태 + projectName join + cover/summary 제외', async () => {
       const orderWithProject = {
         ...buildOrderRow(),
         project: { name: '2026 봄 다이어트' },
       };
       prisma.order.count.mockResolvedValue(1);
       prisma.order.findMany.mockResolvedValue([orderWithProject]);
+      // BE-AD1 — status별 집계 (사용자 시점 BE-OU1과 동일 패턴)
+      prisma.order.groupBy.mockResolvedValue([
+        { status: 'pending', _count: { _all: 1 } },
+      ]);
 
       const res = await service.findAll({ limit: 20, offset: 0 });
 
@@ -140,11 +146,58 @@ describe('unit: AdminService', () => {
       expect(res.items[0]).not.toHaveProperty('snapshot');
       expect(res.items[0]).not.toHaveProperty('cover');
       expect(res.items[0]).not.toHaveProperty('processingAt');
+      // BE-AD1 — counts 객체 (4종 모두 채움, 누락 시 0)
+      expect(res.counts).toEqual({
+        pending: 1,
+        processing: 0,
+        completed: 0,
+        cancelled: 0,
+      });
+    });
+
+    it('counts — groupBy 결과를 4종 키로 정규화 (없는 상태는 0)', async () => {
+      prisma.order.count.mockResolvedValue(8);
+      prisma.order.findMany.mockResolvedValue([]);
+      prisma.order.groupBy.mockResolvedValue([
+        { status: 'pending', _count: { _all: 3 } },
+        { status: 'processing', _count: { _all: 2 } },
+        { status: 'completed', _count: { _all: 2 } },
+        { status: 'cancelled', _count: { _all: 1 } },
+      ]);
+
+      const res = await service.findAll({ limit: 20, offset: 0 });
+      expect(res.counts).toEqual({
+        pending: 3,
+        processing: 2,
+        completed: 2,
+        cancelled: 1,
+      });
+    });
+
+    it('counts 집계는 status 필터 무관 — 항상 baseWhere(deletedAt만)에서 산출', async () => {
+      prisma.order.count.mockResolvedValue(0);
+      prisma.order.findMany.mockResolvedValue([]);
+      prisma.order.groupBy.mockResolvedValue([]);
+
+      await service.findAll({
+        status: OrderStatus.processing,
+        limit: 20,
+        offset: 0,
+      });
+
+      // BE-AD1 — counts는 칩 라벨에 4종 모두 보여야 하므로 status 필터를 제외한 baseWhere에서 집계
+      expect(prisma.order.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['status'],
+          where: { deletedAt: null },
+        }),
+      );
     });
 
     it('status 필터 적용 + 기본 정렬 createdAt desc', async () => {
       prisma.order.count.mockResolvedValue(0);
       prisma.order.findMany.mockResolvedValue([]);
+      prisma.order.groupBy.mockResolvedValue([]);
 
       await service.findAll({
         status: OrderStatus.processing,
@@ -163,6 +216,7 @@ describe('unit: AdminService', () => {
     it('sort=createdAt:asc 지정 시 orderBy 가 asc', async () => {
       prisma.order.count.mockResolvedValue(0);
       prisma.order.findMany.mockResolvedValue([]);
+      prisma.order.groupBy.mockResolvedValue([]);
 
       await service.findAll({
         sort: 'createdAt:asc',

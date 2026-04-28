@@ -45,15 +45,43 @@ export interface OrderResponseDto {
   summary: OrderUserSummary;
 }
 
-/** 목록 응답 항목 — docs §2. cover·summary·*At 제외, projectName 추가. */
+/**
+ * 목록 응답 항목 — docs §2. cover·summary·*At 제외, projectName 추가.
+ *
+ * BE-OU2(08-orders-user §11) — coverThumbnailPath 평면화.
+ *  - snapshot.cover.coverSourcePath 단일 출처 (snapshot 박제 시점에 결정된 표지).
+ *  - 목록 카드 표지 노출용. 카드별 N+1(상세 호출) 회피 목적.
+ *  - snapshot 미설정/cover 누락/coverSourcePath null 모두 동일하게 null 매핑.
+ */
 export interface OrderListItemDto {
   id: string;
   projectId: string;
   projectName: string;
+  coverThumbnailPath: string | null;
   rangeStart: string;
   rangeEnd: string;
   status: OrderStatus;
   createdAt: string;
+}
+
+/** 4종 status별 카운트 — BE-OU1(08 §11) · BE-AD1(09 §11) 공용 모양 */
+export interface OrderStatusCounts {
+  pending: number;
+  processing: number;
+  completed: number;
+  cancelled: number;
+}
+
+/**
+ * 목록 응답 — docs §2 + BE-OU1 보강.
+ * PaginatedResponseDto<OrderListItemDto>를 확장해 counts 필드 추가.
+ *  - 칩 라벨에 4종 카운트 노출 (사용자 시점 08 §5.1).
+ *  - status 필터 무관하게 baseWhere(projectId 필터만 적용)에서 산출.
+ */
+export interface OrderListResponseDto {
+  total: number;
+  items: OrderListItemDto[];
+  counts: OrderStatusCounts;
 }
 
 /** Prisma @db.Date(UTC 자정) → 'YYYY-MM-DD' */
@@ -81,7 +109,10 @@ export function toOrderResponse(order: Order, snapshot: OrderSnapshot): OrderRes
   };
 }
 
-/** 목록용 — Order + Project 의 name 만 join 해서 들고 옴 */
+/**
+ * 목록용 — Order + Project.name + snapshot.cover.coverSourcePath 평면화.
+ * snapshot은 Json이라 unknown으로 받아 안전하게 좁힌다(런타임 모양 검증 X — 박제 신뢰).
+ */
 export function toOrderListItem(
   order: Order & { project: { name: string } },
 ): OrderListItemDto {
@@ -89,11 +120,24 @@ export function toOrderListItem(
     id: order.id,
     projectId: order.projectId,
     projectName: order.project.name,
+    coverThumbnailPath: extractCoverThumbnailPath(order.snapshot),
     rangeStart: formatDateOnly(order.rangeStart),
     rangeEnd: formatDateOnly(order.rangeEnd),
     status: order.status,
     createdAt: order.createdAt.toISOString(),
   };
+}
+
+/**
+ * snapshot에서 coverSourcePath 안전 추출 — BE-OU2.
+ * snapshot이 모양과 다르더라도 절대 throw하지 않는다(목록은 부분 실패에 강해야 함).
+ */
+function extractCoverThumbnailPath(snapshot: unknown): string | null {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const cover = (snapshot as { cover?: unknown }).cover;
+  if (!cover || typeof cover !== 'object') return null;
+  const path = (cover as { coverSourcePath?: unknown }).coverSourcePath;
+  return typeof path === 'string' ? path : null;
 }
 
 function pickCover(c: SnapshotCover): OrderUserCover {

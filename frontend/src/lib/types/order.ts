@@ -31,10 +31,22 @@ export interface OrderListItem {
   createdAt: string; // ISO
 }
 
-// `GET /orders` 페이지네이션 응답
+// 4종 status별 카운트 — BE-OU1(08 §11) · BE-AD1(09 §11) 공용 모양.
+// 백엔드 OrderStatusCounts 와 1:1 미러 (수동 동기화 — frontend.md §4.2).
+// admin.ts가 본 타입을 재export 한다(이전 코드 호환).
+export interface OrderStatusCounts {
+  pending: number;
+  processing: number;
+  completed: number;
+  cancelled: number;
+}
+
+// `GET /orders` 페이지네이션 응답.
+// BE-OU1(08 §11) — counts 객체 추가. 칩 라벨 4번 호출 → 1번으로 절감.
 export interface OrderListResponse {
   total: number;
   items: OrderListItem[];
+  counts: OrderStatusCounts;
 }
 
 // `POST /orders` 생성 응답 (라우팅용 id만 우선 — 상세 필드는 OrderDetail에서 풀어냄).

@@ -123,16 +123,25 @@
       "id": "clxo1...",
       "projectId": "clx1abc...",
       "projectName": "2026 봄 다이어트",
+      "coverThumbnailPath": "data/images/cover-spring.jpg",
       "rangeStart": "2026-02-01",
       "rangeEnd": "2026-04-30",
       "status": "pending",
       "createdAt": "2026-04-25T01:00:00.000Z"
     }
-  ]
+  ],
+  "counts": {
+    "pending": 2,
+    "processing": 1,
+    "completed": 2,
+    "cancelled": 0
+  }
 }
 ```
 
-> 목록에서는 `cover`·`summary`·상태 타임스탬프를 제외해 페이로드 절감.
+> 목록에서는 `cover`·`summary`·상태 타임스탬프를 제외해 페이로드 절감. 표지 노출은 `coverThumbnailPath`(snapshot.cover.coverSourcePath 단일 출처)로 평면화 — 카드별 N+1 회피.
+>
+> `counts`는 status 필터 무관하게 baseWhere(projectId 필터만 적용)에서 산출 — 칩 라벨에 4종이 항상 표시. `?status=X`를 함께 보내도 `counts`는 풀 전체에서 산출된다(필터된 결과는 `total`·`items`에만 반영). 4종 키는 항상 채워지며 누락 시 0.
 
 ---
 

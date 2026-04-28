@@ -24,6 +24,7 @@ import type {
   AdminOrderListResponse,
   AdminOrderSnapshot,
   ExportZipResult,
+  OrderStatusCounts,
 } from "@/lib/types/admin";
 import type { OrderPreview } from "@/lib/types/book-preview";
 import { getMockPreview } from "./book-preview";
@@ -219,13 +220,18 @@ function seedToListItem(seed: OrderSeed): AdminOrderListItem {
 // ── 목록 ────────────────────────────────────────────────────────
 // `GET /admin/orders` mock.
 // status 필터 → 시드 풀 필터. sort → 정렬. limit/offset → 슬라이스.
+//
+// BE-AD1 — counts는 status 필터 무관하게 풀 전체에서 산출.
+// 칩 라벨에 4종이 모두 표시돼야 하므로 현재 활성 칩 외 카운트도 노출 필요.
 export function listMockAdminOrders(
   query: AdminOrderListQuery,
   caseId: string | undefined,
 ): AdminOrderListResponse {
   if (caseId === "empty") {
-    return { total: 0, items: [] };
+    return { total: 0, items: [], counts: emptyCounts() };
   }
+  // counts는 풀 전체에서 산출 (status 필터 무관)
+  const counts = countSeedsByStatus(ORDER_SEEDS);
   const filtered = query.status
     ? ORDER_SEEDS.filter((s) => s.status === query.status)
     : ORDER_SEEDS;
@@ -243,7 +249,18 @@ export function listMockAdminOrders(
   const offset = query.offset ?? 0;
   const limit = query.limit ?? 20;
   const items = sorted.slice(offset, offset + limit).map(seedToListItem);
-  return { total: sorted.length, items };
+  return { total: sorted.length, items, counts };
+}
+
+// 4종 카운트 — 풀 1회 순회로 모두 채움.
+function countSeedsByStatus(pool: ReadonlyArray<OrderSeed>): OrderStatusCounts {
+  const c = emptyCounts();
+  for (const s of pool) c[s.status]++;
+  return c;
+}
+
+function emptyCounts(): OrderStatusCounts {
+  return { pending: 0, processing: 0, completed: 0, cancelled: 0 };
 }
 
 // ── 상세 ────────────────────────────────────────────────────────
