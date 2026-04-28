@@ -12,6 +12,7 @@ import type {
   AdminOrderDetail,
   AdminOrderListQuery,
   AdminOrderListResponse,
+  AdminOrderSnapshot,
   ExportZipResult,
 } from "@/lib/types/admin";
 import {
@@ -21,7 +22,26 @@ import {
   mockExportOrderZip,
   mockStartProcessing,
 } from "@/lib/mock/admin";
+import {
+  adaptDailyPagesFromBackend,
+  type BackendSnapshotDailyPage,
+} from "./book-preview";
 import { apiFetch, BusinessError, shouldUseMock } from "./client";
+
+// BE-B2 적응 — 백엔드 AdminOrderDetail.snapshot은 dailyPages 안 meals가 BE 키 모양.
+// 한 곳(book-preview.ts adaptDailyPagesFromBackend)에서만 변환하도록 위임.
+function adaptDetailFromBackend(raw: AdminOrderDetail): AdminOrderDetail {
+  // raw.snapshot.dailyPages는 BackendSnapshotDailyPage[]로 들어옴.
+  // FE 내부 모양으로 변환 후 동일 타입으로 캐스팅 — consumer는 imagePath/foodName 그대로.
+  const dailyPages = adaptDailyPagesFromBackend(
+    raw.snapshot.dailyPages as unknown as BackendSnapshotDailyPage[],
+  );
+  const snapshot: AdminOrderSnapshot = {
+    ...raw.snapshot,
+    dailyPages,
+  };
+  return { ...raw, snapshot };
+}
 
 // 목록
 export async function listAdminOrders(
@@ -51,7 +71,9 @@ export async function getAdminOrder(
   }
   try {
     const res = await apiFetch(`/admin/orders/${id}`);
-    return (await res.json()) as AdminOrderDetail;
+    const raw = (await res.json()) as AdminOrderDetail;
+    // BE-B2 — snapshot.dailyPages.meals 키명을 FE 내부 Meal로 정규화.
+    return adaptDetailFromBackend(raw);
   } catch (err) {
     if (err instanceof BusinessError && err.code === "ORDER_NOT_FOUND") {
       return null;

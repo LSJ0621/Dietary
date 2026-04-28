@@ -23,6 +23,12 @@ export interface ProjectListResponse {
 
 // `GET /projects?limit=12&offset=0` (status 필터 없음 — 전체)
 // caseId === "empty" — 활성 0 + 종료 0 시뮬 (Empty 분기 검증)
+//
+// 백엔드 정합 — 백엔드 `GET /projects`는 `{ total, items }`만 반환한다(activeCount/completedCount X).
+// 보조 텍스트의 0/1/N 분기를 위해 status별 total을 얻어야 하므로,
+// 백엔드 모드에서는 ① 본 페이지 목록 + ② active 카운트(`?status=active&limit=1`) +
+// ③ completed 카운트(`?status=completed&limit=1`) 세 호출을 병렬 실행 후 평면화.
+// (limit=1은 페이로드 최소화 — total만 사용)
 export async function listAllProjects(
   offset = 0,
   limit = 12,
@@ -34,8 +40,23 @@ export async function listAllProjects(
     }
     return buildMockResponse(offset, limit);
   }
-  const res = await apiFetch(`/projects?limit=${limit}&offset=${offset}`);
-  return (await res.json()) as ProjectListResponse;
+  const [pageRes, activeRes, completedRes] = await Promise.all([
+    apiFetch(`/projects?limit=${limit}&offset=${offset}`),
+    apiFetch(`/projects?status=active&limit=1`),
+    apiFetch(`/projects?status=completed&limit=1`),
+  ]);
+  const page = (await pageRes.json()) as {
+    total: number;
+    items: ProjectListItem[];
+  };
+  const activeBody = (await activeRes.json()) as { total: number };
+  const completedBody = (await completedRes.json()) as { total: number };
+  return {
+    total: page.total,
+    activeCount: activeBody.total,
+    completedCount: completedBody.total,
+    items: page.items,
+  };
 }
 
 // mock 합성 — 활성 1건 + 종료 N건을 활성 first 정렬로 통합.

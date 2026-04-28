@@ -2,9 +2,13 @@
 // 백엔드 붙으면 shouldUseMock() 분기만 dead branch가 되어 자연스럽게 정리.
 
 import type { Order, OrderListResponse, OrderStatus } from "@/lib/types/order";
+import type { Meal, MealSlot } from "@/lib/types/project";
+import { MEAL_SLOT_ORDER } from "@/lib/types/project";
 import type {
+  OrderPreview,
   PreviewResult,
   ProjectOptions,
+  SnapshotDailyPage,
 } from "@/lib/types/book-preview";
 import { getActiveProjectMock } from "@/lib/mock/project";
 import { MOCK_COMPLETED_BOOKS } from "@/lib/mock/completed-projects";
@@ -14,6 +18,77 @@ import {
   listMockOrdersByStatus,
 } from "@/lib/mock/orders";
 import { apiFetch, shouldUseMock } from "./client";
+
+// 백엔드 snapshot meal 모양(BE-B2). 키명 정합 단일 진실은
+// `backend/src/order/snapshot/order-snapshot.types.ts:SnapshotMeal`.
+// FE 내부 모양(Meal)과 키 이름이 다르므로(이미지/음식명) 적응이 필요하다.
+interface BackendSnapshotMeal {
+  photoSourcePath: string | null;
+  description: string | null;
+  carbs: number | null;
+  protein: number | null;
+  fat: number | null;
+  calories: number | null;
+}
+
+// 백엔드 snapshot 일일 페이지(meals만 BE 키 모양). 나머지 필드는 FE와 동일.
+interface BackendSnapshotDailyPage {
+  date: string;
+  weight: number | null;
+  reflection: string | null;
+  meals: {
+    breakfast: BackendSnapshotMeal | null;
+    lunch: BackendSnapshotMeal | null;
+    dinner: BackendSnapshotMeal | null;
+    snack: BackendSnapshotMeal | null;
+  };
+}
+
+// BE-B2 적응 — 백엔드 snapshot meal → FE 내부 Meal.
+// 키 매핑:
+//   photoSourcePath → imagePath  (manifest의 photoPath와 구별. ZIP 변환은 export 단계에서만)
+//   description     → foodName
+// slot 키는 부모 객체의 키에서 받아 채운다.
+function snapshotMealToMeal(
+  slot: MealSlot,
+  m: BackendSnapshotMeal | null,
+): Meal | null {
+  if (!m) return null;
+  return {
+    slot,
+    imagePath: m.photoSourcePath,
+    foodName: m.description,
+    carbs: m.carbs,
+    protein: m.protein,
+    fat: m.fat,
+    calories: m.calories,
+  };
+}
+
+// 백엔드 dailyPage[] → FE SnapshotDailyPage[] 적응.
+// 다른 필드(date·weight·reflection)는 동일하므로 meals 객체만 정규화.
+export function adaptDailyPagesFromBackend(
+  pages: BackendSnapshotDailyPage[],
+): SnapshotDailyPage[] {
+  return pages.map((p) => ({
+    date: p.date,
+    weight: p.weight,
+    reflection: p.reflection,
+    meals: {
+      breakfast: snapshotMealToMeal("breakfast", p.meals.breakfast),
+      lunch: snapshotMealToMeal("lunch", p.meals.lunch),
+      dinner: snapshotMealToMeal("dinner", p.meals.dinner),
+      snack: snapshotMealToMeal("snack", p.meals.snack),
+    },
+  }));
+}
+
+// 사용처 외부 import 가능하도록 type만 노출.
+export type { BackendSnapshotDailyPage, BackendSnapshotMeal };
+
+// MEAL_SLOT_ORDER는 04-book-preview consumer 코드 일관성을 위해 재export하지 않는다 —
+// 본 파일은 어댑터 책임만 담당. consumer는 기존대로 `@/lib/types/project`에서 import.
+void MEAL_SLOT_ORDER;
 
 // 컨트롤 바 Select용 — 활성 1개 + 종료 N개를 한 번에.
 // caseId="no-projects"이면 둘 다 비어 있는 상태(NoProjects 분기 검증).
@@ -59,7 +134,16 @@ export async function getPreview(
   const url = `/orders/preview?projectId=${encodeURIComponent(projectId)}&rangeStart=${rangeStart}&rangeEnd=${rangeEnd}`;
   try {
     const res = await apiFetch(url);
-    return { ok: true, data: await res.json() };
+    // 백엔드 응답은 dailyPages[].meals.{slot}이 BE-B2 키(photoSourcePath/description).
+    // FE 내부 Meal 모양으로 적응 후 반환 — consumer는 imagePath/foodName 그대로 사용.
+    const raw = (await res.json()) as Omit<OrderPreview, "dailyPages"> & {
+      dailyPages: BackendSnapshotDailyPage[];
+    };
+    const data: OrderPreview = {
+      ...raw,
+      dailyPages: adaptDailyPagesFromBackend(raw.dailyPages),
+    };
+    return { ok: true, data };
   } catch {
     // apiFetch는 비-2xx에서 throw — 본격 백엔드 붙으면 status별 분기 추가.
     return { ok: false, error: "UNKNOWN" };

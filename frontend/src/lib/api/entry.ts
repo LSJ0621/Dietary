@@ -73,6 +73,9 @@ export async function deleteEntry(
 
 // 사진 업로드 — File 객체를 multipart로 전송. mock 단계는 200ms 후 Unsplash URL 반환.
 // apiFetch가 body가 FormData면 Content-Type을 자동으로 비워 브라우저가 boundary를 부여한다.
+//
+// 멀티파트 필드명은 백엔드 컨벤션에 맞춰 "file" 고정 (docs/api/02-daily-entry.md §5).
+// 06-projects-form 표지 업로드(project.ts)도 동일하게 "file"을 사용해 단일 진실 유지.
 export async function uploadMealImage(
   projectId: string,
   date: string,
@@ -83,7 +86,7 @@ export async function uploadMealImage(
     return uploadMockMealImage(slot, file);
   }
   const form = new FormData();
-  form.append("image", file);
+  form.append("file", file);
   const res = await apiFetch(
     `/projects/${projectId}/entries/${date}/meals/${slot}/image`,
     { method: "POST", body: form },
