@@ -111,13 +111,23 @@ export class ExportService {
   /**
    * 디스크의 원본 이미지를 archive 의 ZIP 상대경로로 복사.
    * 파일이 없으면 EXPORT_FAILED(500) — docs/api/07-export.md 에러 표.
+   *
+   * 외부 URL(http/https)은 fs path가 아니라 fs.read 불가 → 시드/시연용 placeholder fallback.
+   * 실제 운영에선 사용자 업로드가 backend storage(절대 경로)에 저장되므로 정상 처리.
+   * placeholder 경로(`/app/seed-assets/{cover,meal}.jpg`)는 backend Dockerfile COPY로 컨테이너에 포함.
    */
   private appendImage(
     archive: archiver.Archiver,
     sourcePath: string,
     destPath: string,
   ): void {
-    if (!fs.existsSync(sourcePath)) {
+    let resolved = sourcePath;
+    if (sourcePath.startsWith('http://') || sourcePath.startsWith('https://')) {
+      resolved = destPath.startsWith('images/') && destPath !== 'images/cover.jpg'
+        ? '/app/seed-assets/meal.jpg'
+        : '/app/seed-assets/cover.jpg';
+    }
+    if (!fs.existsSync(resolved)) {
       throw new BusinessException(
         ErrorCode.EXPORT_FAILED,
         500,
@@ -125,7 +135,7 @@ export class ExportService {
         { sourcePath, destPath },
       );
     }
-    archive.file(sourcePath, { name: destPath });
+    archive.file(resolved, { name: destPath });
   }
 }
 

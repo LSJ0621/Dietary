@@ -25,7 +25,10 @@ const prisma = new PrismaClient();
 
 // ─────────────────────────── 0. 상수 — frontend mock 1:1 ───────────────────────────
 
-// frontend/src/lib/mock/images.ts MOCK_PROJECT_COVERS
+// frontend/src/lib/mock/images.ts MOCK_PROJECT_COVERS — 외부 Unsplash URL.
+// frontend는 next.config.ts의 remotePatterns로 그대로 next/image 노출 (시연 표지 다양).
+// backend ZIP export는 외부 URL을 fs.read 못 하므로 export.service에서 placeholder fallback
+// (backend/seed-assets/cover.jpg) 적용 — 운영 시 사용자가 backend storage에 업로드한 경로면 정상 처리.
 const MOCK_PROJECT_COVERS = [
   'https://images.unsplash.com/photo-1490818387583-1baba5e638af?w=800&q=80',
   'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&q=80',
@@ -34,7 +37,7 @@ const MOCK_PROJECT_COVERS = [
   'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800&q=80',
 ];
 
-// frontend/src/lib/mock/images.ts MOCK_FOOD_PHOTOS
+// frontend/src/lib/mock/images.ts MOCK_FOOD_PHOTOS — 동일 정책.
 const MOCK_FOOD_PHOTOS = [
   'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&q=80',
   'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=600&q=80',
