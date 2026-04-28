@@ -24,7 +24,7 @@ function isInRange(date: string, project: Project): boolean {
 export default async function ProjectEntryPage({ params }: PageProps) {
   const { id, date } = await params;
 
-  // mock·실제 모두 — 프로젝트 미존재 시 throw → notFound 화면.
+  // 프로젝트 미존재 시 throw → notFound 화면.
   const project = await getProject(id).catch(() => null);
   if (!project) notFound();
 

@@ -1,5 +1,4 @@
 // 08-orders-user 화면이 호출하는 API 래퍼.
-// 백엔드 붙으면 shouldUseMock() 분기만 dead branch가 되어 자연스럽게 정리된다.
 //
 // 명세 §6 데이터 출처 매핑:
 //   listOrders   → GET /orders?status&limit&offset (createdAt desc 고정 — 정렬 UI X)
@@ -15,25 +14,19 @@ import type {
   OrderListResponse,
   OrderStatus,
 } from "@/lib/types/order";
-import {
-  cancelMockOrder,
-  getMockUserOrder,
-  listMockUserOrders,
-} from "@/lib/mock/orders";
-import { apiFetch, BusinessError, shouldUseMock } from "./client";
+import { apiFetch, BusinessError } from "./client";
 
 interface ListOpts {
   status?: OrderStatus;
   limit?: number;
   offset?: number;
+  // `caseId`는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
+  // (호출자 시그니처 호환을 위해 유지)
   caseId?: string;
 }
 
 // 목록
 export async function listOrders(opts: ListOpts = {}): Promise<OrderListResponse> {
-  if (shouldUseMock()) {
-    return listMockUserOrders(opts);
-  }
   const params = new URLSearchParams();
   if (opts.status) params.set("status", opts.status);
   if (opts.limit !== undefined) params.set("limit", String(opts.limit));
@@ -44,18 +37,7 @@ export async function listOrders(opts: ListOpts = {}): Promise<OrderListResponse
 }
 
 // 상세 — 404(ORDER_NOT_FOUND)면 null. page.tsx가 notFound() 호출.
-// mock도 동일하게 BusinessError("ORDER_NOT_FOUND")를 throw하므로 분기 일관.
 export async function getOrder(id: string): Promise<OrderDetail | null> {
-  if (shouldUseMock()) {
-    try {
-      return await getMockUserOrder(id);
-    } catch (err) {
-      if (err instanceof BusinessError && err.code === "ORDER_NOT_FOUND") {
-        return null;
-      }
-      throw err;
-    }
-  }
   try {
     const res = await apiFetch(`/orders/${id}`);
     return (await res.json()) as OrderDetail;
@@ -69,9 +51,6 @@ export async function getOrder(id: string): Promise<OrderDetail | null> {
 
 // 취소 — pending → cancelled 전이. 다른 상태에서는 INVALID_STATUS_TRANSITION(409).
 export async function cancelOrder(id: string): Promise<OrderDetail> {
-  if (shouldUseMock()) {
-    return cancelMockOrder(id);
-  }
   const res = await apiFetch(`/orders/${id}/cancel`, { method: "PATCH" });
   return (await res.json()) as OrderDetail;
 }

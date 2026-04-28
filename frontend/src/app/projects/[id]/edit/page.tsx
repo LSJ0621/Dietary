@@ -7,7 +7,7 @@
 //   - 종료 ID        → Edit 종료 모드 (책 닫기 비노출)
 //   - `?case=range-shrink` → 저장 시 422 시뮬 + 자동 보정 동작 검증
 //
-// force-dynamic — mock mutation 반영 (mockUpdateProject로 활성 mutation 즉시 보임).
+// force-dynamic — 백엔드 mutation(updateProject) 반영을 즉시 보장.
 
 import { notFound } from "next/navigation";
 import { BusinessError } from "@/lib/api/client";
@@ -30,7 +30,7 @@ export default async function EditProjectPage({
   const { id } = await params;
   const { case: caseId } = await searchParams;
 
-  // mock·실 백엔드 모두 — 미존재 시 throw → notFound 화면.
+  // 미존재 시 throw → notFound 화면.
   // PROJECT_NOT_FOUND만 notFound로, 다른 에러는 throw 그대로 (Next.js error.tsx 경로).
   const project = await getProject(id).catch((err) => {
     if (err instanceof BusinessError && err.code === "PROJECT_NOT_FOUND") {

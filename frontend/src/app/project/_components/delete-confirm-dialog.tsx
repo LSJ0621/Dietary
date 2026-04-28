@@ -14,7 +14,7 @@ import { formatMonthDayWithDow } from "@/lib/format";
 
 // 02-project §7 — 삭제 확인 다이얼로그.
 // 두 단계 확인(다이얼로그 + 명시적 "삭제" 버튼) + 회복 불가 카피.
-// mock 단계: onConfirm 호출 시 console.warn 시뮬. 실제 호출은 Server Action으로 교체 예정.
+// 호출자(project-shell)가 onConfirm에서 deleteEntry API 호출 + router.refresh.
 
 interface Props {
   open: boolean;

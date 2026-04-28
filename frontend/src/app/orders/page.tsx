@@ -13,8 +13,7 @@ import { listOrders } from "@/lib/api/orders";
 import type { OrderStatus } from "@/lib/types/order";
 import { OrdersShell } from "./_components/orders-shell";
 
-// mock store mutation(cancel) 후 router.refresh가 즉시 반영되도록 RSC fetch 캐시를 끔 —
-// 09-admin과 같은 사유. 백엔드 단계에서는 적절한 cache 정책을 다시 결정한다.
+// 백엔드 mutation(cancel) 후 router.refresh가 즉시 반영되도록 RSC fetch 캐시를 끔 (09-admin과 동일).
 export const dynamic = "force-dynamic";
 
 interface PageProps {

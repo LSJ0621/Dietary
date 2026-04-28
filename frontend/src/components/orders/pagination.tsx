@@ -5,8 +5,8 @@
 // import하는 frontend.md §1·§2.2 위배(컨벤션: _components/는 그 페이지 전용)로 잡혀
 // components/orders/로 추출. 09-admin은 import 경로만 변경.
 //
-// 단순 형태(이전 · N/M · 다음) — 8건 mock 기준이면 numbered는 과해 보이고,
-// 운영자·사용자 양쪽 모두 페이지 수 직관 표시가 더 중요하다는 09 결정 그대로.
+// 단순 형태(이전 · N/M · 다음) — 운영자·사용자 양쪽 모두 페이지 수 직관 표시가 더 중요하다는
+// 09-admin 결정 그대로.
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 

@@ -21,10 +21,8 @@ function isInRange(date: string, project: Project): boolean {
   return date >= project.startDate && date <= project.endDate;
 }
 
-// 진입 시 mock 케이스 토글:
-// - ?case=no-active — getActiveProject가 null 반환
-// - ?case=out-of-range — 별도 처리 불필요(URL의 date가 이미 기간 밖이면 자동 분기)
-// - default / ?case=edit — 정상 진입, EntryFormShell이 NewEntry/EditEntry를 자동 결정
+// 진입 처리 — 활성 책이 없으면 NoActive 자연 분기, URL date가 기간 밖이면 OutOfRange,
+// 그 외는 정상 진입(EntryFormShell이 NewEntry/EditEntry를 자동 결정).
 export default async function ActiveEntryPage({
   params,
   searchParams,

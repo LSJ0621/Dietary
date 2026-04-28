@@ -64,7 +64,7 @@ export interface Order {
 //   - dailyPages 없음 (08 §10 NON-GOAL · API 05 §"snapshot 노출 정책")
 //   - cover + summary만 포함
 //   - summary에서 weightSeries는 사용자 시점 응답에 없음 (08 §5.7) — 본 타입은 cover/summary 그대로 둠
-//     (mock 단계에서 실제 노출은 컴포넌트가 알아서 무시)
+//     (해당 필드는 컴포넌트가 옵셔널로 무시)
 export interface OrderDetail {
   id: string;
   projectId: string;

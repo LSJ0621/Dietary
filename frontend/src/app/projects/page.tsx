@@ -3,7 +3,7 @@
 // "이전 책 더 꺼내기"·aria-live·CTA는 클라이언트 셸이 책임.
 //
 // force-dynamic — 06-projects-form mutation(생성·수정·닫기)이 즉시 반영되도록 RSC를 매 요청마다 평가.
-// (admin·06과 같은 정책: mock globalThis 슬롯의 새 값이 router.refresh로 보여야 함.)
+// (admin·06과 같은 정책: 백엔드 mutation 후 router.refresh로 새 상태가 즉시 보여야 함.)
 
 import Link from "next/link";
 import { BookPlus, Plus } from "lucide-react";

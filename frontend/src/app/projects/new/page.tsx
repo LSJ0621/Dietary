@@ -1,11 +1,7 @@
 // 06-projects-form — `/projects/new` (New + NewBlocked).
 // RSC에서 `getActiveProject()` 호출 → 200이면 NewBlocked 카드, 404(null)면 New 빈 폼.
 //
-// 케이스 토글:
-//   - 기본(`/projects/new`)  → 활성 있으면 NewBlocked, 없으면 New
-//   - `?case=no-active`     → 강제로 활성 없음으로 보고 New 빈 폼 (NewBlocked 비교 시연)
-//
-// force-dynamic — mock mutation(생성/닫기)이 즉시 반영되도록 RSC를 매 요청마다 평가.
+// force-dynamic — 생성/닫기 mutation이 즉시 반영되도록 RSC를 매 요청마다 평가.
 
 import { getActiveProject } from "@/lib/api/project";
 import { Sidebar } from "@/app/_components/sidebar";

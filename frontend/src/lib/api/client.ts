@@ -8,8 +8,8 @@
 // 여기서 `extra`는 BusinessException 생성자에 넘긴 부가 페이로드가 spread된 결과다.
 // 예: RANGE_SHRINK_ORPHANS_RECORDS는 `{ minimumRange: { from, to } }`를 함께 던진다.
 //
-// 본 모듈은 비-2xx 응답을 BusinessError로 변환해, 호출자가 mock과 실 백엔드 양쪽에서
-// 동일한 분기 패턴(`err instanceof BusinessError && err.code === "X"`)을 쓰게 한다.
+// 본 모듈은 비-2xx 응답을 BusinessError로 변환해, 호출자가 도메인 분기 패턴
+// (`err instanceof BusinessError && err.code === "X"`)을 일관되게 쓰게 한다.
 
 // Server Component(SSR) ↔ 브라우저 환경에서 backend 호출 URL이 다르다.
 // docker compose 환경:
@@ -23,7 +23,7 @@ function resolveApiBase(): string {
   return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 }
 
-// 도메인 예외 — mock·실 백엔드 공용.
+// 도메인 예외.
 // status·code·detail 시그니처는 BusinessException(extra)와 1:1 정합.
 //
 // detail은 표준 4개 필드(statusCode·error·message·code)를 제외한 나머지 페이로드.
@@ -102,9 +102,4 @@ async function toBusinessError(
   }
   const safeDetail = Object.keys(detail).length > 0 ? detail : undefined;
   return new BusinessError(code, res.status, message, safeDetail);
-}
-
-export function shouldUseMock(): boolean {
-  // 기본은 mock. 환경변수 NEXT_PUBLIC_USE_MOCK=false 일 때만 실제 호출.
-  return process.env.NEXT_PUBLIC_USE_MOCK !== "false";
 }

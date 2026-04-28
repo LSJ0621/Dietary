@@ -45,7 +45,7 @@ function shortId(id: string): string {
 
 // "2026.04.25 17:33" — 한국어 단일 포맷.
 // SSR(UTC)와 CSR(브라우저 timezone)의 hydration mismatch를 피하려면 UTC 기준으로 고정한다.
-// (운영 환경에선 서버·클라가 모두 KST이라 가정해도 되지만, mock + Vercel/CI 환경 호환을 위해 UTC 단일.)
+// (BE-AD7 — 추후 백엔드 KST ISO 응답을 받으면 `Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul' })`로 일괄 교체 가능.)
 function formatCreatedAt(iso: string): string {
   const d = new Date(iso);
   const yyyy = d.getUTCFullYear();

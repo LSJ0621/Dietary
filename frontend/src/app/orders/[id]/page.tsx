@@ -8,7 +8,7 @@ import { SiteHeader } from "@/app/_components/site-header";
 import { getOrder } from "@/lib/api/orders";
 import { OrderDetailShell } from "./_components/order-detail-shell";
 
-// mock mutation(cancel) 즉시 반영 — 09-admin과 동일 사유.
+// cancel mutation 즉시 반영 — 09-admin과 동일 사유.
 export const dynamic = "force-dynamic";
 
 interface PageProps {

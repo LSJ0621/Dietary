@@ -8,8 +8,8 @@ import { SiteHeader } from "@/app/_components/site-header";
 import { getAdminOrder } from "@/lib/api/admin";
 import { AdminOrderShell } from "./_components/admin-order-shell";
 
-// mock mutation 즉시 반영 (admin/page.tsx와 동일 사유 — start-processing/complete 후
-// router.refresh가 진짜 새 시드를 가져와야 timeline UI가 갱신됨).
+// 백엔드 mutation 즉시 반영 (admin/page.tsx와 동일 사유 — start-processing/complete 후
+// router.refresh로 timeline UI가 갱신됨).
 export const dynamic = "force-dynamic";
 
 interface PageProps {

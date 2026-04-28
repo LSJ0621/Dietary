@@ -86,7 +86,7 @@ export function ProjectShell({ project, initialDate }: Props) {
   // ── 데이터 로딩 ──────────────────────────────────────────────
   // 선택 날짜 변경 시 — 우측 패널 갱신.
   // useEffect 콜백을 async로 못 만드므로 IIFE로 감싸 try/catch 적용.
-  // mock에선 안 터지지만 백엔드 붙으면 사일런트 실패가 사용자에게 안 보이는 게 더 위험.
+  // 사일런트 실패 차단: fetch 실패는 사용자에게 보이도록 entryError로 노출.
   useEffect(() => {
     let aborted = false;
     setEntryLoading(true);
@@ -171,9 +171,7 @@ export function ProjectShell({ project, initialDate }: Props) {
   }, []);
 
   const handleDeleted = useCallback(async () => {
-    // 삭제 후 — 우측 패널·캘린더·리스트 재호출.
-    // mock에서는 deleteEntry가 실제 데이터를 안 지우므로 시각 변화는 없지만,
-    // 백엔드 붙으면 자동으로 sync 됨.
+    // 삭제 후 — 우측 패널·캘린더·리스트 재호출하여 일관 sync.
     setEntry(null);
     setCalendarError(null);
     setListError(null);

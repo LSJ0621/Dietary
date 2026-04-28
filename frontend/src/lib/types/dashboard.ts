@@ -46,7 +46,7 @@ export interface DashboardCompleted {
     name: string;
     startDate: string;
     endDate: string;
-    /** docs/screens/01-home.md §11 BE-H2 — 표지 흡수 (FE 클라이언트 mock 한정 보강) */
+    /** docs/screens/01-home.md §11 BE-H2 — 표지 흡수 */
     coverImagePath: string | null;
     totalRecordedDays: number;
     /** docs/api/03 §1.2 — 시작 ~ 마지막 체중 변화량. 산출 불가 시 null */

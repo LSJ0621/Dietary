@@ -57,7 +57,7 @@ import { NewBlockedCard } from "./new-blocked-card";
 interface Props {
   // null이면 NewMode, 값 있으면 EditMode
   initialProject: Project | null;
-  // mock 시뮬 토글 — `?case=range-shrink` 등을 updateProject에 전달
+  // 시연 시나리오 토글 — 백엔드 단일 진실 전환으로 무시되지만 호출 시그니처 호환을 위해 유지.
   caseId?: string;
 }
 
@@ -132,7 +132,7 @@ export function ProjectFormShell({ initialProject, caseId }: Props) {
   const [shrinkError, setShrinkError] = useState<MinimumRange | null>(null);
 
   // 409 ACTIVE_PROJECT_ALREADY_EXISTS 사후 분기 — 저장 시 받으면 NewBlocked로 교체.
-  // detail에 활성 책의 id를 못 받으므로(현 mock은 메시지만), 진입 시 RSC 사전 차단이 정 경로.
+  // detail에 활성 책의 id가 없을 수 있어, 진입 시 RSC 사전 차단이 정 경로.
   // 본 분기는 "RSC 캐시 후 다른 탭에서 책 만든 경우"의 폴백.
   const [forcedBlocked, setForcedBlocked] = useState<string | null>(null);
 

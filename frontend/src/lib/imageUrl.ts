@@ -1,5 +1,5 @@
 // docs/screens/README §2.8 — 서버 이미지 경로를 브라우저 src로 변환.
-// mock 단계: 이미 `/images/...` 절대 경로면 그대로 통과.
+// `/images/...`·http(s) 절대 경로는 그대로 통과, 그 외 `data/...`는 backend static URL로 변환.
 
 export function imageUrl(path: string | null | undefined): string | null {
   if (!path) return null;

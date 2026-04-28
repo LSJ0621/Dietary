@@ -14,10 +14,8 @@ import type { OrderStatus } from "@/lib/types/order";
 import type { AdminOrderSort } from "@/lib/types/admin";
 import { AdminOrdersShell } from "./_components/admin-orders-shell";
 
-// mock store mutation(start-processing/complete) 후 router.refresh가 즉시 반영되도록
-// RSC fetch 캐시를 끔 — Next.js 기본 force-cache가 mutated 시드를 stale로 들고 있어
-// 1라운드 검증에서 timeline UI 갱신 누락 차단력이 잡혔던 원인. 백엔드 단계에서는
-// 적절한 cache 정책을 다시 결정한다(BE-AD7 후속).
+// 백엔드 mutation(start-processing/complete) 후 router.refresh가 즉시 반영되도록
+// RSC fetch 캐시를 끔. 추후 적절한 cache 정책을 다시 결정한다(BE-AD7 후속).
 export const dynamic = "force-dynamic";
 
 interface PageProps {

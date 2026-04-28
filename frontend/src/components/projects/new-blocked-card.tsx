@@ -29,7 +29,7 @@ export function NewBlockedCard({ activeProjectId }: Props) {
       await closeProject(activeProjectId);
       toast.success("책을 닫았어요. 이제 새 책을 시작할 수 있어요.");
       // 같은 라우트로 router.refresh — RSC가 다시 getActiveProject() 호출하면
-      // mock 슬롯이 null이라 New 빈 폼이 나타난다.
+      // 백엔드가 null을 응답해 New 빈 폼이 나타난다.
       router.refresh();
     } catch (err) {
       const msg =

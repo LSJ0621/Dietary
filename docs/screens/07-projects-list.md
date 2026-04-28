@@ -175,9 +175,7 @@
 | **BE-PL1** | §5.4 카드 정렬 — 활성 first | 클라이언트에서 `status === "active"`인 항목을 첫 자리로 끌어올림 | `GET /projects`에 `sort=active-first`(또는 기본 정책 박제) 옵션. 백엔드 정렬로 위임해 페이지네이션 안전 | 하 |
 | **BE-PL2** | CSS 토큰 03-history 종속 누수 (FE 운영 후보) | `project-card`·`projects-shell`이 `.diet-history-*` 클래스 광범위 사용 — 03 토큰 변경 시 07 영향. 09→08의 `diet-order-status-pill`·`diet-history-order-pill` alias 패턴 적용 권장 | 하 |
 | **BE-PL3** | 카드 헤딩 위계 (FE 운영 후보) | 셸 h2("책장") + 카드 h2(이름) 병렬 — 03-history와 같은 패턴. 두 화면 동시 정정해 카드를 h3로 격하 권장 (단, 03 통과 시 묵인된 결정 답습이라 본 사이클은 미수정) | 하 |
-| **BE-PL4** | mock 페이지 간 mutation 영속화 (dev 한계) | 09 BE-AD8·08 BE-OU6·06 BE-PF2와 동일 — Turbopack RSC worker 격리 | production build 시연(`npm run build && npm start`) | 하 (시연용) |
-
-> **`getMergedHistory()` export로 활성 first + 종료 endDate desc 통합 조회** (1라운드 코드 리뷰 평가): 06에서 도입한 archive pool이 본 화면 정렬·노출에 자연 활용됨. 06으로 닫은 책이 바로 `/projects` 첫 종료 카드로 등장.
+| **BE-PL4** ✅ | mock 페이지 간 mutation 영속화 (dev 한계) | ~~Turbopack RSC worker 격리~~ | ✅ **0.2.0 해소** — frontend mock 일괄 삭제. mutation은 실 DB 영속 → dev/production 차이 없음 | ~~하~~ ✅ |
 
 > **redirect 정책 안전성** (FE 잘 된 점): try/catch가 `getProject()`만 좁게 감싸 `redirect()`의 `NEXT_REDIRECT` 에러는 catch 밖에서 정상 throw → RSC 프레임워크로 전파 → 무한 루프 회피. notFound도 동일 패턴.
 
@@ -189,3 +187,4 @@
 |---|---|---|
 | 0.1 | 2026-04-27 | 초안 — `/projects` 통합 목록(활성 first + 종료 endDate desc) + `/projects/{id}` redirect 라우트(활성→`/project`, 종료→`/history/{id}`). 사이드바 외 화면 (4메뉴 평면 구조 유지) |
 | 0.1.1 | 2026-04-27 | 화면 1차 구현 + 시니어 검증(1라운드 차단력 0 통과) — Empty h1→h2 페이지 위계 정정 후 §11 박제. `getMergedHistory` export로 06 archive 자연 활용. force-dynamic + try/catch로 redirect 정책 안전 |
+| 0.2.0 | 2026-04-29 | **BE-PL4 ✅ 해소** — frontend mock dead code 일괄 정리. `listAllProjects`는 백엔드 3 호출(items + active count + completed count) 그대로 유지. `caseId` 파라미터는 호환 위해 무시 처리 |

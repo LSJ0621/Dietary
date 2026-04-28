@@ -1,5 +1,4 @@
 // 09-admin — 관리자 화면이 호출하는 API 래퍼.
-// 모든 함수가 shouldUseMock() 분기 — 백엔드 붙으면 dead branch 정리.
 //
 // 명세 §6 데이터 출처 매핑:
 //   listAdminOrders   → GET /admin/orders?status&sort&limit&offset
@@ -16,17 +15,10 @@ import type {
   ExportZipResult,
 } from "@/lib/types/admin";
 import {
-  findMockAdminOrder,
-  listMockAdminOrders,
-  mockComplete,
-  mockExportOrderZip,
-  mockStartProcessing,
-} from "@/lib/mock/admin";
-import {
   adaptDailyPagesFromBackend,
   type BackendSnapshotDailyPage,
 } from "./book-preview";
-import { apiFetch, BusinessError, shouldUseMock } from "./client";
+import { apiFetch, BusinessError } from "./client";
 
 // BE-B2 적응 — 백엔드 AdminOrderDetail.snapshot은 dailyPages 안 meals가 BE 키 모양.
 // 한 곳(book-preview.ts adaptDailyPagesFromBackend)에서만 변환하도록 위임.
@@ -44,13 +36,12 @@ function adaptDetailFromBackend(raw: AdminOrderDetail): AdminOrderDetail {
 }
 
 // 목록
+// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
 export async function listAdminOrders(
   query: AdminOrderListQuery = {},
-  caseId?: string,
+  _caseId?: string,
 ): Promise<AdminOrderListResponse> {
-  if (shouldUseMock()) {
-    return listMockAdminOrders(query, caseId);
-  }
+  void _caseId;
   const params = new URLSearchParams();
   if (query.status) params.set("status", query.status);
   if (query.sort) params.set("sort", query.sort);
@@ -62,13 +53,9 @@ export async function listAdminOrders(
 }
 
 // 상세 — 404(ORDER_NOT_FOUND)면 null. page.tsx가 notFound() 호출.
-// mock은 직접 null을 반환, 실 백엔드는 BusinessError를 catch해서 null로 매핑.
 export async function getAdminOrder(
   id: string,
 ): Promise<AdminOrderDetail | null> {
-  if (shouldUseMock()) {
-    return findMockAdminOrder(id);
-  }
   try {
     const res = await apiFetch(`/admin/orders/${id}`);
     const raw = (await res.json()) as AdminOrderDetail;
@@ -84,9 +71,6 @@ export async function getAdminOrder(
 
 // 상태 전이
 export async function startProcessing(id: string): Promise<AdminOrderDetail> {
-  if (shouldUseMock()) {
-    return mockStartProcessing(id);
-  }
   const res = await apiFetch(`/admin/orders/${id}/start-processing`, {
     method: "PATCH",
   });
@@ -94,9 +78,6 @@ export async function startProcessing(id: string): Promise<AdminOrderDetail> {
 }
 
 export async function completeOrder(id: string): Promise<AdminOrderDetail> {
-  if (shouldUseMock()) {
-    return mockComplete(id);
-  }
   const res = await apiFetch(`/admin/orders/${id}/complete`, {
     method: "PATCH",
   });
@@ -105,13 +86,12 @@ export async function completeOrder(id: string): Promise<AdminOrderDetail> {
 
 // ZIP 익스포트 — 응답이 ZIP Blob이라 apiFetch(JSON 가정)와 분리해 처리.
 // 성공: { blob, filename }. 실패: BusinessError.
+// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
 export async function exportOrderZip(
   id: string,
-  caseId?: string,
+  _caseId?: string,
 ): Promise<ExportZipResult> {
-  if (shouldUseMock()) {
-    return mockExportOrderZip(id, caseId);
-  }
+  void _caseId;
   // SSR/CSR base 분기는 client.ts apiFetch와 동일 정책 (docker compose 네트워크).
   // ZIP 다운로드는 브라우저에서만 트리거되므로 NEXT_PUBLIC_API_URL이 정상 작동하지만
   // 일관성을 위해 typeof window 분기 유지.
