@@ -126,13 +126,20 @@
       "date": "2026-04-20",
       "weight": 65.20,
       "reflection": "오늘은 회식...",
-      "mealCount": 3
+      "mealCount": 3,
+      "firstMeal": {
+        "slot": "breakfast",
+        "imagePath": "meals/clxe1-breakfast.jpg",
+        "foodName": "토스트와 계란"
+      }
     }
   ]
 }
 ```
 
 > 목록에서는 `meals` 본문을 펼치지 않고 `mealCount`만 노출 (목록 페이로드 절감). 상세는 #3 호출.
+
+**`firstMeal`** (BE-H3 = BE-P1) — 카드 표지용. slot 우선순위(아침→점심→저녁→간식)로 가장 빠른 끼니 1건만 노출. 끼니 0건이면 `null`. `imagePath`·`foodName`은 각각 nullable. 01-home 최근 기록 슬라이더·02-project 카드 표지에 활용 — N+1 호출 회피.
 
 **에러**
 

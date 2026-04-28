@@ -2,7 +2,7 @@
 // 결손 패턴을 의도적으로 다양화해 빈 슬롯 placeholder·EmptyDate 분기까지 검증.
 
 import type { DailyEntry, Meal, MealSlot } from "@/lib/types/project";
-import { hasAnyEntryContent, isMealEmpty } from "@/lib/types/project";
+import { hasAnyEntryContent, isMealEmpty, MEAL_SLOT_ORDER } from "@/lib/types/project";
 import { pickFoodPhoto } from "./images";
 
 const PROJECT_ID = "mock-project-active-001";
@@ -258,20 +258,38 @@ export function getValidEntries(): DailyEntry[] {
   return VALID_ENTRIES;
 }
 
+// BE-P1/BE-H3 — slot 우선순위(아침→점심→저녁→간식)로 가장 빠른 활성 끼니 한 건.
+// 모든 슬롯이 빈 placeholder면 null. 사진이 없는 카드도 음식명으로 의미 단서가 남는다.
+function pickFirstMeal(meals: Meal[]) {
+  for (const slot of MEAL_SLOT_ORDER) {
+    const m = meals.find((x) => x.slot === slot && !isMealEmpty(x));
+    if (m) {
+      return { slot: m.slot, imagePath: m.imagePath, foodName: m.foodName };
+    }
+  }
+  return null;
+}
+
 // 카드 리스트 — Date 내림차순 + 최대 limit개 슬라이스.
 // 02-project §5.4: 한 달 ≤ 31개라 limit=31로 충분 (D6 후보 — month 쿼리는 후속 라운드).
 export function listMockEntries(limit: number, offset: number = 0) {
   const sorted = [...VALID_ENTRIES].sort((a, b) =>
     a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
   );
-  const items = sorted.slice(offset, offset + limit).map((e) => ({
-    id: e.id,
-    date: e.date,
-    weight: e.weight,
-    reflection: e.reflection,
-    mealCount: e.meals.filter((m) => !isMealEmpty(m)).length,
-    firstMealImagePath:
-      e.meals.find((m) => m.imagePath !== null)?.imagePath ?? null,
-  }));
+  const items = sorted.slice(offset, offset + limit).map((e) => {
+    const firstMeal = pickFirstMeal(e.meals);
+    return {
+      id: e.id,
+      date: e.date,
+      weight: e.weight,
+      reflection: e.reflection,
+      mealCount: e.meals.filter((m) => !isMealEmpty(m)).length,
+      // legacy — 첫 imagePath 가 있는 끼니의 사진(슬롯 무관)
+      firstMealImagePath:
+        e.meals.find((m) => m.imagePath !== null)?.imagePath ?? null,
+      // 신규 — slot 우선순위로 1건 (사진/음식명 모두 노출)
+      firstMeal,
+    };
+  });
   return { total: sorted.length, items };
 }

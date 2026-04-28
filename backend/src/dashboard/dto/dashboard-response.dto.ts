@@ -18,6 +18,11 @@ export interface DashboardActiveResponseDto {
     name: string;
     startDate: string;
     endDate: string;
+    /**
+     * 표지 이미지 경로(POSIX). 미설정이면 null.
+     * docs/screens/01-home.md §11 BE-H2 — `/projects/active` 별도 호출을 dashboard 응답으로 흡수.
+     */
+    coverImagePath: string | null;
   };
   metrics: {
     /** 가장 최근 체중 기록. 체중 기록이 한 번도 없으면 null */
@@ -36,7 +41,18 @@ export interface DashboardActiveResponseDto {
     progressPercentage: number;
     /** 체중이 기록된 날짜만 포함, 날짜순 오름차순 (FR-L1-DB02) */
     chart: Array<{ date: string; weight: number }>;
+    /**
+     * 오늘(KST 기준 UTC 자정 Date) DailyEntry 존재 여부.
+     * docs/screens/01-home.md §11 BE-H1 — `/entries/{today}` 별도 호출을 dashboard 응답으로 흡수.
+     * 활성 프로젝트 기간 밖이면 항상 false.
+     */
+    recordedToday: boolean;
   };
+  /**
+   * 본 활성 프로젝트의 처리 미완(pending|processing) 주문 존재 여부.
+   * docs/screens/01-home.md §11 BE-H4 — `/orders?status=pending|processing` 2회 호출을 dashboard 응답으로 흡수.
+   */
+  hasUnprocessedOrder: boolean;
 }
 
 /** 활성 X + 가장 최근 종료 프로젝트 O — PRD 케이스 B */

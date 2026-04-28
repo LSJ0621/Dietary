@@ -84,7 +84,7 @@ UX 시니어 리뷰: "표지+제목과 액션 카드가 한 카드에 묶이면 
 
 | 영역 | 표시 | 출처 |
 |---|------|------|
-| 표지 이미지 | `coverImagePath` 또는 00-layout §6.3 placeholder | `GET /projects/active`의 `coverImagePath` (별도 1회 호출) — §11 BE-H2 |
+| 표지 이미지 | `coverImagePath` 또는 00-layout §6.3 placeholder | `dashboard.project.coverImagePath` (BE-H2 보강 완료 — 별도 호출 X) |
 | 상태 뱃지 | "진행 중" (00-layout §6.2 색) | 정적 (state=active) |
 | 프로젝트 이름 | 텍스트 | `dashboard.project.name` |
 | 기간 | `2026.02.01 ~ 2026.04.30 · 89일` (단일 포맷) | `startDate`·`endDate`·`metrics.totalDays` |
@@ -107,7 +107,7 @@ UX 시니어 리뷰: "표지+제목과 액션 카드가 한 카드에 묶이면 
 ```
 
 - **표시 정보는 단 두 가지**: ① 기록 라우팅 버튼 ② 오늘 기록 여부 안내 한 줄.
-- 상태 판정: **`GET /projects/{activeId}/entries/{today}`의 200/404로 판정** (200 = 기록 있음, 404 `ENTRY_NOT_FOUND` = 기록 없음). 진입 시 1회 호출 — §11 BE-H1.
+- 상태 판정: **`dashboard.metrics.recordedToday`** boolean 으로 판정 (BE-H1 보강 완료 — 별도 호출 X).
 - 기록 완료 시 미세 보상: 버튼 라벨이 "오늘 기록 이어 쓰기"로 바뀌고 카드 좌측 상단에 옅은 체크 마크가 fade-in (250ms, reduced-motion 환경에선 즉시).
 - 기존 화면의 "먹은 끼니 2/4 / 체중 미기록" 표기는 **제거**한다.
 
@@ -127,7 +127,7 @@ UX 시니어 리뷰: "사진 1.36 비율로 작게 들어가면 가로 통계처
 - 데이터: `GET /projects/{activeId}/entries?limit=10`
 - **첫 카드(최신)**: 가로 폭 약 35%, 사진 비율 4:3, 회고 2줄까지 표시
 - **나머지 카드(2~10번째)**: 가로 폭 균일, 사진 비율 1.36, 회고 1줄 말줄임
-- 카드 표시: `date(요일)`, `mealCount`개 끼니, 대표 이미지(현재는 항상 00-layout §6.3 placeholder — list 응답에 첫 끼니 정보가 없음, §11 BE-H3), `reflection`
+- 카드 표시: `date(요일)`, `mealCount`개 끼니, 대표 이미지(`firstMeal.imagePath` — 없으면 00-layout §6.3 placeholder. BE-H3 보강 완료), `reflection`
 - 좌/우 화살표로 가로 스크롤. 진입 시 `limit=10` 한 번만 로드 (스크롤 페이지네이션 X).
 - 카드 클릭 → `/entries/{date}`
 - 빈 상태(0건): 슬라이더 자리에 *"아직 펼쳐진 페이지가 없어요. 오늘부터 한 줄 남겨볼까요?"* + "오늘을 기록하기" 보조 CTA
@@ -194,7 +194,7 @@ UX 리뷰 반영: 콘텐츠보다 늦게, 차트보다 먼저. 카드는 한 줄
 
 ##### 5.A.6.2 액션 영역 레이아웃
 
-- **조건부 노출 판단**: 진입 시 `GET /orders?projectId={activeId}&status=pending` + `&status=processing` 2회 호출 (04-book §5.5와 동일 패턴). 둘 중 어느 쪽이라도 `total > 0`이면 미처리 주문 있음 — §11 BE-H4.
+- **조건부 노출 판단**: `dashboard.hasUnprocessedOrder` boolean 단일 필드로 판단 (BE-H4 보강 완료 — 별도 호출 X).
 - 미처리 주문 없음 → 1차 CTA만 노출, 액션 영역 column은 `1fr`로 자동 축소(빈 자리 X).
 - 미처리 주문 있음 → 2차 "주문 보러 가기" 추가, 액션 영역 column은 `1fr 1fr`.
 - 1차 CTA 라우트: `/book-preview?projectId={activeId}`
@@ -247,16 +247,16 @@ UX 리뷰 반영: 콘텐츠보다 늦게, 차트보다 먼저. 카드는 한 줄
 |----|------|------|------|
 | 인사말 | 모두 | 00-layout §4.1.1 요일 풀 | |
 | 날짜 | 모두 | 클라이언트 `new Date()` (KST) | |
-| 프로젝트 표지 | A | `GET /projects/active`의 `coverImagePath` | 별도 호출 1회. null 시 00-layout §6.3. §11 BE-H2 |
+| 프로젝트 표지 | A | `dashboard.project.coverImagePath` | null 시 00-layout §6.3. BE-H2 흡수 |
 | 프로젝트 이름·기간 | A·B | `dashboard.project.*`·`metrics.totalDays` | |
-| 오늘 기록 상태 | A | `GET /projects/{activeId}/entries/{today}` 200/404 | 진입 시 1회. §11 BE-H1 |
+| 오늘 기록 상태 | A | `dashboard.metrics.recordedToday` | BE-H1 흡수 (별도 호출 X) |
 | 4지표 | A | `dashboard.metrics.{currentWeight,startWeight,weightChange,streak}` | null → "—" |
 | streak 카피 | A | `streak` 0/1/N 분기 | §5.A.4.1 |
 | 진행률 | A | `metrics.progressPercentage`·`recordedDays`·`totalDays` | |
 | 체중 차트 | A | `metrics.chart` | 라인 색 `--chart-1` |
-| 최근 기록 슬라이더 | A | `GET /projects/{activeId}/entries?limit=10` | 대표 이미지는 placeholder. §11 BE-H3 |
+| 최근 기록 슬라이더 | A | `GET /projects/{activeId}/entries?limit=10` | 카드 대표 이미지·끼니명은 `firstMeal`(BE-H3 흡수) |
 | 책 CTA 카운트 카피 | A | `metrics.recordedDays` 0/1/N 분기 | §5.A.6.1 |
-| 미처리 주문 노출 | A | `GET /orders?projectId&status=pending` + `&status=processing` 2회 | §11 BE-H4 |
+| 미처리 주문 노출 | A | `dashboard.hasUnprocessedOrder` | BE-H4 흡수 (별도 호출 X) |
 | 케이스 B 카드 | B | `dashboard.project.{name,startDate,endDate,totalRecordedDays}` | weightChange 미사용 |
 | 빈 상태 | C | 정적 | |
 
@@ -315,12 +315,12 @@ UX 리뷰 반영: 콘텐츠보다 늦게, 차트보다 먼저. 카드는 한 줄
 
 본 화면이 현재 백엔드 상태에 맞춰 우회 호출/placeholder로 처리한 항목들. 백엔드 보강 시 이 표가 체크리스트가 된다. 보강 후에는 §5·§6의 해당 항목을 단일 호출 경로로 정리하고 본 §11에서 항목을 제거한다.
 
-| ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
-|----|----------|--------------|------------|--------|
-| **BE-H1** | §5.A.2 오늘 기록 상태 판정 | `GET /projects/{activeId}/entries/{today}` 200/404 (별도 1회 호출) | `GET /dashboard` 응답 `metrics.recordedToday: boolean` 한 번에 흡수 | 중 |
-| **BE-H2** | §5.A.1 Hero 표지 이미지 | `GET /projects/active`의 `coverImagePath` 별도 1회 호출 | `GET /dashboard` 응답 `project.coverImagePath` 추가로 흡수 | 중 |
-| **BE-H3** | §5.A.3 최근 기록 카드 대표 이미지 | placeholder만 표시 | `GET /projects/{id}/entries` list item에 `firstMeal: { imagePath: string \| null, foodName: string \| null } \| null` 추가 (가장 빠른 슬롯 순서: 아침→점심→저녁→간식). **02-project §5.4 카드도 동일 보강의 영향**을 받음 | 하 |
-| **BE-H4** | §5.A.6.2 미처리 주문 2차 CTA | `GET /orders?projectId&status=pending` + `&status=processing` 2회 호출 | `GET /dashboard` active 응답에 `hasUnprocessedOrder: boolean` 노출 (케이스 B에는 이미 있음) | 중 |
+| ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 | 상태 |
+|----|----------|--------------|------------|--------|----|
+| **BE-H1** | §5.A.2 오늘 기록 상태 판정 | `GET /projects/{activeId}/entries/{today}` 200/404 (별도 1회 호출) | `GET /dashboard` 응답 `metrics.recordedToday: boolean` 한 번에 흡수 | 중 | ✅ 0.2.3 |
+| **BE-H2** | §5.A.1 Hero 표지 이미지 | `GET /projects/active`의 `coverImagePath` 별도 1회 호출 | `GET /dashboard` 응답 `project.coverImagePath` 추가로 흡수 | 중 | ✅ 0.2.3 |
+| **BE-H3** | §5.A.3 최근 기록 카드 대표 이미지 | placeholder만 표시 | `GET /projects/{id}/entries` list item에 `firstMeal: { slot, imagePath: string \| null, foodName: string \| null } \| null` 추가 (가장 빠른 슬롯 순서: 아침→점심→저녁→간식). **02-project §5.4 카드도 동일 보강의 영향**을 받음 | 하 | ✅ 0.2.3 |
+| **BE-H4** | §5.A.6.2 미처리 주문 2차 CTA | `GET /orders?projectId&status=pending` + `&status=processing` 2회 호출 | `GET /dashboard` active 응답에 `hasUnprocessedOrder: boolean` 노출 (케이스 B에는 이미 있음) | 중 | ✅ 0.2.3 |
 
 > **우선순위**: "중"은 사용자 인지에 직접 닿거나 호출 횟수 절감 효과가 큰 항목. "하"는 placeholder로도 큰 결함이 아닌 항목.
 
@@ -333,3 +333,4 @@ UX 리뷰 반영: 콘텐츠보다 늦게, 차트보다 먼저. 카드는 한 줄
 | 0.1 | 2026-04-26 | 초안 — 3가지 상태 분기, 오늘 기록 카드 단순화, 차트 호버 툴팁, 프로필/알림 제거 |
 | 0.2 | 2026-04-26 | UX 리뷰 반영 — **콘텐츠 우선 정보 위계 재배치**(Hero→오늘→최근→지표→차트), Hero에서 오늘 기록 분리, 최근 기록 asymmetric, 차트 호버 단순화, 카피 0/1/N 분기, `is-loss/is-gain` 네이밍, D2(`recordedToday`)·D4(`hasUnprocessedOrder`) 적용 |
 | 0.2.2 | 2026-04-26 | 백엔드 현재 상태 정합 — D2/D4 의존 제거: Hero 표지는 `GET /projects/active` 별도 호출, 오늘 기록은 `GET /entries/{today}` 200/404, 최근 기록 대표 이미지는 placeholder, 미처리 주문은 `GET /orders` status별 2회 호출. §11 백엔드 보강 필요 항목 신설 (BE-H1~H4) |
+| 0.2.3 | 2026-04-28 | **§11 BE-H1·H2·H3·H4 보강 일괄 적용** — `/dashboard` 응답에 `metrics.recordedToday`, `project.coverImagePath`, `hasUnprocessedOrder` 흡수. `GET /projects/{id}/entries` list item에 `firstMeal { slot, imagePath, foodName }` 추가(02-project §5.4 BE-P1과 동일 보강). §5.A.1·A.2·A.3·A.6.2 본문 + §6 매핑 표를 단일 호출 경로로 정리 |

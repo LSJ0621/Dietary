@@ -20,7 +20,7 @@ describe('unit: DashboardService', () => {
     startDate: new Date('2026-02-01T00:00:00.000Z'),
     endDate: new Date('2026-04-30T00:00:00.000Z'),
     status: ProjectStatus.active,
-    coverImagePath: null,
+    coverImagePath: 'data/images/cover-spring.jpg',
     createdAt: new Date('2026-01-25T00:00:00.000Z'),
     updatedAt: new Date('2026-01-25T00:00:00.000Z'),
     deletedAt: null,
@@ -103,11 +103,12 @@ describe('unit: DashboardService', () => {
       jest.setSystemTime(new Date('2026-04-25T12:00:00.000Z'));
     });
 
-    it('전체 metrics 를 계산해서 반환한다 — 체중·streak·진행률·chart', async () => {
+    it('전체 metrics 를 계산해서 반환한다 — 체중·streak·진행률·chart + BE-H1·H2·H4', async () => {
       prisma.project.findFirst.mockResolvedValueOnce(activeProject);
 
       // 4일 연속(4/22~4/25) + 그 전(4/19, 4/15) 비연속 — streak = 4
       // 체중: 4/15=70, 4/19=null(체중 없음), 4/22=68.5, 4/25=65.20
+      // 오늘=4/25 → 마지막 entry 와 일치 → recordedToday=true
       prisma.dailyEntry.findMany.mockResolvedValue([
         {
           date: new Date('2026-04-15T00:00:00.000Z'),
@@ -134,6 +135,7 @@ describe('unit: DashboardService', () => {
           weight: 65.2,
         },
       ]);
+      prisma.order.count.mockResolvedValue(0); // BE-H4 — 미처리 주문 없음
 
       const res = await service.getDashboard();
 
@@ -144,6 +146,7 @@ describe('unit: DashboardService', () => {
           name: '2026 봄 다이어트',
           startDate: '2026-02-01',
           endDate: '2026-04-30',
+          coverImagePath: 'data/images/cover-spring.jpg', // BE-H2
         },
         metrics: {
           currentWeight: 65.2,
@@ -158,7 +161,9 @@ describe('unit: DashboardService', () => {
             { date: '2026-04-22', weight: 68.5 },
             { date: '2026-04-25', weight: 65.2 },
           ],
+          recordedToday: true, // BE-H1
         },
+        hasUnprocessedOrder: false, // BE-H4
       });
     });
 
@@ -167,6 +172,7 @@ describe('unit: DashboardService', () => {
       prisma.dailyEntry.findMany.mockResolvedValue([
         { date: new Date('2026-04-25T00:00:00.000Z'), weight: null },
       ]);
+      prisma.order.count.mockResolvedValue(0);
 
       const res = await service.getDashboard();
 
@@ -182,6 +188,7 @@ describe('unit: DashboardService', () => {
     it('기록이 0개면 streak=0, recordedDays=0, progressPercentage=0', async () => {
       prisma.project.findFirst.mockResolvedValueOnce(activeProject);
       prisma.dailyEntry.findMany.mockResolvedValue([]);
+      prisma.order.count.mockResolvedValue(0);
 
       const res = await service.getDashboard();
 
@@ -190,6 +197,56 @@ describe('unit: DashboardService', () => {
       expect(res.metrics.recordedDays).toBe(0);
       expect(res.metrics.progressPercentage).toBe(0);
       expect(res.metrics.totalDays).toBe(89);
+    });
+
+    // ─────────── BE-H1·H2·H4 — 신규 필드 단위 검증 ───────────
+
+    it('BE-H1 — 오늘 entry 가 없으면 recordedToday=false', async () => {
+      prisma.project.findFirst.mockResolvedValueOnce(activeProject);
+      // 오늘=4/25 — entries 에 4/25 없음
+      prisma.dailyEntry.findMany.mockResolvedValue([
+        { date: new Date('2026-04-23T00:00:00.000Z'), weight: 68.0 },
+        { date: new Date('2026-04-24T00:00:00.000Z'), weight: null },
+      ]);
+      prisma.order.count.mockResolvedValue(0);
+
+      const res = await service.getDashboard();
+
+      if (res.state !== 'active') throw new Error('expected active');
+      expect(res.metrics.recordedToday).toBe(false);
+    });
+
+    it('BE-H2 — coverImagePath 가 null 이면 응답에서도 null', async () => {
+      prisma.project.findFirst.mockResolvedValueOnce({
+        ...activeProject,
+        coverImagePath: null,
+      });
+      prisma.dailyEntry.findMany.mockResolvedValue([]);
+      prisma.order.count.mockResolvedValue(0);
+
+      const res = await service.getDashboard();
+
+      if (res.state !== 'active') throw new Error('expected active');
+      expect(res.project.coverImagePath).toBeNull();
+    });
+
+    it('BE-H4 — pending|processing 주문이 1개 이상이면 hasUnprocessedOrder=true', async () => {
+      prisma.project.findFirst.mockResolvedValueOnce(activeProject);
+      prisma.dailyEntry.findMany.mockResolvedValue([]);
+      prisma.order.count.mockResolvedValue(2);
+
+      const res = await service.getDashboard();
+
+      if (res.state !== 'active') throw new Error('expected active');
+      expect(res.hasUnprocessedOrder).toBe(true);
+      // count 쿼리는 본 활성 프로젝트의 미완 상태로 한정
+      expect(prisma.order.count).toHaveBeenCalledWith({
+        where: {
+          projectId: 'cuid_active',
+          deletedAt: null,
+          status: { in: [OrderStatus.pending, OrderStatus.processing] },
+        },
+      });
     });
   });
 

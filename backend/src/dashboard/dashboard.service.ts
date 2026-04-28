@@ -97,6 +97,19 @@ export class DashboardService {
 
     const streak = computeStreak(entries.map((e) => e.date));
 
+    // BE-H1 — 오늘 entry 존재 여부. 이미 가져온 entries 의 date 만 비교해 추가 쿼리 없음.
+    const todayMs = todayDateOnly().getTime();
+    const recordedToday = entries.some((e) => e.date.getTime() === todayMs);
+
+    // BE-H4 — 활성 프로젝트의 미처리 주문 존재 여부. count 쿼리 1회만 추가.
+    const unprocessedCount = await this.prisma.order.count({
+      where: {
+        projectId: project.id,
+        deletedAt: null,
+        status: { in: [OrderStatus.pending, OrderStatus.processing] },
+      },
+    });
+
     return {
       state: 'active',
       project: {
@@ -104,6 +117,8 @@ export class DashboardService {
         name: project.name,
         startDate: formatDateOnly(project.startDate),
         endDate: formatDateOnly(project.endDate),
+        // BE-H2 — 표지 흡수
+        coverImagePath: project.coverImagePath,
       },
       metrics: {
         currentWeight,
@@ -114,7 +129,9 @@ export class DashboardService {
         recordedDays,
         progressPercentage,
         chart,
+        recordedToday,
       },
+      hasUnprocessedOrder: unprocessedCount > 0,
     };
   }
 

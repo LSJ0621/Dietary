@@ -155,6 +155,8 @@ export class DailyEntryService {
     const limit = query.limit ?? 20;
     const offset = query.offset ?? 0;
 
+    // BE-H3 / BE-P1 — meals 를 slot 우선순위(asc — Prisma enum 정의 순서) 로 1건만 함께 가져와
+    // 카드 대표 끼니(firstMeal) 산출. _count 는 활성 끼니 수만 집계.
     const [total, entries] = await this.prisma.$transaction([
       this.prisma.dailyEntry.count({ where }),
       this.prisma.dailyEntry.findMany({
@@ -164,13 +166,26 @@ export class DailyEntryService {
         skip: offset,
         include: {
           _count: { select: { meals: { where: { deletedAt: null } } } },
+          meals: {
+            where: { deletedAt: null },
+            orderBy: { slot: 'asc' },
+            take: 1,
+            select: { slot: true, imagePath: true, foodName: true },
+          },
         },
       }),
     ]);
 
     return {
       total,
-      items: entries.map((e) => toDailyEntrySummary(e as DailyEntry & { _count: { meals: number } })),
+      items: entries.map((e) =>
+        toDailyEntrySummary(
+          e as DailyEntry & {
+            _count: { meals: number };
+            meals: { slot: MealSlot; imagePath: string | null; foodName: string | null }[];
+          },
+        ),
+      ),
     };
   }
 

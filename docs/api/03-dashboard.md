@@ -41,7 +41,8 @@
     "id": "clx1abc...",
     "name": "2026 봄 다이어트",
     "startDate": "2026-02-01",
-    "endDate": "2026-04-30"
+    "endDate": "2026-04-30",
+    "coverImagePath": "covers/clx1abc-cover.jpg"
   },
   "metrics": {
     "currentWeight": 65.20,
@@ -50,12 +51,14 @@
     "streak": 12,
     "totalDays": 89,
     "recordedDays": 42,
+    "recordedToday": true,
     "progressPercentage": 47.19,
     "chart": [
       { "date": "2026-02-01", "weight": 70.00 },
       { "date": "2026-02-03", "weight": 69.50 }
     ]
-  }
+  },
+  "hasUnprocessedOrder": false
 }
 ```
 
@@ -65,14 +68,17 @@
 | `project.name` | string | ✗ | 이름 |
 | `project.startDate` | string (YYYY-MM-DD) | ✗ | 시작일 |
 | `project.endDate` | string (YYYY-MM-DD) | ✗ | 종료일 |
+| `project.coverImagePath` | string | ✓ | 표지 이미지 경로. 미설정이면 `null` (BE-H2 — 별도 호출 절감) |
 | `metrics.currentWeight` | number | ✓ | 가장 최근 기록의 체중. 체중 기록이 없으면 `null` |
 | `metrics.startWeight` | number | ✓ | 시작 시점에 가장 가까운 기록의 체중. 없으면 `null` |
 | `metrics.weightChange` | number | ✓ | `currentWeight - startWeight`. 둘 중 하나라도 없으면 `null` |
 | `metrics.streak` | number | ✗ | 연속 기록일수 (오늘 또는 가장 최근 기록까지 끊김 없이 이어진 일수) |
 | `metrics.totalDays` | number | ✗ | 프로젝트 총 일수 (`endDate - startDate + 1`) |
 | `metrics.recordedDays` | number | ✗ | 기록이 있는 날짜 수 |
+| `metrics.recordedToday` | boolean | ✗ | 오늘 날짜의 entry 존재 여부 (BE-H1 — 별도 `GET /entries/{today}` 호출 절감) |
 | `metrics.progressPercentage` | number | ✗ | `recordedDays / totalDays * 100`, 소수점 2자리 |
 | `metrics.chart` | array | ✗ | 체중 시계열. 체중이 기록된 날짜만 포함, 날짜순 오름차순 |
+| `hasUnprocessedOrder` | boolean | ✗ | 활성 프로젝트의 `pending`/`processing` 주문 존재 여부 (BE-H4 — 미처리 주문 2차 CTA 분기) |
 
 #### 1.2 `state = "completed"` — 최근 종료 프로젝트 존재 (PRD 케이스 B)
 

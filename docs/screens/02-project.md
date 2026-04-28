@@ -144,7 +144,7 @@ API가 `404 ENTRY_NOT_FOUND` 반환 시:
 | 영역 | 표시 | 출처 |
 |---|------|------|
 | 헤드 | `${month}월의 기록 ${count}개` | 달력 현재 월 + `daysWithRecords.length` |
-| 카드 | 날짜·요일 / `mealCount`개 끼니 / 대표 이미지 / 회고 한 줄(말줄임) | `GET /projects/{id}/entries?limit=31` (한 달 ≤ 31일) |
+| 카드 | 날짜·요일 / `mealCount`개 끼니 / 대표 이미지·끼니명(`firstMeal`) / 회고 한 줄(말줄임) | `GET /projects/{id}/entries?limit=31` (한 달 ≤ 31일) — list item에 `firstMeal { slot, imagePath, foodName }` 포함 |
 | 정렬 | 최신순 | API 기본 |
 | 빈 상태 | *"이 달은 아직 비어 있어요. 한 줄을 남겨볼까요?"* + "오늘을 기록하기"(이번 달일 때만) | — |
 
@@ -223,12 +223,12 @@ API가 `404 ENTRY_NOT_FOUND` 반환 시:
 
 본 화면이 현재 백엔드 상태에 맞춰 우회 호출/placeholder/임시 처리한 항목들. 백엔드 보강 시 이 표가 체크리스트가 된다. 보강 후에는 §5·§6의 해당 항목을 단일 호출 경로로 정리하고 본 §11에서 항목을 제거한다. (홈 §11의 BE-Hxx와 동일 규약.)
 
-| ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
-|----|----------|--------------|------------|--------|
-| **BE-P1** | §5.4 월별 카드 — 대표 이미지·음식명 | `firstMealImagePath`만 표시(이미지 없는 카드는 회고에만 의존). 01-home §11 BE-H3과 같은 보강을 본 화면도 즉시 활용함 | `GET /projects/{id}/entries` list item에 `firstMeal: { imagePath: string \| null, foodName: string \| null } \| null` 추가(아침→점심→저녁→간식 순). 사진 없는 카드도 음식명으로 의미 단서 확보 | 하 |
-| **BE-P2** | §5.4 월별 리스트 호출 (D6 후보) | `GET /projects/{id}/entries?limit=200` 후 클라이언트에서 월 필터링. 31일 제약상 동작은 정확하나 데이터 증가 시 비효율 | `GET /projects/{id}/entries?month=YYYY-MM` 쿼리 추가로 한 달 단위 호출. README §5.1 D6 결정 시 본 항목 제거 | 중 |
-| **BE-P3** | §7 삭제 (회복 불가 액션) | mock 단계라 `deleteEntry()`가 `console.warn`만 출력. 실제 호출은 미구현 | `DELETE /projects/{id}/entries/{date}`를 Server Action으로 래핑해 `revalidatePath('/project')` 자동 트리거 + 달력·리스트·우측 패널 일괄 갱신 | 중 |
-| **BE-P4** | §5.2 달력 셀 키보드 — PageUp/Down 월 이동 (FE 보강 후보) | react-day-picker 기본 ←/→/↑/↓만 동작. 명세 §9 PageUp/Down은 미구현(이번 라운드 보류) | `Day` 컴포넌트의 `onKeyDown`에 PageUp/Down 리스너 추가, 달력 외부에 노출된 `onMonthChange`로 위임. 다음 화면 작업 후 일괄 보강 권장 | 하 |
+| ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 | 상태 |
+|----|----------|--------------|------------|--------|----|
+| **BE-P1** | §5.4 월별 카드 — 대표 이미지·음식명 | `firstMealImagePath`만 표시(이미지 없는 카드는 회고에만 의존). 01-home §11 BE-H3과 같은 보강을 본 화면도 즉시 활용함 | `GET /projects/{id}/entries` list item에 `firstMeal: { slot, imagePath: string \| null, foodName: string \| null } \| null` 추가(아침→점심→저녁→간식 순). 사진 없는 카드도 음식명으로 의미 단서 확보 | 하 | ✅ 0.2.3 |
+| **BE-P2** | §5.4 월별 리스트 호출 (D6 후보) | `GET /projects/{id}/entries?limit=200` 후 클라이언트에서 월 필터링. 31일 제약상 동작은 정확하나 데이터 증가 시 비효율 | `GET /projects/{id}/entries?month=YYYY-MM` 쿼리 추가로 한 달 단위 호출. README §5.1 D6 결정 시 본 항목 제거 | 중 | — |
+| **BE-P3** | §7 삭제 (회복 불가 액션) | mock 단계라 `deleteEntry()`가 `console.warn`만 출력. 실제 호출은 미구현 | `DELETE /projects/{id}/entries/{date}`를 Server Action으로 래핑해 `revalidatePath('/project')` 자동 트리거 + 달력·리스트·우측 패널 일괄 갱신 | 중 | — |
+| **BE-P4** | §5.2 달력 셀 키보드 — PageUp/Down 월 이동 (FE 보강 후보) | react-day-picker 기본 ←/→/↑/↓만 동작. 명세 §9 PageUp/Down은 미구현(이번 라운드 보류) | `Day` 컴포넌트의 `onKeyDown`에 PageUp/Down 리스너 추가, 달력 외부에 노출된 `onMonthChange`로 위임. 다음 화면 작업 후 일괄 보강 권장 | 하 | — |
 
 > **우선순위**: "중"은 사용자 인지에 직접 닿거나 호출 횟수 절감 효과가 큰 항목. "하"는 placeholder/기본 동작으로도 큰 결함이 아닌 항목.
 
@@ -244,3 +244,4 @@ API가 `404 ENTRY_NOT_FOUND` 반환 시:
 | 0.2 | 2026-04-26 | UX/FE 리뷰 반영 — 진행률 제거, 매크로 3종 명시(carbs/protein/fat) + ERD 03-meal 출처, 리스트를 달력 월에 종속, EmptyDate 상태 신설, 기간 밖 셀 인터랙션 명세, "감정 태그 통계" NON-GOAL 추가, 모바일 시트 결정 박제, D1(PRD 04 흡수) 전제 명시, 카피 책 메타포 |
 | 0.2.1 | 2026-04-26 | 시니어 v0.2 재리뷰 마감 패치 — 빈 슬롯 정의 04-book과 통일, 리스트 호출 스펙에 D6 후보(`month` 쿼리) 보류 신호 명시 |
 | 0.2.2 | 2026-04-26 | 화면 1차 구현 + 시니어 검증(2라운드) 통과 — §11 백엔드 보강 필요 항목 신설 (BE-P1~P4). BE-P1은 01-home §11 BE-H3과 동일 보강의 두 화면 영향 |
+| 0.2.3 | 2026-04-28 | **§11 BE-P1 보강 완료** — `GET /projects/{id}/entries` list item에 `firstMeal { slot, imagePath, foodName }` 추가(아침→점심→저녁→간식). 01-home §11 BE-H3과 동일 보강의 두 화면 영향 |

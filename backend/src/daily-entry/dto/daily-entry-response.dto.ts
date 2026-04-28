@@ -33,6 +33,13 @@ export interface DailyEntryResponseDto {
 
 /**
  * 목록 응답 항목 — meals 본문 대신 mealCount 만 노출 (페이로드 절감, §2 노트).
+ *
+ * BE-H3 / BE-P1 — 대표 끼니 정보(firstMeal). slot 우선순위(아침→점심→저녁→간식) 로
+ * 가장 빠른 슬롯을 골라 imagePath/foodName/slot 을 함께 반환. 두 화면(01-home §5.A.3,
+ * 02-project §5.4) 의 카드가 placeholder 만 표시하던 한계를 한 번에 해소.
+ *
+ * 모든 끼니가 부재면 null. 표시 필드(imagePath/foodName) 둘 다 null 인 슬롯도
+ * 후보가 될 수 있으나 실제 화면에선 placeholder 와 동일하게 처리됨 (FE 매퍼 책임).
  */
 export interface DailyEntrySummaryDto {
   id: string;
@@ -40,6 +47,11 @@ export interface DailyEntrySummaryDto {
   weight: number | null;
   reflection: string | null;
   mealCount: number;
+  firstMeal: {
+    slot: MealSlot;
+    imagePath: string | null;
+    foodName: string | null;
+  } | null;
 }
 
 /**
@@ -86,16 +98,31 @@ export function toDailyEntryResponse(
 }
 
 /**
- * 목록 항목 매퍼 — Prisma findMany({ include: { _count: { select: { meals: ... } } } }) 결과 기준.
+ * 목록 항목 매퍼 — Prisma findMany({ include: { _count, meals: ... } }) 결과 기준.
+ *
+ * meals 은 service 가 활성(deletedAt:null) + slot 우선순위(asc — Prisma enum 정의 순서:
+ * breakfast→lunch→dinner→snack) 로 정렬해 1건만 take 했다고 가정한다.
+ * 정렬·필터링을 매퍼가 또 하지 않는 이유: service 단위 spec 이 호출 옵션을 검증하기 위함.
  */
 export function toDailyEntrySummary(
-  entry: DailyEntry & { _count: { meals: number } },
+  entry: DailyEntry & {
+    _count: { meals: number };
+    meals: Pick<Meal, 'slot' | 'imagePath' | 'foodName'>[];
+  },
 ): DailyEntrySummaryDto {
+  const first = entry.meals[0] ?? null;
   return {
     id: entry.id,
     date: formatDateOnly(entry.date),
     weight: entry.weight,
     reflection: entry.reflection,
     mealCount: entry._count.meals,
+    firstMeal: first
+      ? {
+          slot: first.slot,
+          imagePath: first.imagePath,
+          foodName: first.foodName,
+        }
+      : null,
   };
 }

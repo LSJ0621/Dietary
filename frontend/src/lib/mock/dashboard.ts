@@ -97,6 +97,7 @@ const mockCompleted: DashboardCompleted = {
     endDate: "2026-01-31",
     coverImagePath: MOCK_IMAGES.coverWinter,
     totalRecordedDays: 78,
+    weightChange: -3.2,
   },
   hasUnprocessedOrder: false,
 };

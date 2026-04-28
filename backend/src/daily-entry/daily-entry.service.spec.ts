@@ -276,11 +276,18 @@ describe('unit: DailyEntryService', () => {
   // ─────────────────────────── findAll — happy ───────────────────────────
 
   describe('findAll — happy path', () => {
-    it('{ total, items } 형태 + items 는 mealCount 노출', async () => {
+    it('{ total, items } 형태 + items 는 mealCount + firstMeal 노출 (BE-H3/BE-P1)', async () => {
       prisma.project.findFirst.mockResolvedValue(baseProject);
       prisma.dailyEntry.count.mockResolvedValue(1);
+      // service 가 slot asc + take:1 로 가져온다고 가정 — mock 에 1건만 반환
       prisma.dailyEntry.findMany.mockResolvedValue([
-        { ...baseEntry, _count: { meals: 3 } },
+        {
+          ...baseEntry,
+          _count: { meals: 3 },
+          meals: [
+            { slot: 'breakfast', imagePath: 'data/images/abc.jpg', foodName: '김치볶음밥' },
+          ],
+        },
       ]);
 
       const res = await service.findAll('cuid_p1', { limit: 20, offset: 0 });
@@ -288,8 +295,48 @@ describe('unit: DailyEntryService', () => {
       expect(res.total).toBe(1);
       expect(res.items[0].mealCount).toBe(3);
       expect(res.items[0].date).toBe('2026-04-20');
+      // BE-H3/BE-P1 — 대표 끼니 정보(firstMeal)
+      expect(res.items[0].firstMeal).toEqual({
+        slot: 'breakfast',
+        imagePath: 'data/images/abc.jpg',
+        foodName: '김치볶음밥',
+      });
       // 목록 항목에는 meals 본문이 없어야 함
       expect((res.items[0] as any).meals).toBeUndefined();
+    });
+
+    it('BE-H3/BE-P1 — 끼니가 0건이면 firstMeal=null', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      prisma.dailyEntry.count.mockResolvedValue(1);
+      prisma.dailyEntry.findMany.mockResolvedValue([
+        { ...baseEntry, _count: { meals: 0 }, meals: [] },
+      ]);
+
+      const res = await service.findAll('cuid_p1', { limit: 20, offset: 0 });
+
+      expect(res.items[0].firstMeal).toBeNull();
+      expect(res.items[0].mealCount).toBe(0);
+    });
+
+    it('BE-H3/BE-P1 — Prisma include 옵션이 slot asc + take:1 로 호출된다 (DB 진실 검증은 통합)', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      prisma.dailyEntry.count.mockResolvedValue(0);
+      prisma.dailyEntry.findMany.mockResolvedValue([]);
+
+      await service.findAll('cuid_p1', { limit: 20, offset: 0 });
+
+      expect(prisma.dailyEntry.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            meals: expect.objectContaining({
+              where: { deletedAt: null },
+              orderBy: { slot: 'asc' },
+              take: 1,
+              select: { slot: true, imagePath: true, foodName: true },
+            }),
+          }),
+        }),
+      );
     });
   });
 

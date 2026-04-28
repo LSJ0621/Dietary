@@ -58,7 +58,7 @@ export interface CalendarResponse {
 }
 
 // 리스트 카드 — `GET /projects/{id}/entries?limit=31` 응답 항목
-// 02-project §5.4 — 날짜·요일 / mealCount / 대표 이미지 / 회고 한 줄 + 대표 끼니명(BE-P1 후보)
+// 02-project §5.4 — 날짜·요일 / mealCount / 대표 이미지 / 회고 한 줄 + 대표 끼니명(BE-P1)
 export interface EntryListItem {
   id: string;
   date: string; // YYYY-MM-DD
@@ -66,7 +66,15 @@ export interface EntryListItem {
   reflection: string | null;
   mealCount: number;
   // 대표 사진 — 첫 슬롯의 imagePath. 없으면 null.
+  // (legacy — 카드는 점진적으로 firstMeal 사용 권장)
   firstMealImagePath: string | null;
+  // BE-P1 / BE-H3 — slot 우선순위(아침→점심→저녁→간식)로 가장 빠른 슬롯 한 건.
+  // 사진이 없는 카드도 음식명으로 의미 단서 확보. 모든 끼니 부재 시 null.
+  firstMeal: {
+    slot: MealSlot;
+    imagePath: string | null;
+    foodName: string | null;
+  } | null;
 }
 
 export interface EntryListResponse {
