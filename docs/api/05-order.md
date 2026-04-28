@@ -79,6 +79,13 @@
 }
 ```
 
+| 필드 | 타입 | nullable | 설명 |
+|------|------|----------|------|
+| `summary.totalRecordedDays` | number | ✗ | 박제된 일일 기록 수 |
+| `summary.averageCalories` | number | ✓ | 끼니 0건이면 `null` (산출 불가). 1건 이상이면 평균 |
+| `summary.averageMacros` | object | ✓ | 끼니 0건이면 객체 전체 `null`. 객체 내부 `carbs`/`protein`/`fat`은 평균 number |
+| `summary.weightChange` | number | ✓ | 체중 기록 0건이면 `null` (산출 불가). 1건 이상이면 `endWeight - startWeight` |
+
 **에러**
 
 | 상태 | code | 조건 |
@@ -96,6 +103,9 @@
 - FR-L2-O06 스냅샷 박제 — 호출 시점에 `Project`·`DailyEntry`·`Meal` 데이터를 읽어 `snapshot` JSON 구성. 이후 원본 변경은 박제에 영향 없음.
 - FR-L2-O04 처리 미완 유일성 — 부분 유니크 인덱스로 보장 (ERD `04-order.md §5.1`).
 - 응답에는 `snapshot` 전체를 펼치지 않는다. `cover`·`summary`만 클라이언트 표시용으로 노출.
+- **summary 산출 불가 시 `null`** — 거짓 0 fallback 차단(시연 시 "0kcal/일", "0kg 변화" 노출 방지). 박제 시점에 결정되며 ADR-0005 에 따라 이후 수정 X.
+  - `weightChange`: 체중 기록 0건이면 `null`
+  - `averageCalories`·`averageMacros`: 끼니 0건이면 `null` (객체 자체)
 
 ---
 

@@ -164,6 +164,8 @@ export class DashboardService {
         name: project.name,
         startDate: formatDateOnly(project.startDate),
         endDate: formatDateOnly(project.endDate),
+        // BE-H2(case B) — 자동 주문 제안 카드 썸네일용. active 응답과 동일 출처
+        coverImagePath: project.coverImagePath,
         totalRecordedDays: entries.length,
         weightChange,
       },

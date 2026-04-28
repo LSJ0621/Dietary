@@ -35,12 +35,18 @@ export function buildSnapshot(input: BuildSnapshotInput): OrderSnapshot {
   const startWeight = weighted.length > 0 ? weighted[0].weight : null;
   const endWeight = weighted.length > 0 ? weighted[weighted.length - 1].weight : null;
 
-  // 평균 매크로·칼로리는 활성 끼니 전체에 대한 단순 평균 (값 없으면 0 으로 수렴)
+  // 평균 매크로·칼로리 — 끼니 0건이면 산출 불가(null). 일부 영양소만 누락이면 average() 가 0 으로 수렴.
+  // docs/screens/08-orders-user.md §5.7 — 거짓 0 fallback 차단(시연 시 "0kcal/일" 노출 방지).
   const allMeals = entries.flatMap((e) => e.meals);
-  const averageCalories = average(allMeals.map((m) => m.calories));
-  const averageCarbs = average(allMeals.map((m) => m.carbs));
-  const averageProtein = average(allMeals.map((m) => m.protein));
-  const averageFat = average(allMeals.map((m) => m.fat));
+  const hasMeal = allMeals.length > 0;
+  const averageCalories = hasMeal ? average(allMeals.map((m) => m.calories)) : null;
+  const averageMacros = hasMeal
+    ? {
+        carbs: average(allMeals.map((m) => m.carbs)),
+        protein: average(allMeals.map((m) => m.protein)),
+        fat: average(allMeals.map((m) => m.fat)),
+      }
+    : null;
 
   const weightSeries = weighted.map((e) => ({
     date: formatDateOnly(e.date),
@@ -73,16 +79,12 @@ export function buildSnapshot(input: BuildSnapshotInput): OrderSnapshot {
     summary: {
       totalRecordedDays: entries.length,
       averageCalories,
-      averageMacros: {
-        carbs: averageCarbs,
-        protein: averageProtein,
-        fat: averageFat,
-      },
-      // 둘 중 하나라도 null 이면 0 — summary 응답 직렬화는 number 고정(docs §3 weightChange)
+      averageMacros,
+      // 체중 기록 0건이면 null. 거짓 0 fallback 금지(시연 시 "0kg 변화" 노출 방지).
       weightChange:
         startWeight !== null && endWeight !== null
           ? round2(endWeight - startWeight)
-          : 0,
+          : null,
       weightSeries,
     },
   };

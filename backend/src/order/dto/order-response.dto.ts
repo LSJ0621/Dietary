@@ -24,11 +24,22 @@ export interface OrderUserCover {
   endWeight: number | null;
 }
 
+/**
+ * 사용자 시점 요약 통계 — 08-orders-user §5.7.
+ *
+ * nullable 정책(거짓 0 fallback 차단):
+ *  - weightChange: 체중 기록 0건이면 null (산출 불가)
+ *  - averageCalories: 끼니 0건이면 null
+ *  - averageMacros: 끼니 0건이면 객체 전체 null. 일부 영양소만 누락이면 average() 가 0 으로 수렴(기존)
+ *
+ * snapshot 박제 시점에 결정되며 ADR-0005 에 따라 이후 수정 X.
+ * 프론트는 null → "—" 표시(이미 분기 구현됨).
+ */
 export interface OrderUserSummary {
   totalRecordedDays: number;
-  averageCalories: number;
-  averageMacros: { carbs: number; protein: number; fat: number };
-  weightChange: number;
+  averageCalories: number | null;
+  averageMacros: { carbs: number; protein: number; fat: number } | null;
+  weightChange: number | null;
 }
 
 export interface OrderResponseDto {

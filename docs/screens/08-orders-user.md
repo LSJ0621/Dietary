@@ -163,6 +163,13 @@
 | 평균 칼로리·매크로 | `summary.averageCalories`·`summary.averageMacros.{carbs,protein,fat}` | API |
 
 > **`summary.weightSeries`는 사용자 시점 응답에 없음** — 04-book 미리보기에만 포함. 본 화면은 시계열 없이 평균만.
+>
+> **산출 불가 시 `null` → "—" 표시** (BE-OU7 ✅) — 거짓 0 fallback 차단.
+> - `summary.weightChange === null`: 체중 기록 0건 → "체중 변화" 행 자체를 "—"
+> - `summary.averageCalories === null`: 끼니 0건 → "평균 칼로리" 자체를 "—"
+> - `summary.averageMacros === null`: 끼니 0건 → "탄/단/지" 행 자체를 "—"
+>
+> 박제 시점에 결정되며 ADR-0005 에 따라 이후 수정 X. FE는 이미 `=== null` 분기 구현됨(SnapshotSummary 타입).
 
 ### 5.8 액션 바 (상태별 분기)
 | 상태 | 노출 버튼 |
@@ -253,6 +260,7 @@
 | **BE-OU4** | CSS 토큰 admin/orders 분리 (FE 운영 후보) | order-detail-meta·summary·action-bar·empty-filtered·status-filter·timeline 등이 09 admin의 `.diet-admin-*` 클래스 직접 사용 — admin 색·spacing 변경 시 사용자 시점도 영향 | `.diet-orders-*` 중립 클래스 신설 + globals.css 묶음 셀렉터(09 status-badge B5 패턴 답습). status-badge·timeline은 본 사이클에서 추출 정리, 나머지는 후속 PR | 하 |
 | **BE-OU5** | `OrdersStatusFilter` ↔ `AdminStatusFilter` DRY (FE 운영 후보) | 두 컴포넌트가 거의 동일 — 칩 라벨·동작 같음. 라벨 분기 prop으로 추출 가능 | `components/orders/status-filter.tsx`로 추출 + `labels` prop으로 사용자/관리자 분기 | 하 |
 | **BE-OU6** | mock seed mutation 영속화 (dev 한계) | 09 admin과 동일한 globalThis 싱글턴 + force-dynamic 패턴이지만 Turbopack RSC worker 격리로 dev에서 mutation 보존 X — 취소 후 timeline 즉시 갱신 안 보일 수 있음 | production build로 시연 (`npm run build && npm start`). 09 §11 BE-AD8과 같은 한계 | 하 (시연용) |
+| **BE-OU7** ✅ | §5.7 요약 카드 산출 불가 표시 | ~~`summary.{weightChange, averageCalories, averageMacros}` 가 number 고정 → 체중 0건/끼니 0건에서도 0 으로 박제. 시연 시 "0kg / 0kcal / 탄 0g" 거짓 정보처럼 노출~~ | ✅ **0.1.3 완료** — 박제 시점에 산출 불가면 null. `weightChange: number \| null`, `averageCalories: number \| null`, `averageMacros: { carbs, protein, fat } \| null`(객체 자체도 nullable). FE는 이미 `=== null` 분기 구현됨(SnapshotSummary 타입). ADR-0005 — 박제 후 수정 X | ~~중~~ ✅ |
 
 > BE-OU2가 가장 큰 영향 — 목록 화면이 카드별 추가 호출 없이 표지 노출. 04-book·06-projects 표지 정책과 일관(snapshot 박제 표지 단일 출처). BE-OU6은 09 BE-AD8과 동일 dev 환경 한계.
 
@@ -265,3 +273,4 @@
 | 0.1 | 2026-04-27 | 초안 — `/orders` 통합 목록(상태 필터 + 카드 그리드) + `/orders/{id}` 상세(표지·timeline·요약·취소·재주문). PRD 05 `/orders/new`는 04-book 단일 흡수(README §5 결정 박제). 04-book §13 BE-B5(stub→정식 화면) 본 명세로 충족 |
 | 0.1.1 | 2026-04-27 | 화면 1차 구현 + 시니어 검증(1라운드 차단력 0 통과) — stub 2장 정식 교체, 09-admin과 컴포넌트 공유(`OrderTimeline`+`OrderStatusBadge`+`OrdersPagination` 추출), `createMockOrder`가 admin 시드 풀에 push해 04-book 주문 확정 회귀 보장. 권장 2건 처리(F1 OrdersPagination 추출·R1 모바일 sticky 액션 바). §11 BE-OU4·OU5·OU6 박제(잔여 권장은 후속 PR) |
 | 0.1.2 | 2026-04-28 | **BE-OU1·OU2 ✅ 완료** — `GET /orders` 응답에 `counts: {pending,processing,completed,cancelled}` 객체 + list item에 `coverThumbnailPath` 평면화. 칩 라벨 카운트용 추가 호출 제거(2회 → 1회 fetch). snapshot.cover.coverSourcePath 단일 출처로 카드 표지 N+1 해소. ADR-0005 불변성 유지(snapshot 가공 X — 추출만). 09 BE-AD1과 같은 PR. backend unit 138 통과·frontend tsc·eslint 통과 |
+| 0.1.3 | 2026-04-28 | **BE-OU7 ✅ 완료** — `summary.{weightChange, averageCalories, averageMacros}` nullable 처리. 박제 시점에 체중 0건이면 `weightChange: null`, 끼니 0건이면 `averageCalories: null` + `averageMacros: null`. 시연 시 거짓 0 fallback 노출 차단. FE는 기존 `=== null` 분기 그대로(SnapshotSummary 타입 이미 nullable). §5.7 박제 + §11 BE-OU7 추가. backend unit·tsc·frontend tsc 통과 |

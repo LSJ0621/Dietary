@@ -66,10 +66,17 @@ export interface SnapshotCover {
 
 export interface SnapshotSummary {
   totalRecordedDays: number;
-  averageCalories: number;
-  averageMacros: { carbs: number; protein: number; fat: number };
-  /** endWeight - startWeight (둘 중 하나라도 null 이면 0 — docs SoT 와 직렬화 정책 일치) */
-  weightChange: number;
+  /**
+   * 끼니 0건이면 null (산출 불가). docs/screens/08-orders-user.md §5.7 — 거짓 0 fallback 차단.
+   * 박제 시점에 결정되며 ADR-0005에 따라 이후 수정 X.
+   */
+  averageCalories: number | null;
+  /**
+   * 끼니 0건이면 객체 전체를 null. 일부만 누락된 부분 결측은 average() 가 0 으로 수렴(기존 정책 유지).
+   */
+  averageMacros: { carbs: number; protein: number; fat: number } | null;
+  /** endWeight - startWeight. 체중 기록 0건이면 null (산출 불가) */
+  weightChange: number | null;
   weightSeries: Array<{ date: DateString; weight: number }>;
 }
 

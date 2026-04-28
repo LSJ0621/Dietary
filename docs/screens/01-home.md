@@ -257,7 +257,7 @@ UX 리뷰 반영: 콘텐츠보다 늦게, 차트보다 먼저. 카드는 한 줄
 | 최근 기록 슬라이더 | A | `GET /projects/{activeId}/entries?limit=10` | 카드 대표 이미지·끼니명은 `firstMeal`(BE-H3 흡수) |
 | 책 CTA 카운트 카피 | A | `metrics.recordedDays` 0/1/N 분기 | §5.A.6.1 |
 | 미처리 주문 노출 | A | `dashboard.hasUnprocessedOrder` | BE-H4 흡수 (별도 호출 X) |
-| 케이스 B 카드 | B | `dashboard.project.{name,startDate,endDate,totalRecordedDays}` | weightChange 미사용 |
+| 케이스 B 카드 | B | `dashboard.project.{name,startDate,endDate,totalRecordedDays,coverImagePath}` | weightChange 미사용. 표지는 BE-H2(case B) 흡수 — null 시 00-layout §6.3 placeholder |
 | 빈 상태 | C | 정적 | |
 
 ---
@@ -318,7 +318,7 @@ UX 리뷰 반영: 콘텐츠보다 늦게, 차트보다 먼저. 카드는 한 줄
 | ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 | 상태 |
 |----|----------|--------------|------------|--------|----|
 | **BE-H1** | §5.A.2 오늘 기록 상태 판정 | `GET /projects/{activeId}/entries/{today}` 200/404 (별도 1회 호출) | `GET /dashboard` 응답 `metrics.recordedToday: boolean` 한 번에 흡수 | 중 | ✅ 0.2.3 |
-| **BE-H2** | §5.A.1 Hero 표지 이미지 | `GET /projects/active`의 `coverImagePath` 별도 1회 호출 | `GET /dashboard` 응답 `project.coverImagePath` 추가로 흡수 | 중 | ✅ 0.2.3 |
+| **BE-H2** | §5.A.1 Hero 표지 이미지 + §5.B 자동 주문 제안 카드 표지 (FR-L2-O02) | `GET /projects/active`의 `coverImagePath` 별도 1회 호출 (active만) | `GET /dashboard` 응답 `project.coverImagePath` 추가로 흡수 — **active·completed(case B) 양쪽**에 노출 | 중 | ✅ 0.2.3·0.2.4 |
 | **BE-H3** | §5.A.3 최근 기록 카드 대표 이미지 | placeholder만 표시 | `GET /projects/{id}/entries` list item에 `firstMeal: { slot, imagePath: string \| null, foodName: string \| null } \| null` 추가 (가장 빠른 슬롯 순서: 아침→점심→저녁→간식). **02-project §5.4 카드도 동일 보강의 영향**을 받음 | 하 | ✅ 0.2.3 |
 | **BE-H4** | §5.A.6.2 미처리 주문 2차 CTA | `GET /orders?projectId&status=pending` + `&status=processing` 2회 호출 | `GET /dashboard` active 응답에 `hasUnprocessedOrder: boolean` 노출 (케이스 B에는 이미 있음) | 중 | ✅ 0.2.3 |
 
@@ -334,3 +334,4 @@ UX 리뷰 반영: 콘텐츠보다 늦게, 차트보다 먼저. 카드는 한 줄
 | 0.2 | 2026-04-26 | UX 리뷰 반영 — **콘텐츠 우선 정보 위계 재배치**(Hero→오늘→최근→지표→차트), Hero에서 오늘 기록 분리, 최근 기록 asymmetric, 차트 호버 단순화, 카피 0/1/N 분기, `is-loss/is-gain` 네이밍, D2(`recordedToday`)·D4(`hasUnprocessedOrder`) 적용 |
 | 0.2.2 | 2026-04-26 | 백엔드 현재 상태 정합 — D2/D4 의존 제거: Hero 표지는 `GET /projects/active` 별도 호출, 오늘 기록은 `GET /entries/{today}` 200/404, 최근 기록 대표 이미지는 placeholder, 미처리 주문은 `GET /orders` status별 2회 호출. §11 백엔드 보강 필요 항목 신설 (BE-H1~H4) |
 | 0.2.3 | 2026-04-28 | **§11 BE-H1·H2·H3·H4 보강 일괄 적용** — `/dashboard` 응답에 `metrics.recordedToday`, `project.coverImagePath`, `hasUnprocessedOrder` 흡수. `GET /projects/{id}/entries` list item에 `firstMeal { slot, imagePath, foodName }` 추가(02-project §5.4 BE-P1과 동일 보강). §5.A.1·A.2·A.3·A.6.2 본문 + §6 매핑 표를 단일 호출 경로로 정리 |
+| 0.2.4 | 2026-04-28 | **BE-H2 case B 보강** — `/dashboard` `state:"completed"` 응답 `project.coverImagePath` 추가. FR-L2-O02 자동 주문 제안 카드의 "지난 [책 제목]" 표지 썸네일 노출 근거 확보(이전엔 placeholder만). active 응답과 동일 출처. §6 매핑 표·§11 BE-H2 갱신. backend unit·tsc 통과 |

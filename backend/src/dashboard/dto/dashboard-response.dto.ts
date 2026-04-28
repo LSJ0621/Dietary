@@ -63,6 +63,12 @@ export interface DashboardCompletedResponseDto {
     name: string;
     startDate: string;
     endDate: string;
+    /**
+     * 표지 이미지 경로(POSIX). 미설정이면 null.
+     * docs/screens/01-home.md §5.B / §6 — case B 자동 주문 제안 카드(FR-L2-O02)에서
+     * "지난 [책 제목]" 옆 표지 썸네일 노출용. active 응답의 coverImagePath와 동일 출처.
+     */
+    coverImagePath: string | null;
     /** 기록이 있는 날짜 수 */
     totalRecordedDays: number;
     /** 시작 ~ 마지막 체중 변화량. 산출 불가 시 null */

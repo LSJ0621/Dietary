@@ -94,6 +94,7 @@
     "name": "2025 겨울 다이어트",
     "startDate": "2025-11-01",
     "endDate": "2026-01-31",
+    "coverImagePath": "covers/clx0xyz-cover.jpg",
     "totalRecordedDays": 78,
     "weightChange": -3.20
   },
@@ -107,6 +108,7 @@
 | `project.name` | string | ✗ | 이름 |
 | `project.startDate` | string | ✗ | 시작일 |
 | `project.endDate` | string | ✗ | 종료일 |
+| `project.coverImagePath` | string | ✓ | 표지 이미지 경로. 미설정이면 `null` (BE-H2 — case B 자동 주문 제안 카드 썸네일용) |
 | `project.totalRecordedDays` | number | ✗ | 기록일수 |
 | `project.weightChange` | number | ✓ | 체중 변화량. 산출 불가 시 `null` |
 | `hasUnprocessedOrder` | boolean | ✗ | 본 케이스 진입 조건상 항상 `false`. 향후 상태 안내 분기에 대비해 명시 노출 |

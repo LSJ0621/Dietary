@@ -280,6 +280,8 @@ describe('unit: DashboardService', () => {
           name: '2025 겨울 다이어트',
           startDate: '2025-11-01',
           endDate: '2026-01-31',
+          // BE-H2(case B) — completed 픽스처가 active 와 같은 coverImagePath를 상속
+          coverImagePath: 'data/images/cover-spring.jpg',
           totalRecordedDays: 3,
           weightChange: -3.2,
         },
@@ -326,6 +328,37 @@ describe('unit: DashboardService', () => {
       if (res.state !== 'completed') throw new Error('expected completed');
       expect(res.project.weightChange).toBeNull();
       expect(res.project.totalRecordedDays).toBe(1);
+    });
+
+    // BE-H2(case B 분기) — completed 응답에도 표지 흡수.
+    // FR-L2-O02 자동 주문 제안 카드의 "지난 [책 제목]" 옆 책 표지 썸네일 노출 근거.
+    it('BE-H2(case B) — coverImagePath 가 string 이면 응답에도 그대로 노출', async () => {
+      prisma.project.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          ...completedProject,
+          coverImagePath: 'data/images/cover-winter.jpg',
+        });
+      prisma.dailyEntry.findMany.mockResolvedValue([]);
+      prisma.order.count.mockResolvedValue(0);
+
+      const res = await service.getDashboard();
+
+      if (res.state !== 'completed') throw new Error('expected completed');
+      expect(res.project.coverImagePath).toBe('data/images/cover-winter.jpg');
+    });
+
+    it('BE-H2(case B) — coverImagePath 가 null 이면 응답에서도 null', async () => {
+      prisma.project.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ ...completedProject, coverImagePath: null });
+      prisma.dailyEntry.findMany.mockResolvedValue([]);
+      prisma.order.count.mockResolvedValue(0);
+
+      const res = await service.getDashboard();
+
+      if (res.state !== 'completed') throw new Error('expected completed');
+      expect(res.project.coverImagePath).toBeNull();
     });
 
     it('처리 미완 주문이 있으면 empty 로 폴백 (docs §"분기 판정 로직" 2번)', async () => {

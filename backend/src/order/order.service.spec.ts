@@ -179,6 +179,63 @@ describe('unit: OrderService', () => {
     });
   });
 
+  // ─────────────────────────── summary nullability — 산출 불가 시 null ───────────────────────────
+
+  describe('summary nullability — 박제 시점 산출 불가 케이스', () => {
+    // 08-orders-user §5.7 요약 카드: "산출 불가 시 — 표시" 의도.
+    // 0 fallback 은 시연 시 거짓 정보처럼 노출되므로 박제 시점에 null 로 결정한다.
+
+    it('체중 기록 0건 — summary.weightChange 가 null', async () => {
+      // entries 는 있되 모든 weight 가 null → 시작/마지막 체중 산출 불가
+      const entryNoWeight = {
+        ...entry1,
+        weight: null,
+        meals: [], // 끼니도 없게 두면 averageCalories 도 null 검증 가능
+      };
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      prisma.order.findFirst.mockResolvedValue(null);
+      prisma.dailyEntry.findMany.mockResolvedValue([entryNoWeight]);
+      prisma.order.create.mockImplementation(async ({ data }: any) =>
+        buildOrderRow({ snapshot: data.snapshot }),
+      );
+
+      const res = await service.create({
+        projectId: 'cuid_p1',
+        rangeStart: '2026-02-01',
+        rangeEnd: '2026-04-30',
+      });
+
+      expect(res.summary.weightChange).toBeNull();
+      // 박제된 snapshot 본체도 null (불변·검증 단일 출처)
+      const passed = prisma.order.create.mock.calls[0][0].data.snapshot;
+      expect(passed.summary.weightChange).toBeNull();
+    });
+
+    it('끼니 0건 — summary.averageCalories·averageMacros 가 null', async () => {
+      const entryNoMeal = { ...entry1, meals: [] };
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      prisma.order.findFirst.mockResolvedValue(null);
+      prisma.dailyEntry.findMany.mockResolvedValue([entryNoMeal]);
+      prisma.order.create.mockImplementation(async ({ data }: any) =>
+        buildOrderRow({ snapshot: data.snapshot }),
+      );
+
+      const res = await service.create({
+        projectId: 'cuid_p1',
+        rangeStart: '2026-02-01',
+        rangeEnd: '2026-04-30',
+      });
+
+      // 끼니 0건이면 평균 자체를 산출할 수 없으므로 객체 전체를 null
+      expect(res.summary.averageCalories).toBeNull();
+      expect(res.summary.averageMacros).toBeNull();
+      // 박제된 snapshot 본체도 동일
+      const passed = prisma.order.create.mock.calls[0][0].data.snapshot;
+      expect(passed.summary.averageCalories).toBeNull();
+      expect(passed.summary.averageMacros).toBeNull();
+    });
+  });
+
   // ─────────────────────────── T1-6 snapshot 박제 ───────────────────────────
 
   describe('T1-6 — snapshot 박제 구조', () => {

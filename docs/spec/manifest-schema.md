@@ -111,6 +111,8 @@ order-{orderId}.zip
 | `dailyPages[].meals.{slot}.photoPath` | **ZIP 내부 상대경로** (예: `images/2026-02-01-breakfast.jpg`) |
 | `summary.*` | 주문 생성 시점에 계산된 값. 익스포트 시 재계산하지 않음 |
 | `summary.weightChange` | `endWeight - startWeight` (둘 중 하나라도 `null`이면 `null`) |
+| `summary.averageCalories` | 끼니 0건이면 `null`, 1건 이상이면 평균 칼로리 |
+| `summary.averageMacros` | 끼니 0건이면 객체 자체 `null`, 1건 이상이면 `{ carbs, protein, fat }` 평균 |
 
 ### 상태 정보 없음
 

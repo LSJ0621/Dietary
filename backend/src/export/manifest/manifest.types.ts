@@ -57,11 +57,16 @@ export interface ManifestCover {
   endWeight: number | null;
 }
 
+/**
+ * snapshot.summary 패스스루 — nullable 정책은 SnapshotSummary 단일 진실(snapshot 박제 시점 결정).
+ * 끼니 0건이면 averageCalories·averageMacros 가 null, 체중 0건이면 weightChange 가 null.
+ * docs/spec/manifest-schema.md §3 — `summary.weightChange` null 허용 명시.
+ */
 export interface ManifestSummary {
   totalRecordedDays: number;
-  averageCalories: number;
-  averageMacros: { carbs: number; protein: number; fat: number };
-  weightChange: number;
+  averageCalories: number | null;
+  averageMacros: { carbs: number; protein: number; fat: number } | null;
+  weightChange: number | null;
   weightSeries: Array<{ date: DateString; weight: number }>;
 }
 
