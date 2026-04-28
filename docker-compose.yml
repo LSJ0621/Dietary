@@ -53,7 +53,12 @@ services:
       - .env
     environment:
       PORT: ${FRONTEND_PORT:-3000}
+      # 브라우저(클라이언트) 측 호출 — 호스트 머신 backend 포트
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      # Server Component(SSR) 측 호출 — compose 네트워크 backend 컨테이너
+      INTERNAL_API_URL: ${INTERNAL_API_URL:-http://backend:3001/api}
+      # 평가관 시연 기본값: mock 우회 + 실제 backend 호출
+      NEXT_PUBLIC_USE_MOCK: ${NEXT_PUBLIC_USE_MOCK:-false}
     ports:
       - "${FRONTEND_PORT:-3000}:${FRONTEND_PORT:-3000}"
     volumes:

@@ -20,7 +20,8 @@
     "test:all": "jest",
     "test:watch": "jest --selectProjects unit --watch",
     "test:cov": "jest --selectProjects unit --coverage",
-    "verify:identifiers": "ts-node scripts/verify-identifiers.ts"
+    "verify:identifiers": "ts-node scripts/verify-identifiers.ts",
+    "db:seed": "prisma db seed"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

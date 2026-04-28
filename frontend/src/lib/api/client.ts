@@ -11,8 +11,17 @@
 // 본 모듈은 비-2xx 응답을 BusinessError로 변환해, 호출자가 mock과 실 백엔드 양쪽에서
 // 동일한 분기 패턴(`err instanceof BusinessError && err.code === "X"`)을 쓰게 한다.
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+// Server Component(SSR) ↔ 브라우저 환경에서 backend 호출 URL이 다르다.
+// docker compose 환경:
+//  - SSR (frontend 컨테이너 내부): localhost는 자기 자신 → INTERNAL_API_URL=http://backend:3001/api
+//  - 브라우저 (호스트 머신): NEXT_PUBLIC_API_URL=http://localhost:3001/api
+// 로컬 개발(non-docker)에서는 둘 다 localhost로 동작.
+function resolveApiBase(): string {
+  if (typeof window === "undefined") {
+    return process.env.INTERNAL_API_URL ?? "http://localhost:3001/api";
+  }
+  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+}
 
 // 도메인 예외 — mock·실 백엔드 공용.
 // status·code·detail 시그니처는 BusinessException(extra)와 1:1 정합.
@@ -49,7 +58,7 @@ export async function apiFetch(
   const baseHeaders: Record<string, string> = isFormData
     ? {}
     : { "Content-Type": "application/json" };
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${resolveApiBase()}${path}`, {
     ...init,
     headers: {
       ...baseHeaders,

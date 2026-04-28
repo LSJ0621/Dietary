@@ -112,7 +112,13 @@ export async function exportOrderZip(
   if (shouldUseMock()) {
     return mockExportOrderZip(id, caseId);
   }
-  const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+  // SSR/CSR base 분기는 client.ts apiFetch와 동일 정책 (docker compose 네트워크).
+  // ZIP 다운로드는 브라우저에서만 트리거되므로 NEXT_PUBLIC_API_URL이 정상 작동하지만
+  // 일관성을 위해 typeof window 분기 유지.
+  const base =
+    typeof window === "undefined"
+      ? process.env.INTERNAL_API_URL ?? "http://localhost:3001/api"
+      : process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
   const res = await fetch(`${base}/admin/orders/${id}/export`, {
     method: "GET",
     headers: { Accept: "application/zip" },
