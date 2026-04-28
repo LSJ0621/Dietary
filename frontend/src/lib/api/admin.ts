@@ -21,8 +21,7 @@ import {
   mockExportOrderZip,
   mockStartProcessing,
 } from "@/lib/mock/admin";
-import { MockBusinessError } from "@/lib/mock/entry-form";
-import { apiFetch, shouldUseMock } from "./client";
+import { apiFetch, BusinessError, shouldUseMock } from "./client";
 
 // 목록
 export async function listAdminOrders(
@@ -42,17 +41,23 @@ export async function listAdminOrders(
   return (await res.json()) as AdminOrderListResponse;
 }
 
-// 상세 — 404면 null. page.tsx가 notFound() 호출.
+// 상세 — 404(ORDER_NOT_FOUND)면 null. page.tsx가 notFound() 호출.
+// mock은 직접 null을 반환, 실 백엔드는 BusinessError를 catch해서 null로 매핑.
 export async function getAdminOrder(
   id: string,
 ): Promise<AdminOrderDetail | null> {
   if (shouldUseMock()) {
     return findMockAdminOrder(id);
   }
-  // 비-2xx에서 throw하지만 status를 호출자가 알 수 없는 한계 — BE-AD5 후보로 정리.
-  const res = await apiFetch(`/admin/orders/${id}`);
-  if (res.status === 404) return null;
-  return (await res.json()) as AdminOrderDetail;
+  try {
+    const res = await apiFetch(`/admin/orders/${id}`);
+    return (await res.json()) as AdminOrderDetail;
+  } catch (err) {
+    if (err instanceof BusinessError && err.code === "ORDER_NOT_FOUND") {
+      return null;
+    }
+    throw err;
+  }
 }
 
 // 상태 전이
@@ -77,7 +82,7 @@ export async function completeOrder(id: string): Promise<AdminOrderDetail> {
 }
 
 // ZIP 익스포트 — 응답이 ZIP Blob이라 apiFetch(JSON 가정)와 분리해 처리.
-// 성공: { blob, filename }. 실패: MockBusinessError.
+// 성공: { blob, filename }. 실패: BusinessError.
 export async function exportOrderZip(
   id: string,
   caseId?: string,
@@ -98,7 +103,7 @@ export async function exportOrderZip(
     } catch {
       // body가 JSON이 아니면 EXPORT_FAILED로 간주
     }
-    throw new MockBusinessError(code, res.status);
+    throw new BusinessError(code, res.status);
   }
   const blob = await res.blob();
   const filename = parseFilenameFromDisposition(
@@ -127,5 +132,3 @@ function parseFilenameFromDisposition(
   return fallback;
 }
 
-// 외부에서 ErrorCode 식별을 위해 재export.
-export { MockBusinessError };

@@ -39,8 +39,8 @@ import type {
   MinimumRange,
   ProjectFormValues,
 } from "@/lib/types/project-form";
+import { BusinessError } from "@/lib/api/client";
 import {
-  MockBusinessError,
   closeProject,
   createProject,
   getActiveProject,
@@ -245,7 +245,7 @@ export function ProjectFormShell({ initialProject, caseId }: Props) {
           );
         }
       } catch (err) {
-        if (err instanceof MockBusinessError) {
+        if (err instanceof BusinessError) {
           await handleBusinessError(err);
         } else {
           toast.error("저장에 실패했어요. 잠시 후 다시 시도해 주세요.");
@@ -268,7 +268,7 @@ export function ProjectFormShell({ initialProject, caseId }: Props) {
   );
 
   // 422·409 ErrorCode 분기 — minimumRange 안전망 / NewBlocked 사후 전환.
-  async function handleBusinessError(err: MockBusinessError): Promise<void> {
+  async function handleBusinessError(err: BusinessError): Promise<void> {
     if (err.code === "RANGE_SHRINK_ORPHANS_RECORDS") {
       const detail = err.detail as { minimumRange?: MinimumRange } | undefined;
       if (detail?.minimumRange) {
@@ -307,7 +307,7 @@ export function ProjectFormShell({ initialProject, caseId }: Props) {
       navigateTo("/");
     } catch (err) {
       const msg =
-        err instanceof MockBusinessError
+        err instanceof BusinessError
           ? err.message
           : "책 닫기에 실패했어요.";
       toast.error(msg);

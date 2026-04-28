@@ -17,7 +17,7 @@ export interface CoverImageUploadResponse {
 }
 
 // 422 RANGE_SHRINK_ORPHANS_RECORDS 응답에 동봉되는 보정 가능한 최소 범위.
-// `MockBusinessError.detail`로 함께 던져 인라인 안전망 + 자동 보정 버튼이 사용한다.
+// `BusinessError.detail`로 함께 던져 인라인 안전망 + 자동 보정 버튼이 사용한다.
 export interface MinimumRange {
   startDate: string; // YYYY-MM-DD
   endDate: string;

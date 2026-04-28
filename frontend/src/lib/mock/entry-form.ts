@@ -5,28 +5,7 @@
 import type { DailyEntry } from "@/lib/types/project";
 import { MEAL_SLOT_ORDER } from "@/lib/types/project";
 import type { EntryFormBody } from "@/lib/types/entry-form";
-
-// 클라이언트가 바로 구분할 수 있다록 코드+상태를 명시.
-// filter 단일 매핑(backend/common/filters/all-exceptions.filter)과 같은 정신.
-//
-// detail은 06-projects-form §5.4 기간 축소 안전망(`{minimumRange}`)처럼
-// 에러 코드별 부가 페이로드를 운반한다. 호출자가 `err.detail`을 필요한 모양으로 좁혀서 사용.
-export class MockBusinessError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly detail: unknown;
-  constructor(
-    code: string,
-    status: number,
-    message?: string,
-    detail?: unknown,
-  ) {
-    super(message ?? code);
-    this.code = code;
-    this.status = status;
-    this.detail = detail;
-  }
-}
+import { BusinessError } from "@/lib/api/client";
 
 // 빈 본문 검증 — 모든 필드(weight·reflection·meals 6필드*4)가 null이면 EMPTY_ENTRY.
 function isBodyEmpty(body: EntryFormBody): boolean {
@@ -59,7 +38,7 @@ export async function putMockEntry(
   await new Promise((resolve) => setTimeout(resolve, 250));
 
   if (isBodyEmpty(body)) {
-    throw new MockBusinessError(
+    throw new BusinessError(
       "EMPTY_ENTRY",
       422,
       "한 줄이라도 채워보세요. 모두 비워둔 채로는 남길 수 없어요.",

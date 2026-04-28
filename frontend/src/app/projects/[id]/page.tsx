@@ -11,7 +11,8 @@
 // 그래서 try/catch는 fetch 단계에만, redirect는 그 바깥에서.
 
 import { notFound, redirect } from "next/navigation";
-import { MockBusinessError, getProject } from "@/lib/api/project";
+import { BusinessError } from "@/lib/api/client";
+import { getProject } from "@/lib/api/project";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function ProjectIdRedirectPage({ params }: PageProps) {
 
   // PROJECT_NOT_FOUND만 notFound로, 다른 에러는 throw 그대로 (Next.js error.tsx 경로).
   const project = await getProject(id).catch((err) => {
-    if (err instanceof MockBusinessError && err.code === "PROJECT_NOT_FOUND") {
+    if (err instanceof BusinessError && err.code === "PROJECT_NOT_FOUND") {
       return null;
     }
     throw err;

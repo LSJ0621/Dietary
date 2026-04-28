@@ -22,10 +22,10 @@ import {
 } from "@/lib/mock/project";
 import { findEntryByDate, listMockEntries } from "@/lib/mock/entries";
 import { getMockCalendar } from "@/lib/mock/calendar";
-import { MockBusinessError } from "@/lib/mock/entry-form";
-import { apiFetch, shouldUseMock } from "./client";
+import { apiFetch, BusinessError, shouldUseMock } from "./client";
 
-// `GET /projects/active` — 활성 프로젝트 단건 또는 null
+// `GET /projects/active` — 활성 프로젝트 단건 또는 null.
+// 백엔드는 활성 없으면 404 NO_ACTIVE_PROJECT를 던지므로 catch해서 null로 매핑 (NoActive 분기).
 export async function getActiveProject(
   caseId?: string,
 ): Promise<Project | null> {
@@ -34,9 +34,15 @@ export async function getActiveProject(
     if (caseId === "no-active") return null;
     return getActiveProjectMock();
   }
-  const res = await apiFetch("/projects/active");
-  if (res.status === 404) return null;
-  return (await res.json()) as Project;
+  try {
+    const res = await apiFetch("/projects/active");
+    return (await res.json()) as Project;
+  } catch (err) {
+    if (err instanceof BusinessError && err.code === "NO_ACTIVE_PROJECT") {
+      return null;
+    }
+    throw err;
+  }
 }
 
 // `GET /projects/{id}` — 03-history·05-entry·06-edit 진입 prefill
@@ -44,7 +50,7 @@ export async function getProject(id: string): Promise<Project> {
   if (shouldUseMock()) {
     const p = findMockProject(id);
     if (!p) {
-      throw new MockBusinessError(
+      throw new BusinessError(
         "PROJECT_NOT_FOUND",
         404,
         "책을 찾을 수 없어요.",
@@ -56,7 +62,8 @@ export async function getProject(id: string): Promise<Project> {
   return (await res.json()) as Project;
 }
 
-// `GET /projects/{id}/entries/{date}` — 특정 날짜 단건. 404면 null (EmptyDate 분기)
+// `GET /projects/{id}/entries/{date}` — 특정 날짜 단건. 404(ENTRY_NOT_FOUND)면 null (EmptyDate 분기).
+// api/entry.ts:getEntry와 동일 동작 — 두 함수가 같은 라우트를 쓰므로 동작 정합 필수.
 export async function getEntry(
   projectId: string,
   date: string,
@@ -64,9 +71,15 @@ export async function getEntry(
   if (shouldUseMock()) {
     return findEntryByDate(date);
   }
-  const res = await apiFetch(`/projects/${projectId}/entries/${date}`);
-  if (res.status === 404) return null;
-  return (await res.json()) as DailyEntry;
+  try {
+    const res = await apiFetch(`/projects/${projectId}/entries/${date}`);
+    return (await res.json()) as DailyEntry;
+  } catch (err) {
+    if (err instanceof BusinessError && err.code === "ENTRY_NOT_FOUND") {
+      return null;
+    }
+    throw err;
+  }
 }
 
 // `GET /projects/{id}/calendar?month=YYYY-MM` — 월별 마커
@@ -174,5 +187,3 @@ export async function uploadCoverImage(
   return (await res.json()) as CoverImageUploadResponse;
 }
 
-// 외부에서 ErrorCode 식별을 위해 재export.
-export { MockBusinessError };

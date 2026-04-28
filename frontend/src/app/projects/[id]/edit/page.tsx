@@ -10,7 +10,8 @@
 // force-dynamic — mock mutation 반영 (mockUpdateProject로 활성 mutation 즉시 보임).
 
 import { notFound } from "next/navigation";
-import { MockBusinessError, getProject } from "@/lib/api/project";
+import { BusinessError } from "@/lib/api/client";
+import { getProject } from "@/lib/api/project";
 import { Sidebar } from "@/app/_components/sidebar";
 import { SiteHeader } from "@/app/_components/site-header";
 import { ProjectFormShell } from "@/components/projects/project-form-shell";
@@ -32,7 +33,7 @@ export default async function EditProjectPage({
   // mock·실 백엔드 모두 — 미존재 시 throw → notFound 화면.
   // PROJECT_NOT_FOUND만 notFound로, 다른 에러는 throw 그대로 (Next.js error.tsx 경로).
   const project = await getProject(id).catch((err) => {
-    if (err instanceof MockBusinessError && err.code === "PROJECT_NOT_FOUND") {
+    if (err instanceof BusinessError && err.code === "PROJECT_NOT_FOUND") {
       return null;
     }
     throw err;

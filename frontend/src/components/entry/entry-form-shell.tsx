@@ -42,7 +42,8 @@ import type {
   MealFormValue,
 } from "@/lib/types/entry-form";
 import { emptyMeal } from "@/lib/types/entry-form";
-import { MockBusinessError, deleteEntry, putEntry } from "@/lib/api/entry";
+import { BusinessError } from "@/lib/api/client";
+import { deleteEntry, putEntry } from "@/lib/api/entry";
 import { EntryFormHeader } from "./entry-form-header";
 import { MealSlotInputCard } from "./meal-slot-input-card";
 import { WeightReflectionCard } from "./weight-reflection-card";
@@ -232,7 +233,7 @@ export function EntryFormShell({ project, date, initialEntry }: Props) {
         navigateBack();
       } catch (err) {
         // 422 EMPTY_ENTRY — 서버 안전망(§5.5). 입력 보존.
-        if (err instanceof MockBusinessError && err.code === "EMPTY_ENTRY") {
+        if (err instanceof BusinessError && err.code === "EMPTY_ENTRY") {
           toast.warning(err.message);
         } else {
           toast.error("저장에 실패했어요. 잠시 후 다시 시도해 주세요.");

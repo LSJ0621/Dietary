@@ -16,8 +16,8 @@ import { toast } from "sonner";
 import type { AdminOrderDetail } from "@/lib/types/admin";
 import type { MealSlot } from "@/lib/types/project";
 import { MEAL_SLOT_ORDER } from "@/lib/types/project";
+import { BusinessError } from "@/lib/api/client";
 import {
-  MockBusinessError,
   completeOrder,
   exportOrderZip,
   startProcessing,
@@ -125,7 +125,7 @@ export function AdminOrderShell({ order, caseId }: Props) {
         // status는 이미 processing이므로 timeline은 갱신해 두고, 안전망 다이얼로그를 띄움.
         router.refresh();
         const message =
-          exportErr instanceof MockBusinessError
+          exportErr instanceof BusinessError
             ? exportErr.message
             : "ZIP을 만드는 데 실패했어요.";
         toast.error(message);
@@ -134,7 +134,7 @@ export function AdminOrderShell({ order, caseId }: Props) {
     } catch (startErr) {
       // start 단계 실패. 가장 흔한 경우는 다른 탭에서 이미 전이된 상태(409).
       if (
-        startErr instanceof MockBusinessError &&
+        startErr instanceof BusinessError &&
         startErr.code === "INVALID_STATUS_TRANSITION"
       ) {
         toast.warning("이미 처리가 시작됐어요. 새로고침할게요.");
@@ -159,7 +159,7 @@ export function AdminOrderShell({ order, caseId }: Props) {
       setPartialFailureOpen(false);
     } catch (err) {
       const message =
-        err instanceof MockBusinessError
+        err instanceof BusinessError
           ? err.message
           : "ZIP을 만드는 데 실패했어요.";
       toast.error(message);
@@ -180,7 +180,7 @@ export function AdminOrderShell({ order, caseId }: Props) {
       router.refresh();
     } catch (err) {
       if (
-        err instanceof MockBusinessError &&
+        err instanceof BusinessError &&
         err.code === "INVALID_STATUS_TRANSITION"
       ) {
         toast.warning("처리 중 상태에서만 완료할 수 있어요. 새로고침할게요.");

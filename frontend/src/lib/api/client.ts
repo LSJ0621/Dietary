@@ -1,7 +1,41 @@
-// 백엔드 fetch wrapper. 현재는 mock 단계라 호출되지 않지만 시그니처만 확정해 둔다.
+// 백엔드 fetch wrapper + 도메인 예외 단일 출구.
+//
+// 백엔드 AllExceptionsFilter가 모든 예외를 다음 모양으로 통일해 응답한다
+// (backend/src/common/filters/all-exceptions.filter.ts).
+//
+//   { statusCode, error, message, code, ...extra }
+//
+// 여기서 `extra`는 BusinessException 생성자에 넘긴 부가 페이로드가 spread된 결과다.
+// 예: RANGE_SHRINK_ORPHANS_RECORDS는 `{ minimumRange: { from, to } }`를 함께 던진다.
+//
+// 본 모듈은 비-2xx 응답을 BusinessError로 변환해, 호출자가 mock과 실 백엔드 양쪽에서
+// 동일한 분기 패턴(`err instanceof BusinessError && err.code === "X"`)을 쓰게 한다.
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+
+// 도메인 예외 — mock·실 백엔드 공용.
+// status·code·detail 시그니처는 BusinessException(extra)와 1:1 정합.
+//
+// detail은 표준 4개 필드(statusCode·error·message·code)를 제외한 나머지 페이로드.
+// 예: RANGE_SHRINK_ORPHANS_RECORDS의 경우 `{ minimumRange: { from, to } }`.
+// 호출자는 `(err.detail as { minimumRange?: ... }).minimumRange` 형태로 좁혀서 사용.
+export class BusinessError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly detail: unknown;
+  constructor(
+    code: string,
+    status: number,
+    message?: string,
+    detail?: unknown,
+  ) {
+    super(message ?? code);
+    this.code = code;
+    this.status = status;
+    this.detail = detail;
+  }
+}
 
 export async function apiFetch(
   path: string,
@@ -23,9 +57,42 @@ export async function apiFetch(
     },
   });
   if (!res.ok) {
-    throw new Error(`API ${res.status}: ${path}`);
+    throw await toBusinessError(res, path);
   }
   return res;
+}
+
+// 표준 envelope의 예약 필드 — 나머지를 detail로 추출하기 위한 화이트리스트.
+const RESERVED_ENVELOPE_KEYS = new Set([
+  "statusCode",
+  "error",
+  "message",
+  "code",
+]);
+
+// 비-2xx Response를 BusinessError로 변환.
+// body가 JSON이 아니거나 code 필드가 없는 경우 fallback("HTTP_ERROR")로 안전하게 throw.
+async function toBusinessError(
+  res: Response,
+  path: string,
+): Promise<BusinessError> {
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await res.json()) as Record<string, unknown>;
+  } catch {
+    // JSON 파싱 실패는 허용 (HTML 에러 페이지·텍스트 응답 등)
+  }
+  const code = typeof body.code === "string" ? body.code : "HTTP_ERROR";
+  const message =
+    typeof body.message === "string"
+      ? body.message
+      : `API ${res.status}: ${path}`;
+  const detail: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(body)) {
+    if (!RESERVED_ENVELOPE_KEYS.has(k)) detail[k] = v;
+  }
+  const safeDetail = Object.keys(detail).length > 0 ? detail : undefined;
+  return new BusinessError(code, res.status, message, safeDetail);
 }
 
 export function shouldUseMock(): boolean {

@@ -12,7 +12,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookLock, X } from "lucide-react";
 import { toast } from "sonner";
-import { MockBusinessError, closeProject } from "@/lib/api/project";
+import { BusinessError } from "@/lib/api/client";
+import { closeProject } from "@/lib/api/project";
 import { CloseProjectDialog } from "./close-project-dialog";
 
 interface Props {
@@ -32,7 +33,7 @@ export function NewBlockedCard({ activeProjectId }: Props) {
       router.refresh();
     } catch (err) {
       const msg =
-        err instanceof MockBusinessError
+        err instanceof BusinessError
           ? err.message
           : "책 닫기에 실패했어요. 잠시 후 다시 시도해 주세요.";
       toast.error(msg);

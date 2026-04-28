@@ -29,7 +29,7 @@ import type { OrderPreview } from "@/lib/types/book-preview";
 import { getMockPreview } from "./book-preview";
 import { MOCK_ACTIVE_PROJECT, getActiveProjectMock } from "./project";
 import { MOCK_COMPLETED_BOOKS } from "./completed-projects";
-import { MockBusinessError } from "./entry-form";
+import { BusinessError } from "@/lib/api/client";
 
 // ── 주문 메타 시드 ─────────────────────────────────────────────
 // projectId — 02-project mock 활성 + 04-book-preview mock 종료 6건 풀에서 골라 사용.
@@ -251,7 +251,7 @@ export function listMockAdminOrders(
 // snapshot은 04-book-preview의 getMockPreview를 호출해 OrderPreview를 받고,
 // AdminOrderSnapshot으로 변환(orderMetadata 필드 채움).
 //
-// 주문이 없으면 null — 호출자(API 래퍼)가 MockBusinessError로 변환해 던진다.
+// 주문이 없으면 null — 호출자(API 래퍼)가 BusinessError로 변환해 던진다.
 export function findMockAdminOrder(id: string): AdminOrderDetail | null {
   const seed = ORDER_SEEDS.find((s) => s.id === id);
   if (!seed) return null;
@@ -349,10 +349,10 @@ export async function mockStartProcessing(id: string): Promise<AdminOrderDetail>
   await new Promise((r) => setTimeout(r, 250));
   const seed = ORDER_SEEDS.find((s) => s.id === id);
   if (!seed) {
-    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+    throw new BusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
   }
   if (seed.status !== "pending") {
-    throw new MockBusinessError(
+    throw new BusinessError(
       "INVALID_STATUS_TRANSITION",
       409,
       "이미 처리가 시작됐어요.",
@@ -363,7 +363,7 @@ export async function mockStartProcessing(id: string): Promise<AdminOrderDetail>
   // findMockAdminOrder가 seedToDetail을 다시 거치며 processingAt도 채워진다.
   const detail = findMockAdminOrder(id);
   if (!detail) {
-    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+    throw new BusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
   }
   return detail;
 }
@@ -373,10 +373,10 @@ export async function mockComplete(id: string): Promise<AdminOrderDetail> {
   await new Promise((r) => setTimeout(r, 250));
   const seed = ORDER_SEEDS.find((s) => s.id === id);
   if (!seed) {
-    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+    throw new BusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
   }
   if (seed.status !== "processing") {
-    throw new MockBusinessError(
+    throw new BusinessError(
       "INVALID_STATUS_TRANSITION",
       409,
       "처리 중 상태에서만 완료할 수 있어요.",
@@ -385,7 +385,7 @@ export async function mockComplete(id: string): Promise<AdminOrderDetail> {
   seed.status = "completed";
   const detail = findMockAdminOrder(id);
   if (!detail) {
-    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+    throw new BusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
   }
   return detail;
 }
@@ -400,7 +400,7 @@ export async function mockExportOrderZip(
 ): Promise<ExportZipResult> {
   await new Promise((r) => setTimeout(r, 300));
   if (caseId === "partial-failure") {
-    throw new MockBusinessError(
+    throw new BusinessError(
       "EXPORT_FAILED",
       500,
       "ZIP을 만드는 데 실패했어요.",
@@ -408,7 +408,7 @@ export async function mockExportOrderZip(
   }
   const detail = findMockAdminOrder(id);
   if (!detail) {
-    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+    throw new BusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
   }
   // 진짜 ZIP 라이브러리는 추가 의존성. 본 검증 목적(브라우저 다운로드 다이얼로그·파일명)에는
   // 텍스트 본문 + application/zip MIME만으로 충분. 평가자가 다운로드된 파일을 열면 텍스트가 보임.
@@ -444,7 +444,7 @@ export function pushMockAdminSeed(seed: OrderSeed): void {
 }
 
 // 사용자 시점 취소 mutation. pending → cancelled.
-// 반환값으로 결과를 분기 — 호출자(mock/orders.ts)가 MockBusinessError로 변환해 던진다.
+// 반환값으로 결과를 분기 — 호출자(mock/orders.ts)가 BusinessError로 변환해 던진다.
 export function cancelMockAdminSeed(
   id: string,
 ): "ok" | "not-found" | "invalid-transition" {

@@ -12,7 +12,8 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { OrderDetail } from "@/lib/types/order";
-import { MockBusinessError, cancelOrder } from "@/lib/api/orders";
+import { BusinessError } from "@/lib/api/client";
+import { cancelOrder } from "@/lib/api/orders";
 import { OrderTimeline } from "@/components/orders/order-timeline";
 import { OrderDetailMeta } from "./order-detail-meta";
 import { OrderDetailSummary } from "./order-detail-summary";
@@ -41,7 +42,7 @@ export function OrderDetailShell({ order }: Props) {
       router.push("/orders");
     } catch (err) {
       if (
-        err instanceof MockBusinessError &&
+        err instanceof BusinessError &&
         err.code === "INVALID_STATUS_TRANSITION"
       ) {
         // 명세 §3.2 CancelInvalid — 토스트 + 상세 새로고침.

@@ -20,8 +20,7 @@ import {
   getMockUserOrder,
   listMockUserOrders,
 } from "@/lib/mock/orders";
-import { MockBusinessError } from "@/lib/mock/entry-form";
-import { apiFetch, shouldUseMock } from "./client";
+import { apiFetch, BusinessError, shouldUseMock } from "./client";
 
 interface ListOpts {
   status?: OrderStatus;
@@ -44,15 +43,28 @@ export async function listOrders(opts: ListOpts = {}): Promise<OrderListResponse
   return (await res.json()) as OrderListResponse;
 }
 
-// 상세 — 404면 null. page.tsx가 notFound() 호출.
+// 상세 — 404(ORDER_NOT_FOUND)면 null. page.tsx가 notFound() 호출.
+// mock도 동일하게 BusinessError("ORDER_NOT_FOUND")를 throw하므로 분기 일관.
 export async function getOrder(id: string): Promise<OrderDetail | null> {
   if (shouldUseMock()) {
-    return getMockUserOrder(id);
+    try {
+      return await getMockUserOrder(id);
+    } catch (err) {
+      if (err instanceof BusinessError && err.code === "ORDER_NOT_FOUND") {
+        return null;
+      }
+      throw err;
+    }
   }
-  // 비-2xx에서 throw하지만 status를 호출자가 알 수 없는 한계 — admin 측 BE-AD5와 같은 후보.
-  const res = await apiFetch(`/orders/${id}`);
-  if (res.status === 404) return null;
-  return (await res.json()) as OrderDetail;
+  try {
+    const res = await apiFetch(`/orders/${id}`);
+    return (await res.json()) as OrderDetail;
+  } catch (err) {
+    if (err instanceof BusinessError && err.code === "ORDER_NOT_FOUND") {
+      return null;
+    }
+    throw err;
+  }
 }
 
 // 취소 — pending → cancelled 전이. 다른 상태에서는 INVALID_STATUS_TRANSITION(409).
@@ -64,5 +76,3 @@ export async function cancelOrder(id: string): Promise<OrderDetail> {
   return (await res.json()) as OrderDetail;
 }
 
-// 외부에서 ErrorCode 식별을 위해 재export (취소 다이얼로그 catch 분기용).
-export { MockBusinessError };

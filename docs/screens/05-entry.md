@@ -230,7 +230,7 @@
 
 | ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
 |----|----------|--------------|------------|--------|
-| **BE-E1** | §5.5 빈 기록 안전망 (서버 422 EMPTY_ENTRY 식별) | mock에서만 `MockBusinessError` 클래스로 422 EMPTY_ENTRY를 식별해 토스트로 안전망 안내. `lib/api/client.ts`의 `apiFetch`는 비-2xx 응답을 단순 `Error`로 throw 중 — 백엔드 단계에서 도메인 에러 코드 식별 불가 | `apiFetch`가 비-2xx 응답 body의 `code`(예: `"EMPTY_ENTRY"`)를 추출해 공통 `BusinessError`로 throw. 클라이언트가 `code` 분기로 토스트 카피 매핑. 본 화면 외 다른 도메인 에러(`UNFINISHED_ORDER_EXISTS`·`RANGE_OUT_OF_PROJECT` 등)도 동일 흐름 | 중 |
+| **BE-E1** ✅ | §5.5 빈 기록 안전망 (서버 422 EMPTY_ENTRY 식별) | ~~mock에서만 `MockBusinessError` 클래스로 422 EMPTY_ENTRY를 식별~~ | ✅ **0.1.2 완료** — `lib/api/client.ts`에 `BusinessError` 클래스 정식화 + `apiFetch`가 비-2xx body의 `code`·`message`·extra를 분해해 throw. mock도 동일 클래스 사용으로 호출자(`entry-form-shell.tsx:236`)는 mock·실 백엔드 양쪽에서 `err.code === "EMPTY_ENTRY"` 동일 분기. 06 BE-PF1·09 BE-AD5와 같은 PR로 일괄 처리 | ~~중~~ ✅ |
 | **BE-E2** | §7 dirty 가드 + 사진 업로드 고아 파일 (FE/운영 후보) | mock 단계는 사진을 올린 뒤 폼 취소·새로고침 시 고아 파일 정리 X (NON-GOAL §10 Post-MVP) | 백엔드의 미연결 사진 정리 잡 또는 PUT 호출 시 폼 미사용 사진 cleanup. NON-GOAL이라 우선순위 낮음 | 하 |
 
 > BE-E1이 가장 큰 영향 — 본 화면뿐 아니라 04-book의 주문 확정·02-project의 삭제 시나리오 등 **모든 도메인 에러 매핑**의 단일 출입구가 됨. 백엔드 PR 시 한 번에 처리 권장.
@@ -251,3 +251,4 @@
 |---|---|---|
 | 0.1 | 2026-04-27 | 초안 — 6개 결정 권장값 채택 (Q1 4슬롯 동시 펼침 / Q2 즉시 업로드 / Q3 클라이언트+서버 이중 검증 / Q4 자동 저장 NON-GOAL / Q5 종료 프로젝트 편집 허용 / Q6 미래 날짜 허용). **02-project §5.3 isReadOnly 분기 해제 동반 명시** (Q5 결정). 활성·종료 두 라우트가 같은 폼 컴포넌트 공유 |
 | 0.1.1 | 2026-04-27 | 화면 1차 구현 + 시니어 검증(2라운드) 통과 — 02-project EntryDetailPanel `isReadOnly` 분기 해제, SiteHeader 두 진입 페이지 추가, EntryFormShell `<form>` 시맨틱화, 모바일 액션 바 sticky, react-day-picker today 셀 SSR/CSR mismatch 픽스(sentinel 1900-01-01 기법), apiFetch FormData 자동 분기, PhotoUploader `<label>` 시맨틱. §11 백엔드 보강 필요 항목 신설 (BE-E1·E2). 03-history `/history` h1 → h2 회귀 정리 |
+| 0.1.2 | 2026-04-28 | **BE-E1 ✅ 완료** — `apiFetch` 도메인 에러 매핑(06 BE-PF1·09 BE-AD5와 일괄 처리). `MockBusinessError` → `BusinessError`로 정식화·`lib/api/client.ts` 이동, 비-2xx 응답 body의 `code`·`detail` 분해 후 throw. 호출자 8 파일 import 정리 + re-export 4건 제거 + `getEntry`/`getActiveProject` 등 dead branch 제거(try/catch + 도메인 코드 매핑으로 통일). `app/entries/[date]/page.tsx`·`app/projects/[id]/entries/[date]/page.tsx`의 `.catch(() => null)` 제거(시니어 B 지적 — 모든 에러 swallow 위험). 시니어 A·B 병렬 검증(P0 0건, P1 4건 모두 처리) |

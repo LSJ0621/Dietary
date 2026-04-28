@@ -59,8 +59,9 @@ async function EntryShellWithFetch({
   project: Project;
   date: string;
 }) {
-  // 404는 null로 받도록 getEntry가 처리. mock 단계에서는 데이터 없는 날도 null.
-  const entry = await getEntry(project.id, date).catch(() => null);
+  // 404(ENTRY_NOT_FOUND)는 getEntry가 null로 매핑 — 데이터 없는 날 NewEntry 분기.
+  // 그 외 에러는 swallow하지 않고 throw해 Next error.tsx로 흘려야 사용자가 인지 가능.
+  const entry = await getEntry(project.id, date);
   return (
     <div className="diet-entry-page">
       <EntryFormShell project={project} date={date} initialEntry={entry} />

@@ -14,7 +14,7 @@ import type {
 } from "@/lib/types/project-form";
 import { findHistoryBook, pushClosedToHistory } from "./history";
 import { MOCK_IMAGES, MOCK_PROJECT_COVERS } from "./images";
-import { MockBusinessError } from "./entry-form";
+import { BusinessError } from "@/lib/api/client";
 
 // ── 시드 ───────────────────────────────────────────────────────
 // 활성 1개 (2026 봄 다이어트). 06 폼 mock이 close하면 globalThis에서 제거되며
@@ -97,7 +97,7 @@ export async function mockCreateProject(
 ): Promise<Project> {
   await delay();
   if (getActiveSlot() !== null) {
-    throw new MockBusinessError(
+    throw new BusinessError(
       "ACTIVE_PROJECT_ALREADY_EXISTS",
       409,
       "이미 펼쳐둔 책이 있어요. 한 번에 한 권만 쓸 수 있어요.",
@@ -127,7 +127,7 @@ export async function mockUpdateProject(
   await delay();
   const target = findMockProject(id);
   if (!target) {
-    throw new MockBusinessError("PROJECT_NOT_FOUND", 404, "책을 찾을 수 없어요.");
+    throw new BusinessError("PROJECT_NOT_FOUND", 404, "책을 찾을 수 없어요.");
   }
 
   // 422 시뮬 — `?case=range-shrink` 진입 시 PATCH 첫 호출은 무조건 RANGE_SHRINK_ORPHANS_RECORDS.
@@ -137,7 +137,7 @@ export async function mockUpdateProject(
     const newStart = input.startDate ?? target.startDate;
     const newEnd = input.endDate ?? target.endDate;
     if (newStart > min.startDate || newEnd < min.endDate) {
-      throw new MockBusinessError(
+      throw new BusinessError(
         "RANGE_SHRINK_ORPHANS_RECORDS",
         422,
         `기록이 있는 날짜 바깥으로는 줄일 수 없어요. ${min.startDate} ~ ${min.endDate} 범위 안에서 다시 골라 주세요.`,
@@ -169,10 +169,10 @@ export async function mockCloseProject(id: string): Promise<Project> {
   await delay();
   const active = getActiveSlot();
   if (!active || active.id !== id) {
-    throw new MockBusinessError("PROJECT_NOT_FOUND", 404, "책을 찾을 수 없어요.");
+    throw new BusinessError("PROJECT_NOT_FOUND", 404, "책을 찾을 수 없어요.");
   }
   if (active.status !== "active") {
-    throw new MockBusinessError(
+    throw new BusinessError(
       "PROJECT_ALREADY_CLOSED",
       409,
       "이미 닫힌 책이에요.",
@@ -195,7 +195,9 @@ export async function mockUploadCoverImage(
 ): Promise<{ coverImagePath: string }> {
   await delay(200);
   if (file.name.toLowerCase().includes("fail")) {
-    throw new MockBusinessError("UPLOAD_FAILED", 500, "표지 올리기에 실패했어요.");
+    // 백엔드 ErrorCode에 일반 업로드 실패 매칭 항목 없음(FILE_TOO_LARGE/INVALID_FILE_TYPE만).
+    // 호출자(cover-uploader)는 message만 사용하므로 정합 정렬용 generic 코드.
+    throw new BusinessError("HTTP_ERROR", 500, "표지 올리기에 실패했어요.");
   }
   const seed = seedFromFile(file);
   const idx =

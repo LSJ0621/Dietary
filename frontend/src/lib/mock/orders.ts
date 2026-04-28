@@ -25,7 +25,7 @@ import {
   toMockUserOrderListItem,
   type OrderSeed,
 } from "./admin";
-import { MockBusinessError } from "./entry-form";
+import { BusinessError } from "@/lib/api/client";
 
 // ── 04-book 미처리 안내용 — 기존 호출부 호환 유지 ─────────────────
 // caseId 토글:
@@ -116,10 +116,10 @@ export async function cancelMockOrder(id: string): Promise<OrderDetail> {
   await new Promise((r) => setTimeout(r, 250));
   const result = cancelMockAdminSeed(id);
   if (result === "not-found") {
-    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+    throw new BusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
   }
   if (result === "invalid-transition") {
-    throw new MockBusinessError(
+    throw new BusinessError(
       "INVALID_STATUS_TRANSITION",
       409,
       "이미 처리가 시작돼서 취소할 수 없어요.",
@@ -127,7 +127,7 @@ export async function cancelMockOrder(id: string): Promise<OrderDetail> {
   }
   const detail = getMockUserOrder(id);
   if (!detail) {
-    throw new MockBusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
+    throw new BusinessError("ORDER_NOT_FOUND", 404, "주문을 찾을 수 없어요.");
   }
   return detail;
 }
