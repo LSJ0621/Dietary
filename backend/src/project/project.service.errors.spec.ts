@@ -49,6 +49,10 @@ describe('unit: ProjectService — errors', () => {
       dailyEntry: {
         findFirst: jest.fn(),
       },
+      // BE-Hist-1 — findAll이 latestOrderStatus 산출용 order.findMany 호출 (errors spec은 happy 경로 무관).
+      order: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       $transaction: jest
         .fn()
         .mockImplementation((queries: Promise<unknown>[]) => Promise.all(queries)),

@@ -159,7 +159,7 @@ UX 시니어 리뷰에서 "수치 표시가 등장할 때마다 톤이 다이어
 | ID | 결정 | 영향 받는 명세 |
 |----|------|--------------|
 | **D1** ✅ | 사이드바 "내 프로젝트" 화면(`/project`)이 PRD 04의 활성 프로젝트 달력 뷰(`/calendar`)·리스트 뷰(`/entries`)를 **흡수**한다. PRD 04의 두 라우트는 폐기, screens 02-project.md가 단일 화면 명세 | `prd/04-browse.md §4` v0.2.4에서 동반 갱신 완료 — 표가 통합 흡수 2개 라우트로 정리됨 |
-| **D3** | `GET /projects` 응답의 각 항목에 **`latestOrderStatus: enum \| null`** 필드 추가 (가장 최근 주문의 상태, 주문 없으면 null) | `api/01-project.md` §2 |
+| **D3** ✅ | `GET /projects` 응답의 각 항목에 **`latestOrderStatus: enum \| null`** 필드 추가 (가장 최근 주문의 상태, 주문 없으면 null). **v0.2.3 박제** — 03-history.md §11 BE-Hist-1·2와 함께 백엔드 반영 완료 | `api/01-project.md` §2 |
 
 > 이 결정들이 백엔드에 반영되기 전까지 화면 구현은 ① 임시로 추가 호출(D3) 또는 ② 정적 mock 값으로 진행 가능. 어느 쪽이든 본 명세의 컴포넌트 구조·UX는 변하지 않는다.
 

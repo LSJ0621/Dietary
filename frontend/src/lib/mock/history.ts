@@ -2,6 +2,10 @@
 // 04-book-preview의 MOCK_COMPLETED_BOOKS 6건을 그대로 흡수 + 9건 추가.
 // 같은 ID·표지·이름을 유지해 "/history → /book-preview?projectId=..." 진입이 동일 책으로 이어짐.
 // 정렬: endDate 내림차순 (최근 종료 먼저). 03-history.md §6 출처 매핑.
+//
+// BE-Hist-1·2 박제 완료(2026-04-28) — 백엔드 GET /projects?status=completed 가 latestOrderStatus 부여 + endDate desc 박제.
+// 본 mock은 shouldUseMock() 분기에서만 사용되며(백엔드 미연결 검증용), 운영에서는 dead branch.
+// STATUS_BY_ID/EXTRA_BOOKS의 분포는 칩 색 회귀 검증용으로 유지.
 
 import type { CompletedProjectListItem } from "@/lib/types/history";
 import { MOCK_COMPLETED_BOOKS } from "./completed-projects";
