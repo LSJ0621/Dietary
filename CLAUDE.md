@@ -49,9 +49,13 @@
 
 ## 코드 컨벤션
 
-- 변수·함수 camelCase / 클래스 PascalCase / 파일 kebab-case (React 컴포넌트 제외)
+- 변수·함수 camelCase / 클래스 PascalCase / 파일 kebab-case (예외 없음 — React 컴포넌트도 kebab)
 - 주석·커밋 메시지 한국어
 - 들여쓰기 2-space
+
+상세 — 도메인별 규칙 (코드 작성 시 매번 적용):
+@docs/conventions/backend.md
+@docs/conventions/frontend.md
 
 ---
 
