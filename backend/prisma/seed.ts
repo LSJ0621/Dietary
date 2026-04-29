@@ -476,7 +476,16 @@ async function main(): Promise<void> {
   console.log('[seed] 시작');
   const t0 = Date.now();
 
-  // 5.1 idempotent — 기존 데이터 모두 삭제 (FK 순서 역순)
+  // 5.0 conditional skip — 이미 데이터가 있으면 시드 건너뜀.
+  // 평가관 시연 시 입력한 데이터가 컨테이너 재기동마다 삭제되는 회귀 차단.
+  // 시드를 강제로 다시 박제하려면: docker-compose down -v (postgres volume 삭제) 또는 SEED_FORCE=1 env.
+  const existing = await prisma.project.count();
+  if (existing > 0 && process.env.SEED_FORCE !== '1') {
+    console.log(`[seed] 이미 ${existing}개 프로젝트 — 시드 건너뜀 (SEED_FORCE=1로 강제 가능)`);
+    return;
+  }
+
+  // 5.1 idempotent — 기존 데이터 모두 삭제 (FK 순서 역순). 빈 DB이거나 SEED_FORCE=1일 때만 실행.
   await prisma.order.deleteMany({});
   await prisma.meal.deleteMany({});
   await prisma.dailyEntry.deleteMany({});
