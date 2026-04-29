@@ -28,9 +28,13 @@
 | `completedAt` | `DateTime?` | nullable | `completed` 전이 시점 |
 | `cancelledAt` | `DateTime?` | nullable | `cancelled` 전이 시점 |
 | `snapshot` | `Json` | NOT NULL | 주문 시점 콘텐츠 박제 (§3) |
+| `lastExportFailureCode` | `String?` | nullable | 가장 최근 일괄 ZIP 추출(`POST /admin/orders/batch/export`)에서 실패한 경우의 ErrorCode 문자열. 성공 시 NULL 리셋. **0.4 신규** |
+| `lastExportFailureAt` | `DateTime?` | nullable | 위 실패 발생 시각. 성공 시 NULL 리셋. **0.4 신규** |
 | `createdAt` | `DateTime` | NOT NULL, `@default(now())` | |
 | `updatedAt` | `DateTime` | NOT NULL, `@updatedAt` | |
 | `deletedAt` | `DateTime?` | nullable | Soft delete. 이미 전달된 주문의 숨김 의미 — [99-design-notes §2.3](./99-design-notes.md) |
+
+> **`lastExportFailure*` 두 컬럼**: 일괄 ZIP 추출의 부분 성공 정책(API 07 §2)에서 실패한 주문을 영구 추적하기 위한 메타. ADR-0005(스냅샷 불변)에 영향 없음 — `snapshot` 컬럼은 그대로 변경 X. 이 두 필드만 마이그레이션으로 추가됨(`20260429180000_add_export_failure_tracking`).
 
 ### 2.1 Enum
 

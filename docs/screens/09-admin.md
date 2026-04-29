@@ -1,13 +1,13 @@
-# 09 — 관리자 주문 처리 + ZIP 익스포트 (`/admin` · `/admin/orders/{id}`)
+# 09 — 관리자 (`/admin` 대시보드 · `/admin/orders` 테이블 · `/admin/orders/{id}` 상세)
 
-- **문서 버전**: 0.1
+- **문서 버전**: 0.3
 - **연관 PRD**: [06-admin.md](../prd/06-admin.md), [07-export.md](../prd/07-export.md) (Lv3 핵심 산출물)
 - **연관 ERD**: [04-order.md](../erd/04-order.md) (특히 §3 snapshot 전체 노출 — 관리자 시점, §5.2 상태 전이 매트릭스)
 - **연관 ADR**: [0005-order-snapshot-policy.md](../adr/0005-order-snapshot-policy.md), [0006-export-format-zip.md](../adr/0006-export-format-zip.md)
 - **연관 spec**: [manifest-schema.md](../spec/manifest-schema.md) (ZIP 내부 구조·manifest 전체 스키마)
-- **연관 API**: `GET /admin/orders` · `GET /admin/orders/{id}` · `PATCH /admin/orders/{id}/start-processing` · `PATCH /admin/orders/{id}/complete` · **`GET /admin/orders/{id}/export`** (ZIP 스트림)
-- **연관 코드**: 신규 — `frontend/src/app/admin/page.tsx`, `frontend/src/app/admin/orders/[id]/page.tsx`
-- **사이드바 정책**: **의도적 제외** (PRD 06 — 운영자 시점이라 일반 사용자 사이드바와 분리). 활성 메뉴 강조도 X (00-layout §3.3). 평가자가 직접 `/admin` 입력으로 접근
+- **연관 API**: `GET /admin/orders` · `GET /admin/orders/{id}` · `PATCH /admin/orders/{id}/start-processing` · `PATCH /admin/orders/{id}/complete` · `GET /admin/orders/{id}/export` (단건 ZIP) · **`PATCH /admin/orders/batch/start-processing`** · **`POST /admin/orders/batch/export`** (다중 ZIP) · **`GET /admin/dashboard`**
+- **연관 코드**: `frontend/src/app/admin/page.tsx` (대시보드) · `frontend/src/app/admin/orders/page.tsx` (테이블) · `frontend/src/app/admin/orders/[id]/page.tsx` (상세)
+- **사이드바 정책**: **`관리자 ▾` 아코디언 추가** (0.3 변경). 자식 2개 — `대시보드`(`/admin`) · `주문 조회`(`/admin/orders`). 부모 클릭은 펼침 토글만, 라우팅 X. 자식 활성 시 부모 자동 펼침. localStorage `sidebar:admin-expanded` 영속
 
 ---
 
@@ -24,31 +24,47 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 ### 진입
 | 경로 | 출처 |
 |---|---|
-| 직접 URL `/admin` | 평가자 (PRD 06 FR-L2-A01 — 인증 없이 접근) |
-| 직접 URL `/admin/orders/{id}` | 평가자 또는 `/admin` 행 클릭 |
+| 사이드바 `관리자 ▾ > 대시보드` | `/admin` (운영자 진입의 1차 동선) |
+| 사이드바 `관리자 ▾ > 주문 조회` | `/admin/orders` |
+| 직접 URL `/admin` · `/admin/orders` · `/admin/orders/{id}` | 평가자 (인증 없이 접근, FR-L2-A01) |
+| `/admin` 일괄 처리 패널 `[선택해서 처리]` | `/admin/orders?select=manual` (선택 모드 0건 시작) |
+| `/admin/orders` 행 클릭 | `/admin/orders/{id}` |
 
 ### 이탈
 | 액션 | 라우트 |
 |---|---|
-| `/admin` 행 클릭 | `/admin/orders/{id}` |
-| `/admin/orders/{id}` ← 뒤로 | `/admin` |
-| **"ZIP 내보내기 & 처리 시작" 클릭** | (페이지 유지) — `PATCH .../start-processing` 200 → `GET .../export` 호출 → 브라우저 ZIP 다운로드 + 상태 timeline 업데이트 |
-| **"완료 처리" 클릭** | (페이지 유지) — `PATCH .../complete` → 상태 timeline 업데이트 |
+| `/admin` `[📦 N건 모두 책으로]` 클릭 | (페이지 유지) — 대시보드 안 일괄 모달 → ZIP + 일괄 상태 전이 |
+| `/admin/orders` `[처리하기]` 클릭 | (페이지 유지) — 선택 모드 진입 |
+| `/admin/orders` `[선택한 N건 처리]` 클릭 | (페이지 유지) — 일괄 모달 → ZIP + 일괄 상태 전이 |
+| `/admin/orders/{id}` ← 뒤로 | `/admin/orders` |
+| **단건 "ZIP 내보내기 & 처리 시작" 클릭** | (페이지 유지) — `PATCH .../start-processing` 200 → `GET .../export` 호출 → 브라우저 ZIP 다운로드 + 상태 timeline 업데이트 |
+| **단건 "완료 처리" 클릭** | (페이지 유지) — `PATCH .../complete` → 상태 timeline 업데이트 |
 
 ---
 
 ## 3. 상태 분기
 
-### 3.1 `/admin` (테이블)
+### 3.1 `/admin` (대시보드)
 | 케이스 | 조건 | 화면 |
 |---|---|---|
-| **Table** | 주문 ≥ 1건 | §5 테이블 + 상태 필터 + 정렬 + 페이지네이션 |
+| **Dashboard** | `GET /admin/dashboard` 200 | §5.11~5.15 4영역 (KPI · 일괄 패널 · Top3 · 7일 차트) |
+| **EmptyAll** | KPI 4종 모두 0 + oldestPending 0건 + weeklyTrend 누계 0 | *"아직 처리할 주문이 없어요."* + 일괄 패널 비노출, KPI 카드는 0으로 표시 |
+| **Loading** | 첫 fetch | 카드·차트 skeleton |
+| **Error** | 4xx/5xx | 안내 + 다시 시도 |
+
+### 3.2 `/admin/orders` (테이블)
+| 케이스 | 조건 | 화면 |
+|---|---|---|
+| **Table** | 주문 ≥ 1건 | §5.2 테이블 + 상태 필터 + 정렬 + 페이지네이션 + `[처리하기]` 버튼 |
+| **SelectionMode** | `[처리하기]` 또는 `?select=manual` 진입 | §5.16 sticky 띠 + 체크박스 컬럼 + `[모두 선택]/[해제]/[취소]/[선택한 N건 처리]` |
 | **EmptyAll** | 주문 0건 | *"아직 처리할 주문이 없습니다."* + (보조) "/orders 목록 확인" 링크 |
 | **EmptyFiltered** | `?status=X` 필터로 0건 | *"이 상태의 주문이 없습니다."* + "전체 보기" 링크 |
+| **BulkConfirm** | `[선택한 N건 처리]` 또는 대시보드 `[N건 모두 책으로]` | §5.17 확인 모달 |
+| **BulkResult** | 일괄 응답에 `failed.length > 0` | §5.17 결과 모달 (성공·실패 분리, 단건 재시도) |
 | **Loading** | 첫 fetch | 테이블 행 skeleton |
 | **Error** | 4xx/5xx | 안내 + 다시 시도 |
 
-### 3.2 `/admin/orders/{id}` (상세)
+### 3.3 `/admin/orders/{id}` (상세)
 | 케이스 | 조건 | 화면 |
 |---|---|---|
 | **Detail** | `GET /admin/orders/{id}` 200 | §5 상세 (메타 + cover + summary + **dailyPages 전체** + 상태 timeline + 액션) |
@@ -62,21 +78,56 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 
 > **데스크탑 우선** — 운영자 화면이라 모바일 비중 낮음. <768px도 동작은 하지만 디자인 디테일은 데스크탑 1순위.
 
-### `/admin` (≥1024px)
+### `/admin` 대시보드 (≥1024px)
 ```
 ┌─sidebar─┬──────────────────────────────────────────────┐
-│         │ (헤더 — 공통)                                 │
+│ 관리자 ▾│ (헤더 — 공통)                                 │
+│  대시보드│                                              │
+│  주문조회│ 관리자 대시보드                              │
+│         │ 모두 N건 (접수 N · 처리 중 N · 완료 N · 취소 N)│
 │         │                                              │
-│         │ 관리자 — 주문 처리                            │
-│         │ 모두 N건 (접수 N · 처리 중 N · 완료 N · 취소 N) │
+│         │ ┌─KPI 4카드 (가로 4분할)──────────────────┐  │
+│         │ │ [오늘 접수] [대기] [처리중] [이번주 완료]│  │
+│         │ └────────────────────────────────────────┘  │
 │         │                                              │
-│         │ [전체] [접수] [처리 중] [완료] [취소]   정렬 ▾ │
+│         │ ┌─일괄 처리 패널 ★────────────────────────┐  │
+│         │ │ 접수된 주문 N건이 있어요                 │  │
+│         │ │ 가장 오래된 것: 4월 23일 접수 (5일 전)   │  │
+│         │ │ [📦 N건 모두 책으로] [선택해서 처리]    │  │
+│         │ └────────────────────────────────────────┘  │
+│         │                                              │
+│         │ ┌─가장 오래 기다린 Top 3────────────────┐  │
+│         │ │ #A1B2 윤서의 4월 5일 [처리 시작]      │  │
+│         │ │ #C3D4 …               …               │  │
+│         │ └────────────────────────────────────────┘  │
+│         │                                              │
+│         │ ┌─최근 7일 추이 (mini chart)──────────────┐  │
+│         │ │  접수 ▌ 완료 ▌                           │  │
+│         │ │  4/23  4/24  4/25  4/26  4/27  4/28 4/29│  │
+│         │ └────────────────────────────────────────┘  │
+└─────────┴──────────────────────────────────────────────┘
+```
+
+### `/admin/orders` 테이블 (≥1024px)
+```
+┌─sidebar─┬──────────────────────────────────────────────┐
+│ 관리자 ▾│ (헤더 — 공통)                                 │
+│  대시보드│                                              │
+│  주문조회│ 관리자 — 주문 조회                            │
+│         │ 모두 N건 (접수 N · 처리 중 N · 완료 N · 취소 N)│
+│         │                                              │
+│         │ [전체][접수][처리중][완료][취소]  정렬▾ [처리하기]│
+│         │                                              │
+│         │ (선택 모드 ON일 때 sticky 띠)                  │
+│         │ ┌─선택 모드 — N건 선택 ─────────────────────┐  │
+│         │ │ [모두 선택][해제]    [취소] [선택한 N건 처리]│  │
+│         │ └──────────────────────────────────────────┘  │
 │         │                                              │
 │         │ ┌──────────────────────────────────────────┐ │
-│         │ │ ID | 프로젝트명 | 기간 | 상태 | 생성일      │ │
+│         │ │☐│ ID | 프로젝트명 | 기간 | 상태 | 생성일   │ │
 │         │ ├──────────────────────────────────────────┤ │
-│         │ │ clxo... | 2026 봄 | 02.01~04.30 | 접수 |…│ │
-│         │ │ clxo... | 2025 겨울| 11.01~01.31 | 완료 |…│ │
+│         │ │☐│clxo… | 2026 봄 | 02.01~04.30 | 접수 |…  │ │ ← pending 행만 체크박스
+│         │ │ │clxo… | 2025 겨울| 11.01~01.31 | 완료 |…  │ │ ← non-pending은 빈 칸
 │         │ └──────────────────────────────────────────┘ │
 │         │                                              │
 │         │ ◀ 1 / 3 ▶                                   │
@@ -130,13 +181,16 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 
 ## 5. 컴포넌트 인벤토리
 
-### 5.1 `/admin` 페이지 헤더
+> §5.1~5.10은 `/admin/orders` (테이블)·`/admin/orders/{id}` (상세) 컴포넌트. §5.11~5.17은 `/admin` (대시보드) + 일괄 처리 컴포넌트 (0.3 신규).
+
+### 5.1 `/admin/orders` 페이지 헤더
 | 영역 | 표시 | 출처 |
 |---|---|---|
-| 페이지 제목 (h2) | "관리자 — 주문 처리" | 정적 |
-| 보조 텍스트 | `모두 ${total}건 (접수 N · 처리 중 N · 완료 N · 취소 N)` | 클라이언트 집계 또는 BE-AD1 |
+| 페이지 제목 (h2) | "관리자 — 주문 조회" | 정적 |
+| 보조 텍스트 | `모두 ${total}건 (접수 N · 처리 중 N · 완료 N · 취소 N)` | API 06 §1 응답의 `counts` |
 | 상태 필터 칩 (5종) | "전체"·"접수"·"처리 중"·"완료"·"취소" — 00-layout §6.2 색 | URL `?status=` |
 | 정렬 드롭다운 | "최신순"(`createdAt:desc` 기본) / "오래된 순"(`createdAt:asc`) | URL `?sort=` |
+| **`[처리하기]` 버튼** | 헤더 우측. pending ≥ 1 일 때만 활성. 클릭 시 §5.16 선택 모드 진입 | 클라이언트 상태 |
 
 ### 5.2 주문 테이블
 | 컬럼 | 표시 | 출처 |
@@ -201,6 +255,107 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 
 ---
 
+### 5.11 `/admin` 대시보드 헤더 (0.3 신규)
+| 영역 | 표시 | 출처 |
+|---|---|---|
+| 페이지 제목 (h2) | "관리자 대시보드" | 정적 |
+| 보조 텍스트 | `모두 ${kpi.totalPending + kpi.totalProcessing + ...}건 (접수 N · 처리 중 N · 완료 N · 취소 N)` | `GET /admin/dashboard` `kpi` + 별도 counts 호출 또는 `GET /admin/orders` 동시 호출 |
+
+### 5.12 KPI 4카드 (0.3 신규)
+| 카드 | 출처 | 카피 |
+|---|---|---|
+| 오늘 접수 | `kpi.todayPending` | "오늘 새로 들어온 주문" |
+| 대기 중 | `kpi.totalPending` | "처리를 기다리는 주문" |
+| 처리 중 | `kpi.totalProcessing` | "지금 만들고 있는 책" |
+| 이번 주 완료 | `kpi.thisWeekCompleted` | "이번 주 보낸 책" |
+
+- 가로 4분할 (≥1024px), 모바일은 2x2.
+- 카드 클릭은 라우팅 X (단순 표시 — 가독성 우선).
+
+### 5.13 ~~일괄 처리 패널~~ (0.3 → 0.4 **제거**)
+0.3에서 도입했던 `[📦 N건 모두 책으로]` + `[선택해서 처리]` 두 버튼 카드는 **제거**. 일괄 처리 진입점은 §5.14 "처리해야 하는 건" 카드 헤더의 `[선택하기]/[처리]` 버튼 + `/admin/orders` `[처리하기]` 두 곳으로 일원화.
+
+### 5.14 처리해야 하는 건 (0.4 — Top 3 카드를 페이지네이션 리스트로 교체)
+
+> 0.3의 "가장 오래 기다린 Top 3" 카드가 0.4에서 본격 페이지네이션·체크박스 카드로 진화.
+
+#### 카드 헤더
+| 영역 | 표시 | 출처 |
+|---|---|---|
+| 카드 제목 | "처리해야 하는 건" | 정적 |
+| 두 카운트 | `실패 N · 접수 M` (`N` = 일괄 시도에서 실패한 건, `M` = 신규 접수 = 전체 pending - 실패) | `kpi.failedExportPending` + `kpi.totalPending` |
+| `[선택하기]` 버튼 | 클릭 시 모든 행에 체크박스 등장. 다시 클릭 시 선택 모드 종료 + 체크 초기화 | 클라 상태 |
+| `[처리]` 버튼 | `[선택하기]` 옆. 선택 모드 ON + 체크된 건이 1건 이상이면 활성. 클릭 시 §5.17 확인 모달 | 클라 |
+
+#### 카드 본문 — 페이지네이션 리스트
+| 영역 | 동작 | 출처 |
+|---|---|---|
+| 초기 표시 | **5개** (`?status=pending&limit=5&offset=0`) | RSC fetch |
+| `[더 보기]` 버튼 | 클릭 시 5개 추가 로드 (`offset += 5`). 누적된 items에 append | 클라 fetch + state 누적 |
+| 더 이상 없음 | `items.length >= total` 시 버튼 비노출 | — |
+| 행 표시 | 주문번호(마지막 6자리) · 프로젝트명 · 접수일 · ⚠ 마크(failure 컬럼 NOT NULL일 때) | `AdminOrderListItem` |
+| 행 hover | 풀 ID Tooltip (기존 admin-orders-table 패턴 재사용) | — |
+| 체크박스 (선택 모드 ON 시) | 행 클릭 또는 체크박스 직접 클릭으로 토글 | 클라 |
+| 빈 풀 | `items.length === 0`이면 "지금은 처리할 주문이 없어요" + 카드 헤더 두 버튼 비활성 | — |
+
+#### 데이터 출처 변경 (0.4)
+- 0.3의 `oldestPending` 응답 필드는 **제거** (06 §6 변경 참조)
+- 본 카드는 `GET /admin/orders?status=pending&limit=5&offset=N` (06 §1) 호출. 응답 item에 `lastExportFailureCode`/`At` 포함
+- 카드 헤더 카운트는 `GET /admin/dashboard` 응답의 `kpi.failedExportPending` + `kpi.totalPending` 조합
+
+### 5.15 최근 7일 추이 미니 차트 (0.3 신규)
+- recharts BarChart — 막대 2종(접수=`weeklyTrend[].pending` 파랑, 완료=`weeklyTrend[].completed` 초록)
+- X축 라벨: `M.D` (`weeklyTrend[].date`에서 변환)
+- X축 라벨 클릭 시 `/admin/orders?date=YYYY-MM-DD` 점프 (해당 날짜 필터링은 후속 보강 — 일단 점프만)
+- 7일치 데이터가 모두 0인 날짜도 0으로 표시 (빈 막대)
+
+### 5.16 `/admin/orders` 선택 모드 (0.3 신규)
+| 영역 | 표시 | 출처 |
+|---|---|---|
+| sticky 상단 띠 | `선택 모드 — N건 선택  [모두 선택] [해제]  [취소] [선택한 N건 처리]` | 클라 상태 |
+| 체크박스 컬럼 | 첫 컬럼. **pending 행에만 렌더**, non-pending 행은 빈 셀 | `row.status === 'pending'` |
+| `[모두 선택]` | 현재 페이지의 pending 모두 체크 | 클라 |
+| `[해제]` | 빈 Set | 클라 |
+| `[취소]` | 선택 모드 종료 + 체크 초기화. ESC 키도 동일 | 클라 |
+| `[선택한 N건 처리]` | N=0이면 비활성. 클릭 시 §5.17 확인 모달 | 클라 |
+| 행 클릭 (선택 모드 ON) | 상세 진입 비활성. 행 클릭이 곧 체크박스 토글 (pending 행만) | 클라 |
+| 페이지 이동 / 필터 변경 / 정렬 변경 | 선택 모드 자동 종료 + 체크 초기화 (떠내려간 선택 사고 방지) | 클라 |
+
+**진입 경로 두 갈래** (시작 상태가 다름):
+1. `[처리하기]` 클릭 → 선택 모드 + **0건 시작** (운영자가 직접 골라서 체크)
+2. `?select=manual` 진입 (대시보드 `[선택해서 처리]` 점프) → 선택 모드 + **0건 시작** (1과 동일)
+> 사용자 명세상 "처리하기 누르면 체크박스 활성화 + 일괄선택 버튼 활성화 → 일괄선택 누르면 자동 전체 체크"라 진입 시 **0건이 시작점**이고, `[모두 선택]`이 일괄선택 역할.
+
+### 5.17 일괄 처리 확인·결과 모달 (0.3 신규, 두 진입점 공유)
+
+#### 확인 모달
+| 영역 | 표시 |
+|---|---|
+| 제목 | `N건을 한 권의 책으로 만드시겠어요?` |
+| 미리보기 | 선택된 주문 리스트 (스크롤, 최대 200px). 행: `주문 #abc... — 윤서의 4월` |
+| 경고 | `⚠ 이 작업은 되돌릴 수 없어요. ZIP 다운로드가 끝나면 N건의 상태가 처리 중으로 바뀝니다.` |
+| 액션 | `[취소]` `[📦 책 만들기 시작]` |
+
+#### 진행 시퀀스
+1. 확인 → `POST /admin/orders/batch/export` (07 §2) — Blob 응답
+2. Blob을 `URL.createObjectURL` + `<a download>` 트리거로 브라우저 다운로드
+3. fetch 성공이 곧 "사용자에게 파일이 도달했다" 신호 — **다운로드 fetch 성공 후에만** `PATCH /admin/orders/batch/start-processing` (06 §5) 호출
+4. `failed.length === 0` → 토스트 *"N건이 처리 중으로 바뀌었어요"* + 선택 모드 종료 + `router.refresh()`
+5. `failed.length > 0` → 결과 모달 표시
+
+#### 결과 모달 (실패 케이스)
+| 영역 | 표시 |
+|---|---|
+| 헤드라인 | `N건 중 M건은 처리됐고, ${failed.length}건은 실패했어요.` |
+| 성공 섹션 | 성공 N건 ID 리스트 (간단) |
+| 실패 섹션 | 실패 행 N개. 각 행: `주문 #abc... — 실패 사유 (errorCode 한국어 message) — [다시 처리]` |
+| `[다시 처리]` | 단건 `PATCH /admin/orders/:id/start-processing` 호출 → 성공 시 그 행만 사라짐 |
+| 닫기 | 결과 모달 닫기. 선택 모드 종료 + `router.refresh()` |
+
+> 사용자 결정사항 — **자동 재시도 X**. 운영자가 실패 사유(이미 processing·삭제됨 등)를 직접 판단 후 단건 재시도하거나 무시.
+
+---
+
 ## 6. 표시·입력 데이터 ↔ 출처 매핑
 
 | UI | 출처 | 비고 |
@@ -262,13 +417,15 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 - 인증·권한 (FR-L2-A01 — 과제 범위상 인증 없음)
 - 주문 검색 (ID 또는 프로젝트명 검색) — 페이지네이션·필터로 충분
 - 주문 메모·내부 주석 (운영자 메모 같은 것)
-- 일괄 상태 전이 (체크박스 다중 선택)
+- ~~일괄 상태 전이 (체크박스 다중 선택)~~ — **0.3에서 구현됨** (§5.16~5.17)
 - ZIP 미리보기 (다운로드 전 manifest 확인) — 다운로드만
-- 상태 자유 전이 (예: `completed → pending` 되돌리기) — ERD §5.2 매트릭스 매트릭스 위반
+- 상태 자유 전이 (예: `completed → pending` 되돌리기) — ERD §5.2 매트릭스 위반
 - 일일 페이지 편집 (사용자 화면 책임)
 - 결제·배송 정보 표시 (Post-MVP)
-- 통계 대시보드 (총 매출·일별 주문 수 등) — Post-MVP
+- ~~통계 대시보드 (총 매출·일별 주문 수 등) — Post-MVP~~ — **0.3에서 일부 도입** (KPI 4·Top3·7일 추이). 매출은 Post-MVP 유지
 - 주문 알림·이메일 발송
+- 외부 파트너 API 직접 송신 (과제 안내문 "외부 의존 없이" 위배) — ZIP 다운로드까지만, 이후 전달은 운영자 수동
+- 일괄 완료 처리 (`processing → completed`) — 본 0.3 범위 외, 백엔드 패턴 동일하니 추후 확장 가능
 
 ---
 
@@ -297,3 +454,5 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 | 0.1.3 | 2026-04-28 | **BE-AD1 ✅ 완료** — `GET /admin/orders` 응답에 `counts: {pending,processing,completed,cancelled}` 객체 추가. 칩 라벨 카운트용 추가 호출 제거(2회 → 1회 fetch). 사용자 시점 BE-OU1과 같은 PR(같은 `OrderStatusCounts` 모양 공유). ADR-0005 영향 없음(snapshot 무관 보강). backend unit 138 통과·frontend tsc·eslint 통과 |
 | 0.2.0 | 2026-04-29 | **BE-AD6·BE-AD8 ✅ 해소** — frontend mock dead code 일괄 정리. `lib/mock/admin.ts`(시드 풀·timeline mutation 시뮬) 삭제, `listAdminOrders`/`getAdminOrder`/`startProcessing`/`completeOrder`/`exportOrderZip` 분기 제거 → 실 backend 호출만. ZIP은 backend `archiver` 실 스트림(3MB+ 검증). 평가자 안내 박제 제거(dev/production 차이 없음). BE-AD7은 후속 후보로 박제 유지 |
 | 0.2.1 | 2026-04-29 | **BE-AD7 ✅ 해소 + caseId 잔재 정리** — 시간 포맷 5종(admin-orders-table·admin-order-meta·order-card·order-detail-meta·order-timeline)을 `Intl.DateTimeFormat` + `timeZone: 'Asia/Seoul'`로 일괄 교체(KST 표시). mock 토글용으로 박제됐던 `caseId`/`_caseId` 시그니처·Props·searchParams·의미 없는 코멘트 일괄 제거(약 30곳). 미사용 design-asset 2종(guide.png·logo.png) 삭제. backend 변경 0건 |
+| 0.3 | 2026-04-29 | **사이드바 아코디언 + 대시보드 + 일괄 처리 도입** — `/admin`을 대시보드(KPI 4 + 일괄 처리 패널 + Top3 + 7일 차트)로 교체, 주문 테이블은 `/admin/orders`로 이전. 사이드바 의도적 제외 정책 폐기, `관리자 ▾` 아코디언 신설(자식: 대시보드 / 주문 조회). `/admin/orders`에 `[처리하기]` → 선택 모드(체크박스 + `[모두 선택]/[해제]/[취소]/[선택한 N건 처리]`) 추가. 신규 §5.11~5.17. 일괄 모달 두 진입점(대시보드 패널 + 주문 조회 선택 모드) 공유. 부분 성공 허용 — 실패 건은 결과 모달에서 운영자가 단건 수동 재시도. NON-GOAL "일괄 상태 전이"·"통계 대시보드" 항목 갱신. 백엔드 보강: 06 §5(batch start-processing) + 06 §6(dashboard) + 07 §2(batch export) |
+| 0.4 | 2026-04-29 | **부분 성공 영구 추적 + 대시보드 카드 재설계** — 일괄 ZIP(07 §2) 정책을 **전체 거부 → 부분 성공 허용**으로 전환, 응답 헤더 `X-Export-Result`로 success/failed 메타 분리. 실패 건은 `Order.lastExportFailureCode`·`lastExportFailureAt` 컬럼에 영구 박제(마이그레이션 1개). 0.3의 일괄 처리 패널(§5.13) 제거, Top 3 카드(§5.14) → 페이지네이션 가능한 "처리해야 하는 건" 카드로 진화 — 카드 헤더에 `[선택하기]/[처리]` + `실패 N · 접수 M` 카운트, 5개 + `[더 보기]`, ⚠ 마크. 06 §1 응답 item에 두 failure 필드 추가, 06 §6 `kpi`에 `failedExportPending` 추가 + `oldestPending` 제거. `/admin/orders` `[처리하기]` 모드는 그대로 유지 — 두 화면이 동일 컨트랙트(`POST batch/export` + `PATCH batch/start-processing`) 공유 |

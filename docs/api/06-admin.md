@@ -21,6 +21,8 @@
 | 2 | GET | `/admin/orders/:id` | 관리자 주문 상세 (snapshot 전체 포함) | FR-L2-A03 |
 | 3 | PATCH | `/admin/orders/:id/start-processing` | `pending` → `processing` | FR-L2-A04, FR-L3-E06 |
 | 4 | PATCH | `/admin/orders/:id/complete` | `processing` → `completed` | FR-L2-A05 |
+| 5 | PATCH | `/admin/orders/batch/start-processing` | 일괄 `pending` → `processing` (부분 성공 허용) | FR-L2-A04 보강 |
+| 6 | GET | `/admin/dashboard` | 운영자 대시보드 KPI · Top3 · 최근 7일 추이 | FR-L2-A02 보강 |
 
 ---
 
@@ -53,7 +55,9 @@
       "rangeStart": "2026-02-01",
       "rangeEnd": "2026-04-30",
       "status": "pending",
-      "createdAt": "2026-04-25T01:00:00.000Z"
+      "createdAt": "2026-04-25T01:00:00.000Z",
+      "lastExportFailureCode": null,
+      "lastExportFailureAt": null
     }
   ],
   "counts": {
@@ -65,11 +69,17 @@
 }
 ```
 
+| 필드 | 타입 | nullable | 설명 |
+|------|------|----------|------|
+| `lastExportFailureCode` | string \| null | ✓ | 가장 최근 일괄 ZIP 추출(`POST /admin/orders/batch/export`)에서 실패한 경우의 ErrorCode. 성공 시점 또는 한 번도 시도 안 된 경우 `null`. 0.4 신규 |
+| `lastExportFailureAt` | string \| null | ✓ | 위 실패가 발생한 ISO 시각. 0.4 신규 |
+
 **비즈니스 규칙**
 
 - 정렬 키는 `createdAt` 한 가지로 한정 (단일 유저 시연 환경에서 충분).
 - `projectName`은 응답에 평면화해 노출 — 관리자 화면에서 한 줄에 한 주문이 보여야 함 (FR-L2-A02).
 - `counts`는 status 필터 무관하게 baseWhere(deletedAt만 적용)에서 산출 — 칩 라벨에 4종이 항상 표시. `?status=X`를 함께 보내도 `counts`는 풀 전체에서 산출된다(필터된 결과는 `total`·`items`에만 반영). 4종 키는 항상 채워지며 누락 시 0. 사용자 시점(05 #2)과 동일 모양.
+- `lastExportFailure*` 두 필드는 일괄 ZIP 부분 성공 정책(07 §2)의 영구 추적용. 다음 일괄 시도에서 성공 시 NULL로 리셋, 실패 시 새 값으로 덮어씀.
 
 ---
 
@@ -170,3 +180,107 @@
 
 - 종결 상태(`completed`·`cancelled`)에서는 어떤 전이도 허용되지 않는다 (ERD §5.2).
 - `completedAt` 컬럼이 NULL일 때만 `now()`로 채움.
+
+---
+
+### 5. 일괄 처리 시작
+
+- **메서드 · 경로**: `PATCH /admin/orders/batch/start-processing`
+- **설명**: 여러 주문을 한 번에 `pending → processing`으로 전이. 일괄 ZIP 추출(07-export #2) 직후 호출되는 시퀀스 후반부.
+- **트랜잭션 정책**: ❗ **부분 성공 허용** — `$transaction`으로 묶지 않고 각 id 독립 처리. 한 건이 실패해도 다른 건은 그대로 전이.
+
+**요청 본문**
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| `ids` | string[] | ✓ | 주문 ID 배열. 1 ≤ 길이 ≤ 50 |
+
+**성공 응답** — `200 OK`
+
+```json
+{
+  "success": [
+    { "id": "clxo1...", "projectId": "...", "status": "processing", "processingAt": "...", "completedAt": null, "cancelledAt": null, "createdAt": "...", "snapshot": { /* ... */ } }
+  ],
+  "failed": [
+    { "id": "clxo2...", "errorCode": "INVALID_STATUS_TRANSITION", "message": "접수 상태의 주문만 처리 시작할 수 있습니다." }
+  ]
+}
+```
+
+| 필드 | 타입 | 비고 |
+|------|------|------|
+| `success` | `AdminOrderResponseDto[]` | 단건 #3 성공 응답 모양과 동일 (snapshot 전체 포함) |
+| `failed[].id` | string | 실패한 주문 ID |
+| `failed[].errorCode` | string | `ErrorCode` enum 문자열. 단건 호출이었다면 throw됐을 코드와 동일 |
+| `failed[].message` | string | 한국어 사용자 메시지 (모달에 그대로 표시 가능) |
+
+**에러**
+
+요청 자체 검증 실패만 비-200으로 반환. 개별 항목 실패는 200 응답의 `failed` 배열로 표현.
+
+| 상태 | code | 조건 |
+|------|------|------|
+| 400 | `VALIDATION_FAILED` | `ids` 배열 비어있음 / 길이 50 초과 / 문자열 아님 |
+
+개별 항목 실패는 단건 #3과 같은 사유 — `ORDER_NOT_FOUND`(삭제·없음), `INVALID_STATUS_TRANSITION`(이미 processing/completed/cancelled).
+
+**비즈니스 규칙**
+
+- 단건 #3 로직 재사용 — 상태 머신 검증·`processingAt` NULL 가드·snapshot 불변(ADR-0005) 모두 동일.
+- 클라이언트는 본 호출 직전에 일괄 ZIP 다운로드(`POST /admin/orders/batch/export`, 07 §2)가 성공했음을 확인해야 함 — 다운로드 실패 시 호출하지 않음.
+- `failed.length > 0`이면 운영자가 결과 모달에서 단건씩 재시도(`PATCH /admin/orders/:id/start-processing`). 자동 재시도 X — 실패 사유를 운영자가 직접 판단.
+
+---
+
+### 6. 운영자 대시보드 KPI
+
+- **메서드 · 경로**: `GET /admin/dashboard`
+- **설명**: `/admin` 화면의 KPI 4카드, 가장 오래 기다린 Top 3, 최근 7일 추이를 한 호출로 산출.
+- **컨트롤러**: `AdminDashboardController`(`@Controller('admin/dashboard')`) — 기존 `AdminController`(prefix `admin/orders`)와 라우팅 충돌 회피.
+- **요청 쿼리·본문**: 없음
+
+**성공 응답** — `200 OK`
+
+```json
+{
+  "kpi": {
+    "todayPending": 3,
+    "totalPending": 12,
+    "totalProcessing": 5,
+    "thisWeekCompleted": 8,
+    "failedExportPending": 2
+  },
+  "weeklyTrend": [
+    { "date": "2026-04-23", "pending": 2, "completed": 1 },
+    { "date": "2026-04-24", "pending": 3, "completed": 0 },
+    { "date": "2026-04-25", "pending": 1, "completed": 2 },
+    { "date": "2026-04-26", "pending": 0, "completed": 3 },
+    { "date": "2026-04-27", "pending": 4, "completed": 1 },
+    { "date": "2026-04-28", "pending": 2, "completed": 0 },
+    { "date": "2026-04-29", "pending": 1, "completed": 4 }
+  ]
+}
+```
+
+| 필드 | 타입 | 의미 |
+|------|------|------|
+| `kpi.todayPending` | number | 오늘(00:00 KST 이후) `createdAt` 들어온 주문 중 `status=pending` |
+| `kpi.totalPending` | number | 전체 `status=pending` (deletedAt is null). `failedExportPending` 포함 |
+| `kpi.totalProcessing` | number | 전체 `status=processing` |
+| `kpi.thisWeekCompleted` | number | 이번 주 월요일 KST 00:00 ~ 지금 사이 `completedAt` |
+| `kpi.failedExportPending` | number | `status=pending` + `lastExportFailureCode IS NOT NULL` (마지막 일괄 ZIP에서 실패한 채 남아있는 건). 0.4 신규 |
+| `weeklyTrend` | array (정확히 7개) | 오래된 날짜 → 오늘 순. 데이터 없는 날짜는 0으로 채움 |
+| `weeklyTrend[].date` | string | `YYYY-MM-DD` (KST 기준) |
+| `weeklyTrend[].pending` | number | 그 날 `createdAt` 들어온 주문 수 (status 무관) |
+| `weeklyTrend[].completed` | number | 그 날 `completedAt`이 채워진 주문 수 |
+
+> **0.4 변경**: `oldestPending` 배열은 응답에서 **제거**. 대시보드가 페이지네이션 카드(`AdminPendingList`)로 교체되어 별도 호출(`GET /admin/orders?status=pending&limit=5&offset=N`)을 사용한다.
+
+**에러**: 없음. 빈 결과는 0/[]로 표현.
+
+**비즈니스 규칙**
+
+- 시간 범위 산출은 모두 Asia/Seoul 기준. UTC 변환은 백엔드 헬퍼 한 곳에서 단일 처리(서비스 안에 인라인 또는 `common/` 헬퍼).
+- `weeklyTrend`는 단일 `$transaction` 안에서 7일 범위 `groupBy(date_trunc('day', createdAt))` + `groupBy(date_trunc('day', completedAt))` 두 개를 병렬 실행 후 7일 빈 배열에 채움.
+- `failedExportPending`은 `where: { deletedAt: null, status: 'pending', lastExportFailureCode: { not: null } }` 단순 count. KPI 산출 트랜잭션에 추가.
