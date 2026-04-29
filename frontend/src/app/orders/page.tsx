@@ -1,9 +1,9 @@
-// docs/screens/08-orders-user.md — `/orders` 사용자 주문 목록.
-// RSC에서 searchParams로 status/offset 파싱 → listOrders → Empty/Grid 분기.
-// 페이지네이션·필터 URL 동기화는 Client 셸이 책임.
+// 08-orders-user — `/orders` 사용자 주문 목록.
+// RSC에서 `searchParams.status` 파싱 → listOrders → Empty/Shell 분기.
+// 누적 로드(`이전 주문 더 꺼내기`)는 클라이언트 셸이 책임 — URL에는 status만 박는다.
 //
-// 사이드바 정책: /orders는 기본 nav 항목이 아님(00-layout §3 4메뉴) — sidebar.tsx의 정확 매칭에서
-// 자연스럽게 비활성. 별도 처리 불필요.
+// 사이드바 정책: 사이드바 5번째 메뉴 "주문 내역"이 본 화면을 가리킨다(00-layout §3.1).
+// 사이드바의 정확 매칭(`/orders` 또는 `/orders/...`)으로 활성 표시.
 
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
@@ -13,46 +13,35 @@ import { listOrders } from "@/lib/api/orders";
 import type { OrderStatus } from "@/lib/types/order";
 import { OrdersShell } from "./_components/orders-shell";
 
-// 백엔드 mutation(cancel) 후 router.refresh가 즉시 반영되도록 RSC fetch 캐시를 끔 (09-admin과 동일).
+// 백엔드 mutation(cancel) 후 router.refresh가 즉시 반영되도록 RSC fetch 캐시를 끔(09-admin과 동일).
 export const dynamic = "force-dynamic";
 
 interface PageProps {
-  searchParams: Promise<{
-    status?: string;
-    offset?: string;
-  }>;
+  searchParams: Promise<{ status?: string }>;
 }
 
 const PAGE_SIZE = 12;
 
 function parseStatus(v: string | undefined): OrderStatus | undefined {
-  if (v === "pending" || v === "processing" || v === "completed" || v === "cancelled") {
+  if (
+    v === "pending" ||
+    v === "processing" ||
+    v === "completed" ||
+    v === "cancelled"
+  ) {
     return v;
   }
   return undefined;
 }
 
-function parseOffset(v: string | undefined): number {
-  if (!v) return 0;
-  const n = Number(v);
-  if (!Number.isFinite(n) || n < 0) return 0;
-  return Math.floor(n);
-}
-
 export default async function OrdersPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const status = parseStatus(sp.status);
-  const offset = parseOffset(sp.offset);
 
-  // BE-OU1 ✅ — 백엔드가 응답에 counts 객체를 포함한다(시점 무관 풀 전체 집계).
-  // 칩 라벨용 추가 호출(allRes) 제거 → fetch 1회로 카운트·표시 데이터 모두 확보.
-  // allTotal 도 counts 4종 합으로 산출 — EmptyAll 분기는 그 합이 0인지로 판정.
-  const filteredRes = await listOrders({
-    status,
-    limit: PAGE_SIZE,
-    offset,
-  });
-  const counts = filteredRes.counts;
+  // BE-OU1 ✅ — 응답에 counts 객체가 시점 무관 풀 전체 집계로 함께 도착.
+  // 칩 라벨용 추가 호출이 불필요해 fetch 1회로 카운트·표시 데이터 모두 확보.
+  const initial = await listOrders({ status, limit: PAGE_SIZE });
+  const counts = initial.counts;
   const allTotal =
     counts.pending + counts.processing + counts.completed + counts.cancelled;
 
@@ -66,12 +55,8 @@ export default async function OrdersPage({ searchParams }: PageProps) {
             <EmptyAllState />
           ) : (
             <OrdersShell
-              total={filteredRes.total}
-              allTotal={allTotal}
-              counts={counts}
-              items={filteredRes.items}
+              initial={initial}
               status={status}
-              offset={offset}
               pageSize={PAGE_SIZE}
             />
           )}
@@ -81,7 +66,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
   );
 }
 
-// 주문이 0건 — EmptyAll. 명세 §3.1 — 책 미리보기 CTA 함께 노출.
+// 주문 0건 — 책장 메타포 톤(03-history Empty와 호흡 통일).
 function EmptyAllState() {
   return (
     <div className="diet-empty-content">

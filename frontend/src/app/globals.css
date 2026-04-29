@@ -3123,6 +3123,11 @@
   transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
+.diet-history-card {
+  /* 본체가 클릭 영역임을 시각적으로 알림 — stretched-link 위 자식들이 cursor를 가리지 않게 카드 자체에 박음 */
+  cursor: pointer;
+}
+
 .diet-history-card:hover,
 .diet-history-card:focus-within {
   /* §7 — 카드 살짝 들림 */
@@ -3145,10 +3150,13 @@
   outline-offset: 3px;
 }
 
-/* 카드 본체 자식 요소들은 stretched-link 위에 — 클릭 좌표가 링크로 가도 텍스트는 표시. */
+/* 카드 본체 자식 요소들은 stretched-link 위에 시각적으로 표시되지만, 클릭은 stretched-link로 통과시킨다.
+   pointer-events: none → 자식 위 클릭이 stretched-link로 흘러감.
+   인터랙티브 자식(보조 버튼)만 별도로 pointer-events: auto 로 복구해 클릭 가능하게 한다. */
 .diet-history-card > *:not(.diet-history-card-link) {
   position: relative;
   z-index: 1;
+  pointer-events: none;
 }
 
 /* 표지 영역 — 4:5 비율 고정 + 종료 뱃지 좌상단 */
@@ -3284,7 +3292,8 @@
 
 /* 호버 보조 액션 — "한 권으로 펼쳐 보기".
    표지 영역 우하단에 페이드 인. 표지 div(.diet-history-card-cover)가 position:relative이므로
-   그 자식으로 absolute 배치. stretched-link 위(z-index:1)에서 클릭 가능. */
+   그 자식으로 absolute 배치. stretched-link 위(z-index:2)에서 클릭 가능.
+   부모(.diet-history-card-cover)가 pointer-events:none이지만 본 버튼은 :hover/:focus 시 auto로 복구된다. */
 .diet-history-card-cover .diet-history-card-secondary {
   position: absolute;
   right: 8px;
@@ -3310,6 +3319,7 @@
 .diet-history-card:hover .diet-history-card-cover .diet-history-card-secondary,
 .diet-history-card:focus-within .diet-history-card-cover .diet-history-card-secondary {
   opacity: 1;
+  /* 부모가 pointer-events:none이라도 본 자식은 auto로 클릭 살림. CSS spec상 자식 단독 적용 가능. */
   pointer-events: auto;
   transform: translateY(0);
 }
@@ -4464,6 +4474,12 @@
   gap: 16px;
 }
 
+/* 03-history §2 — 한 칸만 쓸 때(요약 카드만 노출). 좌측 timeline·action 자리가
+   비면 어색하게 늘어나므로 단일 컬럼으로 전환. */
+.diet-admin-detail-grid.is-single-col {
+  grid-template-columns: 1fr;
+}
+
 .diet-admin-detail-col {
   display: flex;
   flex-direction: column;
@@ -4977,6 +4993,61 @@
   font-size: 12px;
 }
 
+/* ── 헤더 보조 카운트 — 점 + 라벨 + 숫자 (색약 대응 텍스트 동반) ───── */
+.diet-orders-meta-dots {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.diet-orders-meta-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-weight: 600;
+  transition: opacity 160ms ease;
+}
+
+.diet-orders-meta-dot.is-zero {
+  /* 0건 상태는 시각 무게를 낮춰 활성 카운트가 시선을 끌게 */
+  opacity: 0.42;
+}
+
+.diet-orders-meta-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(55, 62, 51, 0.3);
+  flex-shrink: 0;
+}
+
+.diet-orders-meta-dot.is-pending .diet-orders-meta-swatch {
+  background: oklch(0.65 0.13 75);
+}
+.diet-orders-meta-dot.is-processing .diet-orders-meta-swatch {
+  background: oklch(0.6 0.14 250);
+}
+.diet-orders-meta-dot.is-completed .diet-orders-meta-swatch {
+  background: var(--primary);
+}
+.diet-orders-meta-dot.is-cancelled .diet-orders-meta-swatch {
+  background: var(--destructive);
+}
+
+.diet-orders-meta-label {
+  letter-spacing: -0.01em;
+}
+
+.diet-orders-meta-count {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
 .diet-orders-toolbar {
   display: flex;
   align-items: center;
@@ -4985,139 +5056,138 @@
   flex-wrap: wrap;
 }
 
-/* ── 카드 그리드 ─────────────────────────────────────────── */
-.diet-orders-grid {
+/* ── 가로 리스트 (v0.2.5: 카드 그리드 → 쇼핑몰 톤 행 리스트) ────────────
+   사용자 요구: 표지 미노출, 행 전체 클릭(stretched-link), hover 시 좌측 4px 강조 바
+   + 옅은 cream 배경. 한 화면에서 빠르게 상태를 훑게 함.
+   ─────────────────────────────────────────────────────────────── */
+.diet-orders-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 18px;
-}
-
-@media (max-width: 1279px) {
-  .diet-orders-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 1023px) {
-  .diet-orders-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 479px) {
-  .diet-orders-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.diet-orders-grid-item {
   display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(55, 62, 51, 0.08);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
 }
 
-/* ── 카드 1장 (stretched-link 패턴) ─────────────────────── */
-.diet-orders-card {
+.diet-orders-list-item {
+  display: block;
+}
+
+.diet-orders-list-item + .diet-orders-list-item {
+  /* 행 사이 hairline 구분선 — 외곽 보더와 별도 */
+  border-top: 1px solid rgba(55, 62, 51, 0.08);
+}
+
+/* ── 행 1개 (stretched-link 패턴) ──────────────────────── */
+.diet-orders-row {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  border: 1px solid rgba(55, 62, 51, 0.08);
-  border-radius: 14px;
-  background: #fff;
-  overflow: hidden;
-  transition: box-shadow 120ms ease, transform 120ms ease;
+  gap: 6px;
+  padding: 16px 20px 16px 24px;
+  background: transparent;
+  transition: background-color 160ms ease;
 }
 
-.diet-orders-card:hover {
-  box-shadow: 0 8px 24px rgba(55, 62, 51, 0.08);
-  transform: translateY(-1px);
+/* 좌측 4px 강조 바 — hover/focus 시 페이드 인.
+   ::before로 그려서 stretched-link 위에 시각적으로 떠 있되 pointer-events는 무시. */
+.diet-orders-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--primary);
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
 }
 
-.diet-orders-card-link {
+.diet-orders-row:hover,
+.diet-orders-row:focus-within {
+  background: oklch(0.97 0.01 95);
+}
+
+.diet-orders-row:hover::before,
+.diet-orders-row:focus-within::before {
+  opacity: 1;
+}
+
+.diet-orders-row-link {
   position: absolute;
   inset: 0;
   z-index: 1;
   text-decoration: none;
-  border-radius: inherit;
 }
 
-.diet-orders-card-link:focus-visible {
+.diet-orders-row-link:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
 
-.diet-orders-card-cover {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  background: rgba(244, 241, 230, 0.6);
-  overflow: hidden;
-}
-
-.diet-orders-card-cover-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.diet-orders-card-cover-placeholder {
-  width: 100%;
-  height: 100%;
+/* ── 행 안 두 줄 (1줄: 제목+상태 / 2줄: 기간+접수일) ─────── */
+.diet-orders-row-line {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--muted-foreground);
-  text-align: center;
-  padding: 12px;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
 }
 
-.diet-orders-card-cover-placeholder small {
-  font-size: 11px;
-}
-
-.diet-orders-card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px 14px;
-}
-
-.diet-orders-card-name {
+.diet-orders-row-name {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
   color: var(--foreground);
-  /* 두 줄 ellipsis */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  /* 한 줄 ellipsis */
+  white-space: nowrap;
   overflow: hidden;
-  word-break: keep-all;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
 }
 
-.diet-orders-card-period {
-  margin: 0;
+.diet-orders-row-period {
   color: var(--muted-foreground);
   font-size: 12px;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.diet-orders-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 4px;
-  flex-wrap: wrap;
-}
-
-.diet-orders-card-received {
+.diet-orders-row-received {
   font-size: 11px;
   color: var(--muted-foreground);
   font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* 모바일 — 패딩 살짝 줄임, 글자 크기 한 단계 작게 */
+@media (max-width: 479px) {
+  .diet-orders-row {
+    padding: 14px 16px 14px 20px;
+    gap: 4px;
+  }
+  .diet-orders-row-name {
+    font-size: 13px;
+  }
+  .diet-orders-row-period,
+  .diet-orders-row-received {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diet-orders-row,
+  .diet-orders-row::before {
+    transition: none !important;
+  }
 }
 
 /* ── 상세 액션 — 취소 버튼 (destructive 톤) ─────────────── */
@@ -5145,6 +5215,64 @@
 .diet-orders-action-cancel:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ── "이전 주문 더 꺼내기" — 03-history `.diet-history-more-*`와 동일 톤(책장 메타포 일관) ─── */
+.diet-orders-more-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.diet-orders-more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border: 1px solid rgba(55, 62, 51, 0.16);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.diet-orders-more-button:hover:not(:disabled) {
+  border-color: rgba(55, 62, 51, 0.28);
+  background: oklch(0.97 0.01 95);
+  transform: translateY(-1px);
+}
+
+.diet-orders-more-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.diet-orders-more-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.diet-orders-more-spin {
+  animation: diet-orders-spin 700ms linear infinite;
+}
+
+@keyframes diet-orders-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diet-orders-more-button,
+  .diet-orders-meta-dot {
+    transition: none !important;
+  }
+  .diet-orders-more-spin {
+    animation: none !important;
+  }
 }
 
 /* ── 취소 박스 보조 카피 (사용자 시점만) ─────────────────── */

@@ -13,7 +13,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Book, BookOpen } from "lucide-react";
 import type { CompletedProjectListItem } from "@/lib/types/history";
-import type { OrderStatus } from "@/lib/types/order";
 import { imageUrl } from "@/lib/imageUrl";
 import { formatPeriod } from "@/lib/format";
 
@@ -29,14 +28,6 @@ function totalDaysOf(startIso: string, endIso: string): number {
   const end = new Date(`${endIso}T00:00:00`);
   return Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
-
-// 00-layout §6.2 — 주문 상태 칩 라벨. 03-history.md §11.
-const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  pending: "접수",
-  processing: "처리 중",
-  completed: "책 주문 완료",
-  cancelled: "취소됨",
-};
 
 export function CompletedProjectCard({ project, priority = false }: Props) {
   const router = useRouter();
@@ -103,13 +94,6 @@ export function CompletedProjectCard({ project, priority = false }: Props) {
         <p className="diet-history-card-period tabular-nums">
           {formatPeriod(project.startDate, project.endDate)} · {total}일
         </p>
-        {project.latestOrderStatus && (
-          <span
-            className={`diet-history-order-pill is-${project.latestOrderStatus}`}
-          >
-            {ORDER_STATUS_LABEL[project.latestOrderStatus]}
-          </span>
-        )}
       </div>
     </article>
   );

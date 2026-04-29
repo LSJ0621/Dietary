@@ -7,7 +7,7 @@ import type { Project } from "@/lib/types/project";
 import { apiFetch } from "./client";
 
 // 통합 카드 1건 — 표시용 최소 필드. 명세 §5.2 (표지/뱃지/이름/기간).
-// 03-history와 달리 latestOrderStatus는 미노출 — 카드 본체가 status 분기 라우팅만 책임.
+// 카드 본체는 project.status 기반 라우팅 분기만 책임지며, 별도 보강 필드는 두지 않는다.
 // (Project 자체가 표시 필드 + status를 다 가지므로 alias)
 export type ProjectListItem = Project;
 

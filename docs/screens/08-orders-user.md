@@ -1,6 +1,6 @@
 # 08 — 사용자 주문 목록·상세 (`/orders` · `/orders/{id}`)
 
-- **문서 버전**: 0.1
+- **문서 버전**: 0.2.5
 - **연관 PRD**: [05-order.md](../prd/05-order.md) (FR-L2-O01·O04, FR-L2-S01~S04)
 - **연관 ERD**: [04-order.md](../erd/04-order.md) (특히 §3 snapshot 노출 정책 — 사용자 시점 cover+summary만)
 - **연관 ADR**: [0005-order-snapshot-policy.md](../adr/0005-order-snapshot-policy.md)
@@ -23,10 +23,10 @@
 ### 진입
 | 경로 | 출처 |
 |---|---|
+| 사이드바 *"주문 내역"* → `/orders` | 00-layout §3.1 |
 | 01-home 케이스 A *"주문 보러 가기"* (미처리 주문 있음) → `/orders` | 01-home §5.A.6.2 |
 | 04-book *"먼저 만들고 있는 책이 있어요. 그 책 보러 가기 →"* (미처리 주문 있음 비활성 안내) → `/orders` | 04-book §5.5 |
 | 04-book 마지막 페이지 *"한 권으로 주문하기"* → POST → `/orders/{id}` (방금 만든 주문) | 04-book §5.5·§5.6 |
-| 03-history 카드 주문 칩 (선택 진입점 — 명세 X 상태) → `/orders/{id}` | (Post-MVP) |
 | 직접 URL | — |
 
 ### 이탈
@@ -65,14 +65,32 @@
 ## 4. 레이아웃
 
 ### 데스크탑 (`/orders` ≥1024px)
-03-history와 동일한 카드 그리드. 상단에 상태 필터 칩 4종.
+v0.2.5 — 책장 카드 그리드 → **쇼핑몰 톤 가로 리스트**. 표지 미노출, 행 전체 클릭, 행 hover 시 배경 미세 변화 + 좌측 4px 강조 바.
+
+```
+┌─sidebar─┬──────────────────────────────────────────────────┐
+│         │ 주문 내역                                          │
+│         │ 모두 N건 (접수 a · 처리 중 b · 완료 c · 취소 d)     │
+│         │                                                  │
+│         │ [전체] [접수] [처리 중] [완료] [취소]               │
+│         │ ┌────────────────────────────────────────────┐   │
+│         │ │ 가을의 회복 일지              [완료] 4.25 접수 │   │  ← 행 전체 클릭
+│         │ ├────────────────────────────────────────────┤   │
+│         │ │ 봄의 시작                  [처리 중] 5.10 접수 │   │
+│         │ ├────────────────────────────────────────────┤   │
+│         │ │ 여름 다이어트                [접수] 7.20 접수  │   │
+│         │ └────────────────────────────────────────────┘   │
+│         │                                                  │
+│         │           [이전 주문 더 꺼내기]                    │
+└─────────┴──────────────────────────────────────────────────┘
+```
 
 ### 데스크탑 (`/orders/{id}` ≥1024px)
 ```
 ┌─sidebar─┬──────────────────────────────────────────────┐
 │         │ (헤더 — 공통)                                 │
 │         │                                              │
-│         │ ← 주문 목록으로                               │
+│         │ ← 주문 내역으로                               │
 │         │                                              │
 │         │ ┌─────────┬──────────────────────────┐       │
 │         │ │ 표지     │ 책 제목                    │       │
@@ -100,7 +118,10 @@
 ```
 
 ### 모바일
-세로 1열. 표지 → 메타 → timeline → 요약 → 액션 (sticky 하단).
+
+`/orders` 목록은 **한 줄 행**(표지 미노출)을 세로로 쌓는다 — 데스크탑 가로 리스트의 모바일 변형. 행 hover 강조 바 패턴은 동일.
+
+`/orders/{id}` 상세는 세로 1열 — 표지 → 메타 → timeline → 요약 → 액션 (sticky 하단).
 
 ---
 
@@ -109,7 +130,7 @@
 ### 5.1 `/orders` 페이지 헤더
 | 영역 | 표시 | 출처 |
 |---|---|---|
-| 페이지 제목 (h2) | "주문" | 정적 |
+| 페이지 제목 (h2) | "주문 내역" | 정적 |
 | 보조 텍스트 | `모두 ${total}건 (접수 ${pending}건 · 처리 중 ${processing}건 · 완료 ${completed}건 · 취소 ${cancelled}건)` 0/1/N 분기 | 클라이언트 집계 |
 
 ### 5.2 상태 필터 칩 (4종 + "전체")
@@ -123,15 +144,20 @@
 
 색은 00-layout §6.2 4종 그대로. 활성 칩은 굵은 테두리.
 
-### 5.3 주문 카드 (`/orders` 그리드)
+### 5.3 주문 행 (`/orders` 가로 리스트)
+
+v0.2.5 — 책장 카드 그리드에서 쇼핑몰 톤 가로 리스트로 변경. 표지는 노출하지 않고, 행 본체 전체가 클릭 영역이며 hover 시 배경 미세 변화 + 좌측 4px 강조 바.
+
 | 영역 | 표시 | 출처 |
 |---|---|---|
-| 책 표지 (4:5 미니) | `coverThumbnailPath` (BE-OU2 ✅ — list item 평면화) | snapshot.cover.coverSourcePath 단일 출처 |
 | 책 제목 | `projectName` | `GET /orders` `items[].projectName` |
-| 기간 | `2026.02.01 ~ 2026.04.30 · N일` | `rangeStart`·`rangeEnd` |
-| 상태 뱃지 | 4종 (00-layout §6.2) | `status` |
-| 생성일 | `2026.4.25 접수` (한국어 단일 포맷) | `createdAt` |
-| 카드 본체 클릭 | `/orders/{id}` | stretched-link |
+| 기간 + 일수 | `2026.02.01 ~ 2026.04.30 · N일` | `rangeStart`·`rangeEnd` |
+| 상태 뱃지 | `OrderStatusBadge` 재사용 — 4종(00-layout §6.2) | `status` |
+| 접수일 | `4.25 접수` (한국어 단일 포맷) | `createdAt` |
+| 행 본체 클릭 | `/orders/{id}` | stretched-link 그대로 |
+| 행 hover | 배경 미세 변화 + 좌측 4px 강조 바(쇼핑몰 톤) | CSS `:hover` |
+
+> 표지(`coverThumbnailPath`) 미노출 — 목록은 "어디까지 갔는지 빠르게 훑기"가 1차 의도라 표지보다 제목·기간·상태·접수일 4축 정보 밀도가 우선이라 판단. 표지는 상세(§5.5)에서 본다.
 
 ### 5.4 페이지네이션
 03-history *"이전 주문 더 꺼내기"*. `offset += 12`.
@@ -139,7 +165,7 @@
 ### 5.5 `/orders/{id}` 헤더 + 표지·메타
 | 영역 | 표시 | 출처 |
 |---|---|---|
-| ← 주문 목록으로 | referrer 또는 `/orders` | — |
+| ← 주문 내역으로 | referrer 또는 `/orders` | — |
 | 책 표지 (4:5) | `cover.coverSourcePath` | API |
 | 책 제목 | `cover.title` | API |
 | 기간 + 일수 | `cover.period` + `summary.totalRecordedDays` | API |
@@ -188,10 +214,9 @@
 
 | UI | 출처 | 비고 |
 |---|---|---|
-| 목록 카드 메타 | `GET /orders?limit=12&offset=0&status=...` | RSC 1회 + 페이지네이션. **응답에 `counts`·`coverThumbnailPath` 포함**(BE-OU1·OU2 ✅) |
+| 목록 행 메타 (제목·기간·상태·접수일) | `GET /orders?limit=12&offset=0&status=...` | RSC 1회 + 페이지네이션. **응답에 `counts` 포함**(BE-OU1 ✅). v0.2.5 가로 리스트는 `projectName`/`rangeStart`/`rangeEnd`/`status`/`createdAt` 5필드만 사용 |
 | 상태 카운트 | `GET /orders` 응답의 `counts: {pending,processing,completed,cancelled}` (BE-OU1 ✅) | status 필터 무관하게 풀 전체에서 산출. 별도 호출 불필요 |
-| 카드 표지 미니 | `GET /orders` list item의 `coverThumbnailPath` (BE-OU2 ✅) | snapshot.cover.coverSourcePath 단일 출처. 카드별 N+1 회피 |
-| 상세 표지·메타·요약 | `GET /orders/{id}` 응답 `cover`·`summary` | API 05-order §3 |
+| 상세 표지·메타·요약 | `GET /orders/{id}` 응답 `cover`·`summary` | API 05-order §3 — 상세 §5.5는 `cover.coverSourcePath` 그대로 사용 |
 | 상태 timeline 시각 | `createdAt`·`processingAt`·`completedAt`·`cancelledAt` | 같은 응답 |
 | 취소 | `PATCH /orders/{id}/cancel` (본문 없음) | 409 시 토스트 |
 | 다시 주문 라우팅 | `cover` 정보로 URL 조립 → 04-book | URL 쿼리 prefill |
@@ -233,7 +258,7 @@
 - 진행 상황 timeline은 `<ol aria-label="주문 진행 상황">` + 각 단계 `<li>` (도달 단계는 `aria-current="step"`)
 - 취소 다이얼로그 두 단계 + ESC + 회복 불가 카피
 - 상태 뱃지·timeline 색만으로 의미 전달 X (텍스트 라벨 병기)
-- 페이지 헤딩 위계: h1(SiteHeader) / h2(페이지 제목 "주문" 또는 책 제목) / h3(섹션: 진행 상황·요약)
+- 페이지 헤딩 위계: h1(SiteHeader) / h2(페이지 제목 "주문 내역" 또는 책 제목) / h3(섹션: 진행 상황·요약)
 
 ---
 
@@ -255,14 +280,14 @@
 | ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
 |----|----------|--------------|------------|--------|
 | **BE-OU1** ✅ | §5.1 보조 텍스트 상태별 카운트 | ~~mock에서 직접 집계. 백엔드는 `?status=X&limit=0` 4번 호출 또는 별도 `/orders/counts` 엔드포인트 필요~~ | ✅ **0.1.2 완료** — `GET /orders` 응답에 `counts: {pending,processing,completed,cancelled}` 추가. status 필터 무관하게 baseWhere(projectId 필터만 적용)에서 산출 → 칩 라벨에 4종이 항상 표시. 화면 상 RSC fetch 1회로 통합(이전 2회 → 1회). 09 BE-AD1과 같은 PR | ~~하~~ ✅ |
-| **BE-OU2** ✅ | §5.3 카드 표지 미니 | ~~`GET /orders` list item에 cover 정보 없음 (현재는 `id/projectId/projectName/rangeStart/rangeEnd/status/createdAt`만)~~ | ✅ **0.1.2 완료** — list item에 `coverThumbnailPath: string \| null` 추가. snapshot.cover.coverSourcePath 단일 출처(박제 시점에 결정된 표지) → 카드별 N+1 호출 회피. snapshot 미설정/cover 누락/coverSourcePath null 모두 동일하게 null 매핑(목록은 부분 실패에 강해야 함). ADR-0005 불변성 유지(snapshot 가공 X — 추출만) | ~~중~~ ✅ |
+| **BE-OU2** ✅ | ~~§5.3 카드 표지 미니~~ → §5.3 가로 리스트 행 (v0.2.5 노출 제거) | ~~`GET /orders` list item에 cover 정보 없음~~ | ✅ **0.1.2 완료 → v0.2.5 목록 노출 제거** — list item의 `coverThumbnailPath` 평면화 자체는 유지(다른 사용처 대비). 단 v0.2.5 가로 리스트 톤 변경으로 *목록*에서는 더 이상 사용하지 않음. **상세(§5.5)는 `cover.coverSourcePath`를 그대로 사용 중** — 표지 박제 단일 출처는 살아 있음. ADR-0005 불변성 유지(snapshot 가공 X — 추출만) | ~~중~~ ✅ |
 | **BE-OU3** | §5.5 "이 책 펼쳐 보기" 라우팅 인자 | `GET /orders/{id}` 응답 `rangeStart`·`rangeEnd`·`projectId`로 URL 조립 가능 — 보강 불필요 | — | — |
 | **BE-OU4** | CSS 토큰 admin/orders 분리 (FE 운영 후보) | order-detail-meta·summary·action-bar·empty-filtered·status-filter·timeline 등이 09 admin의 `.diet-admin-*` 클래스 직접 사용 — admin 색·spacing 변경 시 사용자 시점도 영향 | `.diet-orders-*` 중립 클래스 신설 + globals.css 묶음 셀렉터(09 status-badge B5 패턴 답습). status-badge·timeline은 본 사이클에서 추출 정리, 나머지는 후속 PR | 하 |
 | **BE-OU5** | `OrdersStatusFilter` ↔ `AdminStatusFilter` DRY (FE 운영 후보) | 두 컴포넌트가 거의 동일 — 칩 라벨·동작 같음. 라벨 분기 prop으로 추출 가능 | `components/orders/status-filter.tsx`로 추출 + `labels` prop으로 사용자/관리자 분기 | 하 |
 | **BE-OU6** ✅ | mock seed mutation 영속화 (dev 한계) | ~~Turbopack RSC worker 격리로 dev에서 mutation 보존 X — 취소 후 timeline 즉시 갱신 안 보일 수 있음~~ | ✅ **0.2.0 해소** — frontend mock 일괄 삭제. cancel은 실 DB mutation + `router.refresh`로 즉시 반영, dev/production 차이 없음 | ~~하~~ ✅ |
 | **BE-OU7** ✅ | §5.7 요약 카드 산출 불가 표시 | ~~`summary.{weightChange, averageCalories, averageMacros}` 가 number 고정 → 체중 0건/끼니 0건에서도 0 으로 박제. 시연 시 "0kg / 0kcal / 탄 0g" 거짓 정보처럼 노출~~ | ✅ **0.1.3 완료** — 박제 시점에 산출 불가면 null. `weightChange: number \| null`, `averageCalories: number \| null`, `averageMacros: { carbs, protein, fat } \| null`(객체 자체도 nullable). FE는 이미 `=== null` 분기 구현됨(SnapshotSummary 타입). ADR-0005 — 박제 후 수정 X | ~~중~~ ✅ |
 
-> BE-OU2가 가장 큰 영향 — 목록 화면이 카드별 추가 호출 없이 표지 노출. 04-book·06-projects 표지 정책과 일관(snapshot 박제 표지 단일 출처). BE-OU6은 mock 코드 일괄 삭제로 해소.
+> BE-OU2의 평면화는 v0.2.5 가로 리스트 톤 변경으로 *목록*에서는 노출 제거됐지만, 상세(§5.5)와 다른 화면(04-book·06-projects 표지 정책)에서 단일 출처로 살아 있음. BE-OU6은 mock 코드 일괄 삭제로 해소.
 
 ---
 
@@ -275,3 +300,5 @@
 | 0.1.2 | 2026-04-28 | **BE-OU1·OU2 ✅ 완료** — `GET /orders` 응답에 `counts: {pending,processing,completed,cancelled}` 객체 + list item에 `coverThumbnailPath` 평면화. 칩 라벨 카운트용 추가 호출 제거(2회 → 1회 fetch). snapshot.cover.coverSourcePath 단일 출처로 카드 표지 N+1 해소. ADR-0005 불변성 유지(snapshot 가공 X — 추출만). 09 BE-AD1과 같은 PR. backend unit 138 통과·frontend tsc·eslint 통과 |
 | 0.1.3 | 2026-04-28 | **BE-OU7 ✅ 완료** — `summary.{weightChange, averageCalories, averageMacros}` nullable 처리. 박제 시점에 체중 0건이면 `weightChange: null`, 끼니 0건이면 `averageCalories: null` + `averageMacros: null`. 시연 시 거짓 0 fallback 노출 차단. FE는 기존 `=== null` 분기 그대로(SnapshotSummary 타입 이미 nullable). §5.7 박제 + §11 BE-OU7 추가. backend unit·tsc·frontend tsc 통과 |
 | 0.2.0 | 2026-04-29 | **BE-OU6 ✅ 해소** — frontend mock dead code 일괄 정리. `cancelOrder`/`getOrder`/`listOrders` 분기 제거 → 실 backend 호출만 유지. `caseId` 파라미터는 호환 위해 무시 처리 |
+| 0.2.4 | 2026-04-29 | **사이드바 *"주문 내역"* 진입점 박제** — 00-layout §3.1 5번째 메뉴 신설로 정식 진입 경로 확보. §2 진입 표 첫 행에 사이드바 행 추가 + 03-history 카드 주문 칩 Post-MVP 행 제거. §5.1 페이지 제목 "주문" → "주문 내역" 통일 + §9 헤딩 위계 카피 동기화 |
+| 0.2.5 | 2026-04-29 | **목록 카드 그리드 → 가로 리스트** — `/orders` 화면을 책장 카드 그리드에서 쇼핑몰 톤 가로 리스트로 시각화 변경. 표지 미노출(목록은 제목·기간·상태·접수일 4축 정보 밀도 우선), 행 본체 stretched-link 그대로, 행 hover 시 배경 미세 변화 + 좌측 4px 강조 바 패턴. §4 데스크탑 ASCII·모바일 기술·§5.3 헤딩 "주문 카드 → 주문 행"·§6 매핑 표·§11 BE-OU2 갱신. **상세(`/orders/{id}`)는 변경 없음** — 표지·요약·timeline·취소 그대로. BE-OU2 평면화 자체는 유지(상세는 cover 사용) |

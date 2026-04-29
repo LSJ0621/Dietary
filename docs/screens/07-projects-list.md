@@ -173,7 +173,7 @@
 | ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
 |----|----------|--------------|------------|--------|
 | **BE-PL1** | §5.4 카드 정렬 — 활성 first | 클라이언트에서 `status === "active"`인 항목을 첫 자리로 끌어올림 | `GET /projects`에 `sort=active-first`(또는 기본 정책 박제) 옵션. 백엔드 정렬로 위임해 페이지네이션 안전 | 하 |
-| **BE-PL2** | CSS 토큰 03-history 종속 누수 (FE 운영 후보) | `project-card`·`projects-shell`이 `.diet-history-*` 클래스 광범위 사용 — 03 토큰 변경 시 07 영향. 09→08의 `diet-order-status-pill`·`diet-history-order-pill` alias 패턴 적용 권장 | 하 |
+| **BE-PL2** | CSS 토큰 03-history 종속 누수 (FE 운영 후보) | `project-card`·`projects-shell`이 `.diet-history-*` 클래스 광범위 사용 — 03 토큰 변경 시 07 영향. 09→08의 `diet-order-status-badge` alias 패턴 적용 권장 (※ v0.2.4 03-history 카드 주문 칩 폐기로 history 측 alias는 잔여물 정리 사이클에서 함께 제거) | 하 |
 | **BE-PL3** | 카드 헤딩 위계 (FE 운영 후보) | 셸 h2("책장") + 카드 h2(이름) 병렬 — 03-history와 같은 패턴. 두 화면 동시 정정해 카드를 h3로 격하 권장 (단, 03 통과 시 묵인된 결정 답습이라 본 사이클은 미수정) | 하 |
 | **BE-PL4** ✅ | mock 페이지 간 mutation 영속화 (dev 한계) | ~~Turbopack RSC worker 격리~~ | ✅ **0.2.0 해소** — frontend mock 일괄 삭제. mutation은 실 DB 영속 → dev/production 차이 없음 | ~~하~~ ✅ |
 

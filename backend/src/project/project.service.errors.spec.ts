@@ -54,10 +54,6 @@ describe('unit: ProjectService — errors', () => {
       meal: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
-      // BE-Hist-1 — findAll이 latestOrderStatus 산출용 order.findMany 호출 (errors spec은 happy 경로 무관).
-      order: {
-        findMany: jest.fn().mockResolvedValue([]),
-      },
       // 배열/콜백 두 형태 모두 지원 — happy spec 과 동일 패턴
       $transaction: jest.fn().mockImplementation((arg: unknown) => {
         if (typeof arg === 'function') {

@@ -333,7 +333,7 @@ UX 리뷰: "차별화 축 ②(감성적 배치)가 큰 사진이라면 라이트
 | **BE-B2** ✅ | §5.3 끼니 사진 경로 (ADR-0005 enforcement) | ~~mock에서는 ERD 필드명 `imagePath`로 통일했으나, API/snapshot은 `photoSourcePath`(서버 원본) ↔ manifest는 `photoPath`(ZIP 상대) 두 표기를 가짐~~ | ✅ **백엔드 박제 완료** — `GET /orders/preview` 응답 `dailyPages[].meals.{slot}.photoSourcePath`/`description` 키명 사용(`backend/src/order/snapshot/order-snapshot.types.ts:SnapshotMeal`). FE는 `lib/api/book-preview.ts:adaptDailyPagesFromBackend`로 `imagePath`/`foodName` 모양으로 boundary에서 정규화(09-admin도 동일 어댑터 재사용). ZIP 경로(`photoPath`)로의 변환은 [07-export](../api/07-export.md)에서만 발생 | ~~중~~ ✅ |
 | **BE-B3** | §5.2 카운트 카피 (`totalRecordedDays`) | 명세 §6 매핑상 `summary.totalRecordedDays` 필드. 백엔드 미구현 시 클라이언트가 `dailyPages.length`로 우회 가능하나 EmptyRange와 0건의 의미 차이가 모호 | `GET /orders/preview` 응답 `summary.totalRecordedDays`를 명시 필드로 보장 (ERD 04-order §3 snapshot.summary와 일관) | 하 |
 | **BE-B4** | §5.6 주문 확정 후 응답 (cover 필드명 분리) | mock POST는 가짜 응답 + `/orders/{id}`로 라우팅. 실제 응답의 `cover.coverSourcePath` ↔ ZIP 경로 분리는 미검증 | `POST /orders` 응답에서 사용자 시점 `cover.coverSourcePath`만 노출 (ZIP 변환은 07-export). API 05-order §"snapshot 노출 정책" 그대로 — 본 항목은 enforcement 점검용 | 중 |
-| **BE-B5** | §5.6 주문 확정 후 라우팅 종결지 | `/orders/[id]` stub 페이지(*"주문이 접수됐어요. 곧 한 권으로 만들어 드릴게요."*) 1장 + `/orders` stub 1장 신설. ~~PRD 05 §5의 정식 주문 목록·상세 화면 미구현~~ | ~~PRD 05 §5의 `/orders` 목록·`/orders/{id}` 상세 화면 명세 후 본 화면들 정식 구현~~ → **v0.2.4에서 [08-orders-user.md](./08-orders-user.md)로 명세 완료**. 구현 사이클 진입 시 stub 2개 교체 | 중 |
+| **BE-B5** ✅ | §5.6 주문 확정 후 라우팅 종결지 | ~~`/orders/[id]` 임시 페이지(*"주문이 접수됐어요. 곧 한 권으로 만들어 드릴게요."*) 1장 + `/orders` 임시 페이지 1장 신설. PRD 05 §5의 정식 주문 목록·상세 화면 미구현~~ | **v0.2.4 명세 완료** — [08-orders-user.md](./08-orders-user.md)가 `/orders`·`/orders/{id}` 정식 화면을 명세하고, 사이드바 *"주문 내역"*([00-layout §3.1](./00-layout.md#31-메뉴-구성-5개))이 정식 진입점으로 박제됨. 임시 페이지 2장은 정식 구현으로 교체 | ✅ |
 
 > **우선순위**: "중"은 사용자 인지에 직접 닿거나 호출 횟수 절감 효과가 큰 항목. "하"는 임시 우회로도 큰 결함이 아닌 항목.
 
@@ -348,4 +348,4 @@ UX 리뷰: "차별화 축 ②(감성적 배치)가 큰 사진이라면 라이트
 | 0.1 | 2026-04-26 | 초안 — 표지·일일·요약 3구간, 활성/종료 통합 진입, 주문 확정 다이얼로그, 박제 안내 카피 |
 | 0.2 | 2026-04-26 | UX/FE 리뷰 반영 — **요약 페이지 격하**(표지에 1줄 흡수), **매크로/칼로리 호버 오버레이로 격하**, **주문하기를 책 마지막 페이지로 이동**, 자동 선택 규칙 + 호출 트리거 단일화, 라이트박스 1차 포함, 다이얼로그/시트 반응형 분기, 차트 컴포넌트 정규화 인터페이스, 카피 책 메타포 |
 | 0.2.1 | 2026-04-26 | 시니어 v0.2 재리뷰 마감 패치 — 모바일 사진 탭은 라이트박스(영양은 카드 하단 캡션 상시), §5.3.3 빈 슬롯 정의를 02-project와 통일, 마지막 페이지 비활성 버튼은 자리 유지 + 안내 보조 |
-| 0.2.2 | 2026-04-26 | 화면 1차 구현 + 시니어 검증(2라운드 + 핀포인트 1건) 통과 — §12 V1·V2 모두 통과 결과 박제, §13 백엔드 보강 필요 항목 신설 (BE-B1~B5). `/orders`·`/orders/[id]` stub 2개 신설(BE-B5에서 정식 화면으로 교체 예정) |
+| 0.2.2 | 2026-04-26 | 화면 1차 구현 + 시니어 검증(2라운드 + 핀포인트 1건) 통과 — §12 V1·V2 모두 통과 결과 박제, §13 백엔드 보강 필요 항목 신설 (BE-B1~B5). `/orders`·`/orders/[id]` 임시 페이지 2장 신설(BE-B5에서 정식 화면으로 교체 예정) |

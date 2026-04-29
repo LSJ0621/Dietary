@@ -69,7 +69,14 @@ export function OrderDetailShell({ order }: Props) {
 
   return (
     <section className="diet-admin-detail">
-      <OrderDetailMeta order={order} />
+      <OrderDetailMeta
+        cover={order.cover}
+        projectId={order.projectId}
+        rangeStart={order.rangeStart}
+        rangeEnd={order.rangeEnd}
+        status={order.status}
+        createdAt={order.createdAt}
+      />
 
       <div className="diet-admin-detail-grid">
         <div className="diet-admin-detail-col">

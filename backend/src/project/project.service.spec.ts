@@ -53,11 +53,6 @@ describe('unit: ProjectService', () => {
       meal: {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
-      // findAll의 latestOrderStatus 산출용 — projectId IN (...) 한 번의 raw query.
-      // 03-history.md §11 BE-Hist-1: N+1 회피를 위해 groupBy 또는 raw로 일괄 조회.
-      order: {
-        findMany: jest.fn().mockResolvedValue([]),
-      },
       // $transaction 두 형태 모두 처리:
       //  - 배열: findAll 의 [count, findMany] → Promise.all
       //  - 콜백: update() cascade soft delete → 콜백을 prisma 자체로 호출
@@ -258,7 +253,6 @@ describe('unit: ProjectService', () => {
       prisma.project.updateMany.mockResolvedValue({ count: 0 });
       prisma.project.count.mockResolvedValue(1);
       prisma.project.findMany.mockResolvedValue([baseProject]);
-      prisma.order.findMany.mockResolvedValue([]);
 
       const res = await service.findAll({ limit: 20, offset: 0 });
 
@@ -266,20 +260,16 @@ describe('unit: ProjectService', () => {
       expect(res.items).toHaveLength(1);
       expect(res.items[0].startDate).toBe('2026-02-01'); // YYYY-MM-DD
       expect(res.items[0]).not.toHaveProperty('deletedAt');
-      // BE-Hist-1 — 모든 항목에 latestOrderStatus가 부여됨(주문 없으면 null).
-      expect(res.items[0].latestOrderStatus).toBeNull();
     });
   });
 
-  // ─────────────────────────── BE-Hist-1·2 — 종료 프로젝트 목록 보강 ───────────────────────────
+  // ─────────────────────────── BE-Hist-2 — 종료 프로젝트 정렬 박제 ───────────────────────────
 
   /**
    * docs/screens/03-history.md §11 + README §5 D3:
-   *  - BE-Hist-1: 응답 각 항목에 `latestOrderStatus`(가장 최근 주문 상태 또는 null) 추가.
-   *               N+1 회피 — 한 번의 order.findMany로 projectId IN (…) 일괄 조회.
    *  - BE-Hist-2: status=completed 조회 시 정렬은 endDate desc 박제(클라이언트 sort 의존 제거).
    */
-  describe('findAll — status=completed 보강 (BE-Hist-1·2)', () => {
+  describe('findAll — status=completed 정렬 (BE-Hist-2)', () => {
     beforeEach(() => {
       jest.useFakeTimers();
       jest.setSystemTime(new Date('2026-04-25T00:00:00.000Z'));
@@ -327,116 +317,6 @@ describe('unit: ProjectService', () => {
           skip: 0,
         }),
       );
-    });
-
-    it('BE-Hist-1 — 응답 각 항목에 latestOrderStatus 부여 (없으면 null)', async () => {
-      prisma.project.updateMany.mockResolvedValue({ count: 0 });
-      prisma.project.count.mockResolvedValue(3);
-      prisma.project.findMany.mockResolvedValue([projectA, projectB, projectC]);
-
-      // projectA: completed 주문 1건(가장 최근). projectB: pending. projectC: 주문 0건.
-      // service 구현은 한 번의 order.findMany로 projectId IN [A,B,C] 일괄 조회.
-      prisma.order.findMany.mockResolvedValue([
-        {
-          id: 'o_a1',
-          projectId: 'cuid_pA',
-          status: 'completed',
-          createdAt: new Date('2026-04-20T00:00:00.000Z'),
-        },
-        {
-          id: 'o_b1',
-          projectId: 'cuid_pB',
-          status: 'pending',
-          createdAt: new Date('2026-04-15T00:00:00.000Z'),
-        },
-      ]);
-
-      const res = await service.findAll({
-        status: ProjectStatus.completed,
-        limit: 12,
-        offset: 0,
-      });
-
-      expect(res.items).toHaveLength(3);
-      const byId = Object.fromEntries(res.items.map((p) => [p.id, p]));
-      expect(byId['cuid_pA'].latestOrderStatus).toBe('completed');
-      expect(byId['cuid_pB'].latestOrderStatus).toBe('pending');
-      // 주문이 0건인 프로젝트는 명시적으로 null
-      expect(byId['cuid_pC'].latestOrderStatus).toBeNull();
-    });
-
-    it('BE-Hist-1 — N+1 회피: 페이지 N개여도 order 조회는 1회 (projectId IN ...)', async () => {
-      prisma.project.updateMany.mockResolvedValue({ count: 0 });
-      prisma.project.count.mockResolvedValue(3);
-      prisma.project.findMany.mockResolvedValue([projectA, projectB, projectC]);
-      prisma.order.findMany.mockResolvedValue([]);
-
-      await service.findAll({
-        status: ProjectStatus.completed,
-        limit: 12,
-        offset: 0,
-      });
-
-      // 카드 N개여도 order 조회는 단 1회 — N+1 회귀 방지
-      expect(prisma.order.findMany).toHaveBeenCalledTimes(1);
-      // where절에 projectId IN (조회된 3건) 이 들어가야 함
-      const call = prisma.order.findMany.mock.calls[0][0];
-      expect(call.where.deletedAt).toBeNull();
-      expect(call.where.projectId).toEqual({
-        in: ['cuid_pA', 'cuid_pB', 'cuid_pC'],
-      });
-    });
-
-    it('같은 프로젝트에 주문 여러 건이면 가장 최근 createdAt 의 status 사용', async () => {
-      prisma.project.updateMany.mockResolvedValue({ count: 0 });
-      prisma.project.count.mockResolvedValue(1);
-      prisma.project.findMany.mockResolvedValue([projectA]);
-
-      // 같은 projectA 에 주문 3건 — 최신은 cancelled.
-      // service는 createdAt desc로 받아 첫 매칭만 사용.
-      prisma.order.findMany.mockResolvedValue([
-        {
-          id: 'o_new',
-          projectId: 'cuid_pA',
-          status: 'cancelled',
-          createdAt: new Date('2026-04-25T00:00:00.000Z'),
-        },
-        {
-          id: 'o_mid',
-          projectId: 'cuid_pA',
-          status: 'completed',
-          createdAt: new Date('2026-04-15T00:00:00.000Z'),
-        },
-        {
-          id: 'o_old',
-          projectId: 'cuid_pA',
-          status: 'pending',
-          createdAt: new Date('2026-04-01T00:00:00.000Z'),
-        },
-      ]);
-
-      const res = await service.findAll({
-        status: ProjectStatus.completed,
-        limit: 12,
-        offset: 0,
-      });
-
-      expect(res.items[0].latestOrderStatus).toBe('cancelled');
-    });
-
-    it('빈 페이지(items 0건)면 order 조회를 생략 — IN ([]) 호출 회피', async () => {
-      prisma.project.updateMany.mockResolvedValue({ count: 0 });
-      prisma.project.count.mockResolvedValue(0);
-      prisma.project.findMany.mockResolvedValue([]);
-
-      await service.findAll({
-        status: ProjectStatus.completed,
-        limit: 12,
-        offset: 0,
-      });
-
-      // items 0건이면 order.findMany 호출도 0회 — 불필요 쿼리 차단
-      expect(prisma.order.findMany).not.toHaveBeenCalled();
     });
   });
 

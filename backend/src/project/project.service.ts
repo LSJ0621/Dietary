@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { OrderStatus, Prisma, Project, ProjectStatus } from '@prisma/client';
+import { Prisma, ProjectStatus } from '@prisma/client';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { randomBytes } from 'crypto';
@@ -132,54 +132,10 @@ export class ProjectService {
       }),
     ]);
 
-    // BE-Hist-1 — 카드별 N+1 회피.
-    // 한 번의 order.findMany(projectId IN [...]) 호출로 모든 카드의 최신 주문을 일괄 조회 후
-    // Map으로 매핑. 빈 페이지는 IN ([]) 호출을 생략.
-    const latestByProject = await this.fetchLatestOrderStatuses(
-      items.map((p) => p.id),
-    );
-
     return {
       total,
-      items: items.map((p) =>
-        toProjectResponse(p, latestByProject.get(p.id) ?? null),
-      ),
+      items: items.map((p) => toProjectResponse(p)),
     };
-  }
-
-  /**
-   * 카드 N개에 대한 가장 최근 주문 상태를 한 번의 쿼리로 산출.
-   *
-   * 트레이드오프:
-   *  - groupBy(projectId, max(createdAt)) 후 두 번째 조회로 status를 가져오면 쿼리 2회.
-   *  - findMany(projectId IN, orderBy createdAt desc) + 첫 매칭 채택은 N건이 적은 본 도메인에서 충분히 효율적.
-   *  - 활성 페이지 한 번에 12 카드(03-history §5.4) → 주문은 보통 0~3건이라 결과 행수도 작다.
-   * 따라서 단일 쿼리(findMany) + 메모리 dedupe를 채택한다.
-   *
-   * 빈 입력은 IN ([]) 호출 자체를 회피.
-   */
-  private async fetchLatestOrderStatuses(
-    projectIds: string[],
-  ): Promise<Map<string, OrderStatus>> {
-    if (projectIds.length === 0) {
-      return new Map();
-    }
-    const orders = await this.prisma.order.findMany({
-      where: {
-        deletedAt: null,
-        projectId: { in: projectIds },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: { projectId: true, status: true, createdAt: true },
-    });
-    const latest = new Map<string, OrderStatus>();
-    for (const o of orders) {
-      // 정렬이 desc 이므로 처음 만난 projectId 가 가장 최근 주문
-      if (!latest.has(o.projectId)) {
-        latest.set(o.projectId, o.status);
-      }
-    }
-    return latest;
   }
 
   // ─────────────────────────── 3. 활성 단건 ───────────────────────────

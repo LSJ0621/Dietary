@@ -9,10 +9,11 @@ import {
   Home,
   Menu,
   Notebook,
+  ShoppingBag,
   type LucideIcon,
 } from "lucide-react";
 
-// docs/screens/00-layout.md §3 — 사이드바 4메뉴.
+// docs/screens/00-layout.md §3 — 사이드바 5메뉴.
 // 사용자 요구: 어느 폭에서도 사이드바는 그대로 표시. 모바일 전용 토글/오버레이 패턴 X.
 // 햄버거는 데스크탑·모바일 동일하게 펼침/접힘 토글로만 작동. localStorage 영속.
 
@@ -28,6 +29,7 @@ const NAV: NavItem[] = [
   { label: "내 프로젝트", href: "/project", icon: Notebook, matchPrefix: "/project" },
   { label: "히스토리", href: "/history", icon: History, matchPrefix: "/history" },
   { label: "책 미리보기", href: "/book-preview", icon: BookOpen, matchPrefix: "/book-preview" },
+  { label: "주문 내역", href: "/orders", icon: ShoppingBag, matchPrefix: "/orders" },
 ];
 
 const STORAGE_KEY = "sidebar:collapsed";

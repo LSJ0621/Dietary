@@ -1,88 +1,130 @@
 "use client";
 
-// 08-orders-user §5.1·§5.2 — 페이지 헤더 + 필터 칩 + 카드 그리드 + 페이지네이션 통합 셸.
-// Client인 이유: 필터/페이지 변경 시 URL 동기화(useRouter.push) + 칩 즉시 반응.
+// 08-orders-user — `/orders` 셸.
+// 페이지 헤더(h2 "주문 내역" + 카운트 메타) + 상태 필터 + 카드 그리드 + "이전 주문 더 꺼내기".
 //
-// URL 동기화 정책 (09-admin과 동일 정신, 정렬 차원 없음):
-//   - status 변경 → ?status= 갱신, offset 초기화(0)
-//   - offset 변경 → ?offset= 갱신만
-//   - 기본값(status 없음, offset=0)은 쿼리에서 제거 — 깨끗한 URL.
+// 누적 로드 패턴 (03-history HistoryShell과 동일 톤 — 책장 메타포 일관):
+//   - 페이지 진입 시 첫 N건만 RSC fetch
+//   - "이전 주문 더 꺼내기" 클릭 시 클라이언트가 추가 N건 누적
+//   - 상태 필터 변경 시 URL `?status=` 갱신 → page.tsx 재진입 → useEffect로 누적 상태 리셋
+//
+// URL 동기화 정책:
+//   - status 변경 → `?status=` (기본값=전체일 땐 키 제거)
+//   - offset은 URL에 박지 않는다 — 누적 동선이라 공유 URL의 의미가 사라지는 책장 메타포 일관
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { OrderListItem, OrderStatus } from "@/lib/types/order";
+import { ChevronDown, Loader2 } from "lucide-react";
+import type {
+  OrderListItem,
+  OrderListResponse,
+  OrderStatus,
+} from "@/lib/types/order";
 import { ORDER_STATUS_LABEL } from "@/lib/types/order";
+import { listOrders } from "@/lib/api/orders";
 import { OrdersStatusFilter } from "./orders-status-filter";
 import { OrdersGrid } from "./orders-grid";
-import { OrdersPagination } from "@/components/orders/pagination";
 
 interface Props {
-  total: number; // 현재 필터 적용 후 total
-  allTotal: number; // 필터 무관 전체 total
-  counts: Record<OrderStatus, number>;
-  items: OrderListItem[];
+  initial: OrderListResponse;
   status: OrderStatus | undefined;
-  offset: number;
   pageSize: number;
 }
 
-export function OrdersShell({
-  total,
-  allTotal,
-  counts,
-  items,
-  status,
-  offset,
-  pageSize,
-}: Props) {
+// 헤더 보조 카운트 — 색만으로 의미 전달 X (00-layout §6.2 색약 대응: 라벨 함께 표기).
+const META_DOTS: { status: OrderStatus; label: string }[] = [
+  { status: "pending", label: "접수" },
+  { status: "processing", label: "처리 중" },
+  { status: "completed", label: "완료" },
+  { status: "cancelled", label: "취소" },
+];
+
+export function OrdersShell({ initial, status, pageSize }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // ── URL 빌더 ───────────────────────────────────────────────────
-  const buildUrl = useCallback(
-    (next: { status?: OrderStatus | null; offset?: number }): string => {
-      const params = new URLSearchParams(searchParams.toString());
+  // 누적 로드 상태 — initial이 바뀌면(필터 변경·새로고침) 리셋
+  const [items, setItems] = useState<OrderListItem[]>(initial.items);
+  const [total, setTotal] = useState<number>(initial.total);
+  const counts = initial.counts;
+  const [error, setError] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState<string>("");
+  const [isPending, startTransition] = useTransition();
 
-      if (next.status !== undefined) {
-        if (next.status === null) params.delete("status");
-        else params.set("status", next.status);
-        // status 바뀌면 offset 리셋
-        params.delete("offset");
-      }
+  // status 변경(=새 initial 도착) 시 누적 상태를 깨끗하게 리셋
+  useEffect(() => {
+    setItems(initial.items);
+    setTotal(initial.total);
+    setError(null);
+    setAnnounce("");
+  }, [initial]);
 
-      if (next.offset !== undefined) {
-        if (next.offset === 0) params.delete("offset");
-        else params.set("offset", String(next.offset));
-      }
+  const allTotal =
+    counts.pending + counts.processing + counts.completed + counts.cancelled;
+  const hasMore = items.length < total;
 
-      const qs = params.toString();
-      return qs ? `/orders?${qs}` : "/orders";
-    },
-    [searchParams],
-  );
-
+  // ── status 필터 URL 동기화 ──────────────────────────────────
   const handleStatusChange = useCallback(
     (next: OrderStatus | null) => {
-      router.push(buildUrl({ status: next }));
+      const params = new URLSearchParams(searchParams.toString());
+      if (next === null) params.delete("status");
+      else params.set("status", next);
+      const qs = params.toString();
+      router.push(qs ? `/orders?${qs}` : "/orders");
     },
-    [router, buildUrl],
+    [router, searchParams],
   );
 
-  const handleOffsetChange = useCallback(
-    (next: number) => {
-      router.push(buildUrl({ offset: next }));
-    },
-    [router, buildUrl],
-  );
+  // ── 더 꺼내기 ───────────────────────────────────────────
+  const loadMore = () => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await listOrders({
+          status,
+          limit: pageSize,
+          offset: items.length,
+        });
+        setItems((prev) => [...prev, ...res.items]);
+        setTotal(res.total);
+        const added = res.items.length;
+        setAnnounce(added > 0 ? `${added}건 더 불러왔어요.` : "");
+      } catch {
+        setError("이전 주문을 더 꺼내지 못했어요. 잠시 후 다시 시도해 주세요.");
+      }
+    });
+  };
 
   return (
     <section className="diet-orders">
+      {/* §5.1 페이지 헤더 — 사용자가 가장 먼저 마주치는 의미 단위 */}
       <header className="diet-orders-header">
-        <h2>주문</h2>
+        <h2>주문 내역</h2>
         <p className="diet-orders-subcaption">
-          모두 {allTotal}건 (접수 {counts.pending} · 처리 중 {counts.processing} · 완료 {counts.completed} · 취소 {counts.cancelled})
+          모두 <span className="tabular-nums">{allTotal}</span>건
         </p>
+
+        {/* 보조 카운트 — 점(시각) + 라벨(색약 대응) + 숫자 */}
+        <ul className="diet-orders-meta-dots" aria-label="상태별 건수">
+          {META_DOTS.map((d) => (
+            <li
+              key={d.status}
+              className={`diet-orders-meta-dot is-${d.status}${counts[d.status] === 0 ? " is-zero" : ""}`}
+            >
+              <span className="diet-orders-meta-swatch" aria-hidden="true" />
+              <span className="diet-orders-meta-label">{d.label}</span>
+              <span className="diet-orders-meta-count tabular-nums">
+                {counts[d.status]}
+              </span>
+            </li>
+          ))}
+        </ul>
       </header>
+
+      {/* 누적 로드 알림 — 시각 숨김(접근성) */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {announce}
+      </div>
 
       <div className="diet-orders-toolbar">
         <OrdersStatusFilter
@@ -93,7 +135,6 @@ export function OrdersShell({
         />
       </div>
 
-      {/* 필터로 0건이 된 경우 — EmptyFiltered 분기 (§3.1) */}
       {items.length === 0 ? (
         <EmptyFilteredState
           status={status}
@@ -102,12 +143,39 @@ export function OrdersShell({
       ) : (
         <>
           <OrdersGrid items={items} />
-          <OrdersPagination
-            offset={offset}
-            pageSize={pageSize}
-            total={total}
-            onOffsetChange={handleOffsetChange}
-          />
+
+          {error && (
+            <p className="diet-project-error" role="status">
+              {error}
+            </p>
+          )}
+
+          {hasMore && (
+            <div className="diet-orders-more-row">
+              <button
+                type="button"
+                className="diet-orders-more-button"
+                onClick={loadMore}
+                disabled={isPending}
+              >
+                {isPending ? (
+                  <>
+                    <Loader2
+                      size={14}
+                      strokeWidth={1.7}
+                      className="diet-orders-more-spin"
+                    />
+                    꺼내는 중...
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown size={14} strokeWidth={1.7} />
+                    이전 주문 더 꺼내기
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </>
       )}
     </section>

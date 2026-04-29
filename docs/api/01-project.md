@@ -99,8 +99,7 @@
       "endDate": "2026-04-30",
       "status": "active",
       "coverImagePath": null,
-      "createdAt": "2026-02-01T00:00:00.000Z",
-      "latestOrderStatus": null
+      "createdAt": "2026-02-01T00:00:00.000Z"
     }
   ]
 }
@@ -109,7 +108,7 @@
 **비즈니스 규칙**
 
 - `endDate < today`이고 `status = 'active'`인 항목은 응답 직전에 `completed`로 lazy 전이 (FR-L1-P03).
-- 각 항목에 `latestOrderStatus`(가장 최근 주문 `Order.status` 또는 주문 없으면 `null`)를 부여 (screens README §5 D3, 03-history.md §11 BE-Hist-1). 03-history 카드 "주문 상태 칩" 단일 호출 충족. 단건 조회(#3·#4)에는 포함되지 않는다.
+- ~~각 항목에 `latestOrderStatus`를 부여 (BE-Hist-1)~~ — **v0.2.4 롤백**. 진입점이 사이드바 *"주문 내역"*([screens/00-layout §3.1](../screens/00-layout.md#31-메뉴-구성-5개))으로 이동하면서 03-history 카드 주문 상태 칩이 폐기됐고, 응답 필드도 함께 제거됐다.
 - 정렬은 status별로 박제됨(03-history.md §11 BE-Hist-2) — 클라이언트 정렬 의존 제거.
 
 ---
@@ -287,6 +286,7 @@
 | `status` | enum | ✗ | `active` \| `completed` |
 | `coverImagePath` | string | ✓ | 표지 이미지 경로. 미업로드 시 `null` |
 | `createdAt` | string (ISO 8601) | ✗ | 생성 시각 (UTC) |
-| `latestOrderStatus` | enum (`pending` \| `processing` \| `completed` \| `cancelled`) | ✓ | 가장 최근 주문 상태. **목록(#2) 응답에만 포함**, 단건 조회(#3·#4) 응답에는 미포함. 주문 0건이면 `null` |
 
 > `deletedAt`·`updatedAt`은 응답에서 제외 ([README.md §3.2](./README.md#32-응답에서-항상-제외하는-필드)).
+>
+> **v0.2.4 롤백 — `latestOrderStatus` 필드 제거.** 이전 v0.2.3에서 목록(#2) 응답에만 포함했던 가장 최근 주문 상태 필드는 사이드바 *"주문 내역"* 진입점 신설(00-layout §3.1) + 03-history 카드 주문 상태 칩 폐기에 따라 제거됐다. 03-history.md §11 BE-Hist-1 롤백 참조.

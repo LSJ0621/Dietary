@@ -5,16 +5,31 @@
 //   - 풀 ID를 노출하지 않음 (사용자는 주문 ID에 관심 없음)
 //   - "사용자 시점으로 보기" 같은 admin 보조 링크 X
 //   - 대신 "이 책 펼쳐 보기 →" /book-preview prefill 링크가 들어감 (§5.5)
+//
+// 03-history §2 — `/history/{id}` 회상 화면도 본 컴포넌트를 재사용한다.
+// 그래서 props를 OrderDetail 통째가 아니라 코어 필드만 풀어서 받는다 —
+// 주문 상세는 status·createdAt 노출, history는 둘 다 미노출.
+// 백 링크 텍스트도 호출자가 정한다.
 
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
-import type { OrderDetail } from "@/lib/types/order";
+import type { SnapshotCover } from "@/lib/types/book-preview";
+import type { OrderStatus } from "@/lib/types/order";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { imageUrl } from "@/lib/imageUrl";
 
 interface Props {
-  order: OrderDetail;
+  cover: SnapshotCover;
+  projectId: string;
+  rangeStart: string;
+  rangeEnd: string;
+  // 옵셔널 — history에선 미전달해 뱃지·접수일 줄을 숨긴다.
+  status?: OrderStatus;
+  createdAt?: string;
+  // 백 링크 — 미전달 시 주문 상세 기본값 유지(/orders).
+  backHref?: string;
+  backLabel?: string;
 }
 
 // "4월 25일 17:33 접수" — KST 표시 (BE-AD7 정정).
@@ -34,31 +49,40 @@ function formatReceivedAt(iso: string): string {
   return `${get("month")}월 ${get("day")}일 ${get("hour")}:${get("minute")} 접수`;
 }
 
-export function OrderDetailMeta({ order }: Props) {
+export function OrderDetailMeta({
+  cover,
+  projectId,
+  rangeStart,
+  rangeEnd,
+  status,
+  createdAt,
+  backHref = "/orders",
+  backLabel = "주문 내역으로",
+}: Props) {
   // 02-project A4 회귀 방지 패턴 — null이면 placeholder 분기, 좁힘 변수.
-  const cover = imageUrl(order.cover.coverSourcePath);
+  const coverSrc = imageUrl(cover.coverSourcePath);
 
-  // "이 책 펼쳐 보기" 링크 URL — snapshot 구간을 그대로 prefill해 04-book 미리보기로 이동.
+  // "이 책 펼쳐 보기" 링크 URL — 구간을 그대로 prefill해 04-book 미리보기로 이동.
   const previewParams = new URLSearchParams({
-    projectId: order.projectId,
-    rangeStart: order.rangeStart,
-    rangeEnd: order.rangeEnd,
+    projectId,
+    rangeStart,
+    rangeEnd,
   });
   const previewHref = `/book-preview?${previewParams.toString()}`;
 
   return (
     <header className="diet-admin-detail-header">
-      <Link href="/orders" className="diet-admin-back-link">
+      <Link href={backHref} className="diet-admin-back-link">
         <ArrowLeft size={14} strokeWidth={1.7} />
-        주문 목록으로
+        {backLabel}
       </Link>
 
       <div className="diet-admin-detail-meta">
         <div className="diet-admin-detail-cover">
-          {cover ? (
+          {coverSrc ? (
             <Image
-              src={cover}
-              alt={`${order.cover.title} 표지`}
+              src={coverSrc}
+              alt={`${cover.title} 표지`}
               width={200}
               height={250}
               className="diet-admin-detail-cover-img"
@@ -68,22 +92,26 @@ export function OrderDetailMeta({ order }: Props) {
           ) : (
             <div className="diet-admin-detail-cover-placeholder" aria-hidden="true">
               <BookOpen size={28} strokeWidth={1.5} />
-              <small>{order.cover.title}</small>
+              <small>{cover.title}</small>
             </div>
           )}
         </div>
 
         <div className="diet-admin-detail-meta-text">
-          <div className="diet-admin-detail-id-row">
-            <OrderStatusBadge status={order.status} />
-          </div>
-          <h2 className="diet-admin-detail-title">{order.cover.title}</h2>
+          {status && (
+            <div className="diet-admin-detail-id-row">
+              <OrderStatusBadge status={status} />
+            </div>
+          )}
+          <h2 className="diet-admin-detail-title">{cover.title}</h2>
           <p className="diet-admin-detail-period tabular-nums">
-            {order.cover.period}
+            {cover.period}
           </p>
-          <p className="diet-admin-detail-received">
-            {formatReceivedAt(order.createdAt)}
-          </p>
+          {createdAt && (
+            <p className="diet-admin-detail-received">
+              {formatReceivedAt(createdAt)}
+            </p>
+          )}
           <Link href={previewHref} className="diet-admin-user-view-link">
             이 책 펼쳐 보기
             <ArrowRight size={13} strokeWidth={1.7} />
