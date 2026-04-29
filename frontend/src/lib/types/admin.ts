@@ -13,6 +13,7 @@ import type { SnapshotCover, SnapshotSummary } from "./book-preview";
 import type { Meal } from "./project";
 
 // `GET /admin/orders` 리스트 항목 — 사용자 시점(OrderListItem)에 projectName이 평면화돼 있음.
+// lastExportFailure* 는 일괄 ZIP 부분 성공 정책의 영구 추적 메타.
 export interface AdminOrderListItem {
   id: string;
   projectId: string;
@@ -21,6 +22,10 @@ export interface AdminOrderListItem {
   rangeEnd: string;
   status: OrderStatus;
   createdAt: string; // ISO
+  /** 가장 최근 일괄 ZIP에서 실패한 ErrorCode. 성공 또는 미시도 시 null. */
+  lastExportFailureCode: string | null;
+  /** 위 실패 ISO 시각. 성공 또는 미시도 시 null. */
+  lastExportFailureAt: string | null;
 }
 
 // 4종 status별 카운트 — BE-AD1(09 §11) · BE-OU1(08 §11) 공용 모양.
@@ -98,4 +103,60 @@ export interface AdminOrderDetail {
 export interface ExportZipResult {
   blob: Blob;
   filename: string;
+}
+
+// 일괄 처리 응답 — API 06 §5.
+// `success`는 단건 응답 모양(AdminOrderDetail) 배열, `failed`는 에러 메타 배열.
+// 트랜잭션 묶지 않고 부분 성공 허용 — 운영자가 결과 모달에서 단건 재시도.
+export interface BatchStartProcessingFailure {
+  id: string;
+  errorCode: string; // ErrorCode enum 문자열 (예: "ORDER_NOT_FOUND")
+  message: string; // 한국어 사용자 메시지
+}
+
+export interface BatchStartProcessingResponse {
+  success: AdminOrderDetail[];
+  failed: BatchStartProcessingFailure[];
+}
+
+// 운영자 대시보드 응답 — API 06 §6.
+// 시간 기준은 모두 Asia/Seoul. weeklyTrend는 정확히 7개 (오래된 날짜 → 오늘).
+export interface AdminDashboardKpi {
+  todayPending: number;
+  totalPending: number;
+  totalProcessing: number;
+  thisWeekCompleted: number;
+  /** 일괄 ZIP에서 실패한 채 pending으로 남은 건수. */
+  failedExportPending: number;
+}
+
+export interface AdminDashboardWeeklyTrendPoint {
+  date: string; // YYYY-MM-DD (KST)
+  pending: number; // 그 날 createdAt 들어온 주문 수
+  completed: number; // 그 날 completedAt 채워진 주문 수
+}
+
+export interface AdminDashboardResponse {
+  kpi: AdminDashboardKpi;
+  weeklyTrend: AdminDashboardWeeklyTrendPoint[]; // 정확히 7개
+}
+
+// 일괄 ZIP 부분 성공 결과 — API 07 §2 응답 헤더 X-Export-Result 페이로드.
+// 클라가 헤더에서 디코드해 결과 모달에 표시. success 배열의 ids 만 startProcessingBatch에 전달.
+export interface BatchExportFailure {
+  id: string;
+  errorCode: string; // ErrorCode enum 문자열 (예: "EXPORT_FAILED", "ORDER_NOT_FOUND")
+  message: string; // 한국어 사용자 메시지
+}
+
+export interface BatchExportResultMeta {
+  success: string[]; // ZIP에 담긴 주문 ID 배열
+  failed: BatchExportFailure[]; // ZIP에 안 담긴 실패 건들
+}
+
+// exportBatchZip 반환 — Blob + 파일명 + 헤더에서 추출한 결과 메타.
+export interface BatchExportResult {
+  blob: Blob;
+  filename: string;
+  result: BatchExportResultMeta;
 }

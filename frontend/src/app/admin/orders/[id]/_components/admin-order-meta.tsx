@@ -38,7 +38,7 @@ export function AdminOrderMeta({ order }: Props) {
 
   return (
     <header className="diet-admin-detail-header">
-      <Link href="/admin" className="diet-admin-back-link">
+      <Link href="/admin/orders" className="diet-admin-back-link">
         <ArrowLeft size={14} strokeWidth={1.7} />
         주문 목록으로
       </Link>

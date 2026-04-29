@@ -8,10 +8,12 @@
 //   exportOrderZip    → GET /admin/orders/{id}/export (Blob 응답 — 별도 fetch)
 
 import type {
+  AdminDashboardResponse,
   AdminOrderDetail,
   AdminOrderListQuery,
   AdminOrderListResponse,
   AdminOrderSnapshot,
+  BatchStartProcessingResponse,
   ExportZipResult,
 } from "@/lib/types/admin";
 import {
@@ -72,6 +74,26 @@ export async function startProcessing(id: string): Promise<AdminOrderDetail> {
     method: "PATCH",
   });
   return (await res.json()) as AdminOrderDetail;
+}
+
+// 일괄 상태 전이 — API 06 §5.
+// 부분 성공 허용. 실패 항목은 `failed` 배열로 분리되어 응답.
+// 호출 시점: 클라이언트가 일괄 ZIP 다운로드(exportBatchZip) 성공 직후에만 호출.
+export async function startProcessingBatch(
+  ids: string[],
+): Promise<BatchStartProcessingResponse> {
+  const res = await apiFetch(`/admin/orders/batch/start-processing`, {
+    method: "PATCH",
+    body: JSON.stringify({ ids }),
+  });
+  return (await res.json()) as BatchStartProcessingResponse;
+}
+
+// 운영자 대시보드 — API 06 §6.
+// RSC에서 1회 호출로 KPI 4 + 가장 오래된 Top 3 + 7일 추이 한 번에 산출.
+export async function getAdminDashboard(): Promise<AdminDashboardResponse> {
+  const res = await apiFetch(`/admin/dashboard`);
+  return (await res.json()) as AdminDashboardResponse;
 }
 
 export async function completeOrder(id: string): Promise<AdminOrderDetail> {

@@ -5967,3 +5967,540 @@
     transition: none;
   }
 }
+
+/* ───────────────────────────────────────────────────────────────
+   사이드바 아코디언 (09-admin §0.3 — 관리자 부모/자식 노드)
+   ──────────────────────────────────────────────────────────── */
+
+.diet-nav-group {
+  display: contents;
+}
+
+.diet-nav-divider {
+  height: 1px;
+  margin: 4px 16px;
+  background: rgba(55, 62, 51, 0.1);
+}
+
+/* 부모 노드(아코디언 헤더)는 button — 일반 nav-item보다 한 톤 다운 */
+.diet-nav-parent {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  color: #646761;
+}
+
+.diet-nav-parent .diet-nav-chevron {
+  margin-left: auto;
+  transition: transform 160ms ease;
+  color: #6b6f68;
+}
+
+.diet-nav-parent .diet-nav-chevron.is-expanded {
+  transform: rotate(180deg);
+}
+
+/* 부모 노드에서 ::before 활성 마커는 표시하지 않음 — 활성은 자식이 가짐 */
+.diet-nav-parent.has-active-child {
+  color: #4a6740;
+}
+
+.diet-nav-parent::before {
+  display: none !important;
+}
+
+/* 자식 컨테이너 — 좌측 padding 살짝 추가해 부모와 시각적 그룹 형성 */
+.diet-nav-children {
+  display: grid;
+  gap: 6px;
+  margin-left: 14px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(55, 62, 51, 0.1);
+}
+
+.diet-nav-child {
+  height: 36px;
+  font-size: 12.5px;
+}
+
+/* 접힘 시 — 아코디언 부모는 chevron 숨기고 자식 컨테이너 자체를 비표시 */
+.diet-sidebar.is-collapsed .diet-nav-chevron {
+  display: none;
+}
+
+.diet-sidebar.is-collapsed .diet-nav-children {
+  display: none;
+}
+
+/* ───────────────────────────────────────────────────────────────
+   /admin 운영자 대시보드 (09-admin §5.11~5.15)
+   ──────────────────────────────────────────────────────────── */
+
+.diet-admin-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* KPI 4카드 — 가로 4분할 (≥1024px), 모바일은 2x2 */
+.diet-admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1023px) {
+  .diet-admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.diet-admin-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 12px;
+}
+
+.diet-admin-kpi-label {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.diet-admin-kpi-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--foreground);
+  line-height: 1.05;
+}
+
+.diet-admin-kpi-caption {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-bulk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-admin-bulk-btn.is-primary {
+  background: #6d955e;
+  color: #fff;
+  border-color: #6d955e;
+}
+
+.diet-admin-bulk-btn.is-primary:hover:not(:disabled) {
+  background: #5d8351;
+}
+
+.diet-admin-bulk-btn:hover:not(:disabled) {
+  background: rgba(225, 230, 217, 0.36);
+}
+
+.diet-admin-bulk-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 처리해야 하는 건 카드 — 페이지네이션·체크박스 모드. */
+.diet-admin-pending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 12px;
+}
+
+.diet-admin-pending-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.diet-admin-pending-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.diet-admin-pending-title h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.diet-admin-pending-counts {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-pending-failed {
+  color: #8a3a3a;
+  font-weight: 600;
+}
+
+.diet-admin-pending-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.diet-admin-pending-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.diet-admin-pending-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(244, 241, 230, 0.5);
+}
+
+.diet-admin-pending-row.is-failed {
+  background: rgba(244, 230, 230, 0.6);
+  border: 1px solid rgba(138, 58, 58, 0.18);
+}
+
+.diet-admin-pending-row input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.diet-admin-pending-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.diet-admin-pending-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-noto-kr), system-ui, monospace;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-pending-failed-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: #8a3a3a;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: var(--font-noto-kr), system-ui, sans-serif;
+  letter-spacing: 0.2px;
+}
+
+.diet-admin-pending-project {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diet-admin-pending-time {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.diet-admin-pending-empty {
+  padding: 18px 12px;
+  border-radius: 8px;
+  background: rgba(244, 241, 230, 0.5);
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-pending-footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+/* 7일 추이 미니 차트 */
+.diet-admin-weekly {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 12px;
+}
+
+.diet-admin-weekly h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.diet-admin-weekly-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.diet-admin-weekly-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.diet-admin-weekly-chart {
+  width: 100%;
+  height: 180px;
+}
+
+/* 처리하기 버튼 (admin/orders 헤더) */
+.diet-admin-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #6d955e;
+  border-radius: 8px;
+  background: #6d955e;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.diet-admin-action-btn:hover:not(:disabled) {
+  background: #5d8351;
+}
+
+.diet-admin-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 선택 모드 sticky 띠 */
+.diet-admin-selection-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(225, 230, 217, 0.92);
+  border: 1px solid rgba(109, 149, 94, 0.36);
+  border-radius: 10px;
+}
+
+.diet-admin-selection-info {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.diet-admin-selection-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.diet-admin-selection-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.diet-admin-selection-btn:hover:not(:disabled) {
+  background: rgba(244, 241, 230, 0.6);
+}
+
+.diet-admin-selection-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.diet-admin-selection-btn.is-primary {
+  background: #6d955e;
+  color: #fff;
+  border-color: #6d955e;
+}
+
+.diet-admin-selection-btn.is-primary:hover:not(:disabled) {
+  background: #5d8351;
+}
+
+/* 체크박스 컬럼 */
+.diet-admin-th-check,
+.diet-admin-td-check {
+  width: 40px;
+  text-align: center;
+}
+
+.diet-admin-row-check {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #6d955e;
+}
+
+.diet-admin-row.is-selectable {
+  cursor: pointer;
+}
+
+.diet-admin-row.is-selected {
+  background: rgba(225, 230, 217, 0.4);
+}
+
+/* 일괄 처리 모달 — Dialog 외형 미세 조정 */
+.diet-bulk-modal {
+  width: 100%;
+  max-width: 520px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diet-bulk-modal-list {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid rgba(55, 62, 51, 0.1);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: rgba(244, 241, 230, 0.5);
+  font-size: 12px;
+}
+
+.diet-bulk-modal-list-item {
+  padding: 4px 0;
+  color: #4a4a45;
+}
+
+.diet-bulk-modal-warn {
+  font-size: 12px;
+  color: #8a3a3a;
+  background: rgba(200, 80, 80, 0.06);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.diet-bulk-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.diet-bulk-result-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diet-bulk-result-section h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.diet-bulk-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(244, 241, 230, 0.5);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.diet-bulk-result-row.is-failed {
+  background: rgba(200, 80, 80, 0.06);
+}
+
+.diet-bulk-result-msg {
+  color: #8a3a3a;
+  font-size: 11px;
+}
+
+.diet-bulk-result-retry {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #6d955e;
+  border-radius: 6px;
+  background: #fff;
+  color: #5d8351;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.diet-bulk-result-retry:hover:not(:disabled) {
+  background: rgba(225, 230, 217, 0.5);
+}
+
+.diet-bulk-result-retry:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+

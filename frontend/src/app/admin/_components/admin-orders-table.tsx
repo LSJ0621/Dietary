@@ -1,16 +1,13 @@
 "use client";
 
-// 09-admin §5.2 — 주문 테이블 (시맨틱 <table>).
-// 5컬럼: ID / 프로젝트명 / 기간 / 상태 / 생성일.
+// 09-admin §5.2 / §5.16 — 주문 테이블 (시맨틱 <table>) + 선택 모드 체크박스 컬럼.
+// 5컬럼: ID / 프로젝트명 / 기간 / 상태 / 생성일. 선택 모드 ON 시 첫 컬럼에 체크박스(pending 행만).
 //
-// 행 전체 클릭 — 1라운드 리뷰 A1: stretched-link(absolute inset:0)는 <table> 안에서
-// 가장 가까운 positioned ancestor가 <td>가 되어 행 전체를 덮지 못한다(브라우저별 편차도 큼).
-// 시맨틱 정공법으로 <tr>에 onClick + onKeyDown(Enter/Space) + role="link" + tabIndex=0를 부여해
-// 키보드/마우스 모두 행 단위로 활성화되도록 한다. 첫 셀의 <Link>는 풀 ID 호버용 inline link로 유지하되
-// tabIndex=-1로 Tab 순서에서 빼고(중복 진입 방지), 클릭 이벤트는 row까지 버블링해 한 번만 라우팅.
-//
-// 768~1023px: ID·생성일 컬럼 숨김(§8). 1024+에서만 5컬럼 풀.
-// <768: 사실상 비주류이지만 동작 보장. 가로 스크롤로 잘리지 않게 폭 축소.
+// 선택 모드 ON일 때 행 클릭 정책 (§5.16):
+//   - pending 행: 체크박스 토글 (상세 진입 X)
+//   - non-pending 행: 클릭 무시 (체크 불가)
+// 선택 모드 OFF일 때:
+//   - 어떤 행이든 클릭 시 상세 진입.
 
 import { useCallback } from "react";
 import Link from "next/link";
@@ -35,16 +32,19 @@ import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 
 interface Props {
   items: AdminOrderListItem[];
+  // 선택 모드 ON/OFF — 컬럼 노출 + 행 클릭 동작 분기
+  selectionMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggle?: (id: string) => void;
 }
 
-// "...001abc" 형태로 마지막 6자리만 — 풀 ID는 hover tooltip.
+// "...001abc" — 마지막 6자리만. 풀 ID는 hover tooltip.
 function shortId(id: string): string {
   if (id.length <= 6) return id;
   return `…${id.slice(-6)}`;
 }
 
-// "2026.04.25 17:33" — KST 단일 포맷 (BE-AD7 정정: 백엔드 UTC ISO를 KST로 표시).
-// `timeZone: 'Asia/Seoul'` 명시로 SSR/CSR hydration 결과 동일 보장.
+// "2026.04.25 17:33" — KST 단일 포맷 (BE-AD7 정정).
 const ADMIN_CREATED_AT_FMT = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
   year: "numeric",
@@ -61,23 +61,32 @@ function formatCreatedAt(iso: string): string {
   return `${get("year")}.${get("month")}.${get("day")} ${get("hour")}:${get("minute")}`;
 }
 
-// 기간 일수 (rangeStart~rangeEnd 포함)
 function totalDays(startIso: string, endIso: string): number {
   const s = new Date(`${startIso}T00:00:00`);
   const e = new Date(`${endIso}T00:00:00`);
   return Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
-export function AdminOrdersTable({ items }: Props) {
+export function AdminOrdersTable({
+  items,
+  selectionMode = false,
+  selectedIds,
+  onToggle,
+}: Props) {
   const router = useRouter();
 
-  // 행 클릭/키보드 활성화 — 한 곳에서 라우팅. e.target이 inner <a>여도 같은 경로라
-  // 중복 push가 일어나지 않도록 Link쪽에서 stopPropagation은 하지 않는다(같은 결과면 무해).
-  const goTo = useCallback(
-    (id: string) => {
+  // 선택 모드 OFF — 상세 진입.
+  // 선택 모드 ON + pending — 체크 토글.
+  // 선택 모드 ON + non-pending — 무시.
+  const handleRowAction = useCallback(
+    (id: string, status: AdminOrderListItem["status"]) => {
+      if (selectionMode) {
+        if (status === "pending" && onToggle) onToggle(id);
+        return;
+      }
       router.push(`/admin/orders/${id}`);
     },
-    [router],
+    [selectionMode, onToggle, router],
   );
 
   return (
@@ -86,6 +95,11 @@ export function AdminOrdersTable({ items }: Props) {
         <Table className="diet-admin-table">
           <TableHeader>
             <TableRow>
+              {selectionMode && (
+                <TableHead scope="col" className="diet-admin-th-check">
+                  <span className="sr-only">선택</span>
+                </TableHead>
+              )}
               <TableHead scope="col" className="diet-admin-th-id">ID</TableHead>
               <TableHead scope="col" className="diet-admin-th-name">프로젝트명</TableHead>
               <TableHead scope="col" className="diet-admin-th-range">기간</TableHead>
@@ -94,56 +108,90 @@ export function AdminOrdersTable({ items }: Props) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((order) => (
-              <TableRow
-                key={order.id}
-                className="diet-admin-row"
-                role="link"
-                tabIndex={0}
-                aria-label={`주문 ${order.id} 상세`}
-                onClick={() => goTo(order.id)}
-                onKeyDown={(e) => {
-                  // Enter는 즉시 활성화. Space는 기본 스크롤을 막고 활성화(role="link" 관용).
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    goTo(order.id);
-                  } else if (e.key === " ") {
-                    e.preventDefault();
-                    goTo(order.id);
+            {items.map((order) => {
+              const isPending = order.status === "pending";
+              const isSelected = selectedIds?.has(order.id) ?? false;
+              const selectable = selectionMode && isPending;
+              return (
+                <TableRow
+                  key={order.id}
+                  className={`diet-admin-row${selectable ? " is-selectable" : ""}${isSelected ? " is-selected" : ""}`}
+                  role={selectionMode ? undefined : "link"}
+                  tabIndex={selectionMode && !selectable ? -1 : 0}
+                  aria-label={
+                    selectionMode
+                      ? selectable
+                        ? `주문 ${order.id} 선택 토글`
+                        : `주문 ${order.id} (선택 불가)`
+                      : `주문 ${order.id} 상세`
                   }
-                }}
-              >
-                {/* ID 셀 — 풀 ID는 Tooltip(B3). Link는 시맨틱 보강용으로 두되 Tab 순서에서 제외. */}
-                <TableCell className="diet-admin-td-id">
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Link
-                          href={`/admin/orders/${order.id}`}
-                          className="diet-admin-row-link"
-                          tabIndex={-1}
-                          aria-hidden="true"
-                        >
-                          {shortId(order.id)}
-                        </Link>
-                      }
-                    />
-                    <TooltipContent>{order.id}</TooltipContent>
-                  </Tooltip>
-                </TableCell>
-                <TableCell className="diet-admin-td-name">{order.projectName}</TableCell>
-                <TableCell className="diet-admin-td-range tabular-nums">
-                  {formatPeriod(order.rangeStart, order.rangeEnd)} ·{" "}
-                  {totalDays(order.rangeStart, order.rangeEnd)}일
-                </TableCell>
-                <TableCell className="diet-admin-td-status">
-                  <OrderStatusBadge status={order.status} />
-                </TableCell>
-                <TableCell className="diet-admin-td-created tabular-nums">
-                  {formatCreatedAt(order.createdAt)}
-                </TableCell>
-              </TableRow>
-            ))}
+                  aria-selected={selectionMode ? isSelected : undefined}
+                  onClick={() => handleRowAction(order.id, order.status)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleRowAction(order.id, order.status);
+                    }
+                  }}
+                >
+                  {selectionMode && (
+                    <TableCell className="diet-admin-td-check">
+                      {isPending ? (
+                        <input
+                          type="checkbox"
+                          className="diet-admin-row-check"
+                          checked={isSelected}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            onToggle?.(order.id);
+                          }}
+                          // 행 클릭이 같은 결과를 만드므로 onClick 버블링 방지.
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`주문 ${order.id} 선택`}
+                        />
+                      ) : (
+                        // non-pending 행은 빈 셀(정렬 유지)
+                        <span aria-hidden="true">—</span>
+                      )}
+                    </TableCell>
+                  )}
+                  <TableCell className="diet-admin-td-id">
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          selectionMode ? (
+                            <span className="diet-admin-row-link">
+                              {shortId(order.id)}
+                            </span>
+                          ) : (
+                            <Link
+                              href={`/admin/orders/${order.id}`}
+                              className="diet-admin-row-link"
+                              tabIndex={-1}
+                              aria-hidden="true"
+                            >
+                              {shortId(order.id)}
+                            </Link>
+                          )
+                        }
+                      />
+                      <TooltipContent>{order.id}</TooltipContent>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell className="diet-admin-td-name">{order.projectName}</TableCell>
+                  <TableCell className="diet-admin-td-range tabular-nums">
+                    {formatPeriod(order.rangeStart, order.rangeEnd)} ·{" "}
+                    {totalDays(order.rangeStart, order.rangeEnd)}일
+                  </TableCell>
+                  <TableCell className="diet-admin-td-status">
+                    <OrderStatusBadge status={order.status} />
+                  </TableCell>
+                  <TableCell className="diet-admin-td-created tabular-nums">
+                    {formatCreatedAt(order.createdAt)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
