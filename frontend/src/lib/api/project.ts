@@ -11,20 +11,13 @@ import type {
   CreateProjectInput,
   UpdateProjectInput,
 } from "@/lib/types/project-form";
-import { apiFetch, BusinessError } from "./client";
+import { apiFetch } from "./client";
 
 // `GET /projects/active` — 활성 프로젝트 단건 또는 null.
-// 백엔드는 활성 없으면 404 NO_ACTIVE_PROJECT를 던지므로 catch해서 null로 매핑 (NoActive 분기).
+// 백엔드가 "활성 책 없음 = 정상 상태"로 200 + null 응답하도록 변경되어 try/catch 불필요.
 export async function getActiveProject(): Promise<Project | null> {
-  try {
-    const res = await apiFetch("/projects/active");
-    return (await res.json()) as Project;
-  } catch (err) {
-    if (err instanceof BusinessError && err.code === "NO_ACTIVE_PROJECT") {
-      return null;
-    }
-    throw err;
-  }
+  const res = await apiFetch("/projects/active");
+  return (await res.json()) as Project | null;
 }
 
 // `GET /projects/{id}` — 03-history·05-entry·06-edit 진입 prefill
@@ -33,21 +26,14 @@ export async function getProject(id: string): Promise<Project> {
   return (await res.json()) as Project;
 }
 
-// `GET /projects/{id}/entries/{date}` — 특정 날짜 단건. 404(ENTRY_NOT_FOUND)면 null (EmptyDate 분기).
+// `GET /projects/{id}/entries/{date}` — 특정 날짜 단건. entry 없으면 백엔드가 200 + null 응답 (EmptyDate 분기).
 // api/entry.ts:getEntry와 동일 동작 — 두 함수가 같은 라우트를 쓰므로 동작 정합 필수.
 export async function getEntry(
   projectId: string,
   date: string,
 ): Promise<DailyEntry | null> {
-  try {
-    const res = await apiFetch(`/projects/${projectId}/entries/${date}`);
-    return (await res.json()) as DailyEntry;
-  } catch (err) {
-    if (err instanceof BusinessError && err.code === "ENTRY_NOT_FOUND") {
-      return null;
-    }
-    throw err;
-  }
+  const res = await apiFetch(`/projects/${projectId}/entries/${date}`);
+  return (await res.json()) as DailyEntry | null;
 }
 
 // `GET /projects/{id}/calendar?month=YYYY-MM` — 월별 마커

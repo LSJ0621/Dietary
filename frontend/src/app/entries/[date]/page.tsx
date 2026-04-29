@@ -52,7 +52,7 @@ async function EntryShellWithFetch({
   project: Project;
   date: string;
 }) {
-  // 404(ENTRY_NOT_FOUND)는 getEntry가 null로 매핑 — 데이터 없는 날 NewEntry 분기.
+  // 백엔드 GET /entries/{date} 가 200 + null 로 응답 → null 이면 NewEntry 분기.
   // 그 외 에러는 swallow하지 않고 throw해 Next error.tsx로 흘려야 사용자가 인지 가능.
   const entry = await getEntry(project.id, date);
   return (

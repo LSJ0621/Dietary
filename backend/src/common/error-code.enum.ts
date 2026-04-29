@@ -17,7 +17,7 @@ export enum ErrorCode {
   FILE_TOO_LARGE = 'FILE_TOO_LARGE',
 
   // 자원 미존재 (404)
-  NO_ACTIVE_PROJECT = 'NO_ACTIVE_PROJECT',
+  // NO_ACTIVE_PROJECT는 의도적으로 제거됨 — "활성 책 없음"은 정상 상태(200+null)로 분기.
   PROJECT_NOT_FOUND = 'PROJECT_NOT_FOUND',
   ENTRY_NOT_FOUND = 'ENTRY_NOT_FOUND',
   ORDER_NOT_FOUND = 'ORDER_NOT_FOUND',

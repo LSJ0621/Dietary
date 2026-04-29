@@ -50,7 +50,8 @@ async function EntryShellWithFetch({
   project: Project;
   date: string;
 }) {
-  // 404(ENTRY_NOT_FOUND)는 getEntry가 null로 매핑 — 그 외 에러는 throw해 error.tsx 경로.
+  // 백엔드 GET /entries/{date} 가 200 + null 로 응답 → null 이면 EmptyDate/NewEntry 분기.
+  // 그 외 에러는 throw해 error.tsx 경로로 노출.
   const entry = await getEntry(project.id, date);
   return (
     <div className="diet-entry-page">

@@ -152,18 +152,19 @@
 ### 3. 단일 기록 조회
 
 - **메서드 · 경로**: `GET /projects/:projectId/entries/:date`
-- **설명**: 특정 날짜 기록과 끼니 4슬롯을 함께 반환.
+- **설명**: 특정 날짜 기록과 끼니 4슬롯을 함께 반환. 해당 날짜 기록이 없으면 `null`.
 
 **성공 응답** — `200 OK`
 
-#1 upsert와 동일한 구조 (`meals` 포함).
+#1 upsert와 동일한 구조 (`meals` 포함). **해당 날짜에 기록이 없으면 응답 본문은 `null`** — "그날 안 적은 게 정상 상태"이므로 404 throw 하지 않는다(콘솔 노이즈 제거 + 의미 정합). 프론트는 `null`을 받으면 EmptyDate 분기(02-project 우측 패널 빈 상태) 또는 NewEntry 분기(05-entry 빈 폼)로 진입.
+
+> mutation(#1 PUT, #4 DELETE)는 `ENTRY_NOT_FOUND`를 그대로 사용한다 — GET 분기만 변경.
 
 **에러**
 
 | 상태 | code | 조건 |
 |------|------|------|
-| 404 | `PROJECT_NOT_FOUND` | 프로젝트 없음 |
-| 404 | `ENTRY_NOT_FOUND` | 해당 날짜 기록 없음 |
+| 404 | `PROJECT_NOT_FOUND` | 프로젝트 없음 (URL 오입력 시나리오 — 그대로 유지) |
 
 ---
 

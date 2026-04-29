@@ -57,8 +57,9 @@ export class ProjectController {
 
   // 3. GET /projects/active
   // 정적 경로는 :id 보다 먼저 선언해야 라우팅이 충돌 없이 매칭됨.
+  // 응답은 nullable — "활성 책 없음"이 정상 상태라 200 + null 반환 (NO_ACTIVE_PROJECT throw 폐지).
   @Get('active')
-  findActive(): Promise<ProjectResponseDto> {
+  findActive(): Promise<ProjectResponseDto | null> {
     return this.service.findActive();
   }
 

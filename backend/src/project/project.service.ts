@@ -184,17 +184,20 @@ export class ProjectService {
 
   // ─────────────────────────── 3. 활성 단건 ───────────────────────────
 
-  async findActive(): Promise<ProjectResponseDto> {
+  /**
+   * 활성 프로젝트 단건 조회.
+   *
+   * "활성 책 없음"은 정상 상태(첫 진입·종료 직후·새 책 시작 전)이므로
+   * 404 throw 대신 200 + null 로 반환한다 — 콘솔 노이즈 제거 + 의미 정합.
+   * 호출 시 endDate 가 이미 지난 active 가 있다면 lazy 전이(active→completed) 후 null 반환.
+   */
+  async findActive(): Promise<ProjectResponseDto | null> {
     const active = await this.prisma.project.findFirst({
       where: { status: ProjectStatus.active, deletedAt: null },
     });
 
     if (!active) {
-      throw new BusinessException(
-        ErrorCode.NO_ACTIVE_PROJECT,
-        404,
-        '활성 프로젝트가 없습니다.',
-      );
+      return null;
     }
 
     // T1-2 — 종료일이 이미 지났다면 즉시 completed 로 전이하고 "활성 없음" 반환
@@ -203,11 +206,7 @@ export class ProjectService {
         where: { id: active.id },
         data: { status: ProjectStatus.completed },
       });
-      throw new BusinessException(
-        ErrorCode.NO_ACTIVE_PROJECT,
-        404,
-        '활성 프로젝트가 없습니다.',
-      );
+      return null;
     }
 
     return toProjectResponse(active);

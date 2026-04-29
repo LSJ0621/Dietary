@@ -150,17 +150,17 @@ describe('unit: ProjectService', () => {
       jest.setSystemTime(new Date('2026-05-01T12:34:56.000Z'));
     });
 
-    it('GET /projects/active — endDate < today 이면 completed 로 update 후 NO_ACTIVE_PROJECT(404)', async () => {
+    it('GET /projects/active — endDate < today 이면 completed 로 update 후 null 반환 (200)', async () => {
+      // "활성 책 없음 = 정상 상태"라 더는 throw 하지 않는다 — null + lazy 전이만 검증.
       prisma.project.findFirst.mockResolvedValue(baseProject); // active + 어제 끝남
       prisma.project.update.mockResolvedValue({
         ...baseProject,
         status: ProjectStatus.completed,
       });
 
-      await expect(service.findActive()).rejects.toMatchObject({
-        code: ErrorCode.NO_ACTIVE_PROJECT,
-      });
+      const res = await service.findActive();
 
+      expect(res).toBeNull();
       // 실제로 lazy 전이가 일어났는지 확인
       expect(prisma.project.update).toHaveBeenCalledWith({
         where: { id: 'cuid_p1' },
@@ -216,18 +216,23 @@ describe('unit: ProjectService', () => {
 
       const res = await service.findActive();
 
-      expect(res.id).toBe('cuid_p1');
-      expect(res.status).toBe('active');
+      // findActive 가 nullable 시그니처라 좁히기 후 검증
+      expect(res).not.toBeNull();
+      expect(res!.id).toBe('cuid_p1');
+      expect(res!.status).toBe('active');
       // lazy 전이 트리거 안 됨
       expect(prisma.project.update).not.toHaveBeenCalled();
     });
 
-    it('활성 프로젝트가 없으면 NO_ACTIVE_PROJECT(404)', async () => {
+    it('활성 프로젝트가 없으면 200 + null (콘솔 노이즈 제거 — 정상 상태)', async () => {
+      // 첫 진입·종료 직후·새 책 시작 전은 "활성 없음 = 정상".
+      // 더는 NO_ACTIVE_PROJECT throw 하지 않고 null 을 반환해야 한다 (RED-first).
       prisma.project.findFirst.mockResolvedValue(null);
 
-      await expect(service.findActive()).rejects.toMatchObject({
-        code: ErrorCode.NO_ACTIVE_PROJECT,
-      });
+      const res = await service.findActive();
+
+      expect(res).toBeNull();
+      expect(prisma.project.update).not.toHaveBeenCalled();
     });
   });
 

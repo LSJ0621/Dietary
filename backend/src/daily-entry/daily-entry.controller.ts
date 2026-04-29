@@ -50,11 +50,13 @@ export class DailyEntryController {
   }
 
   // 3. GET /projects/:projectId/entries/:date
+  // 응답은 nullable — "그날 안 적은 게 정상 상태"라 entry 부재 시 200 + null 반환
+  // (ENTRY_NOT_FOUND throw 폐지). PUT/DELETE 는 ENTRY_NOT_FOUND 유지.
   @Get(':date')
   findOne(
     @Param('projectId') projectId: string,
     @Param('date') date: string,
-  ): Promise<DailyEntryResponseDto> {
+  ): Promise<DailyEntryResponseDto | null> {
     return this.service.findOne(projectId, date);
   }
 

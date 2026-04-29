@@ -352,17 +352,32 @@ describe('unit: DailyEntryService', () => {
 
       const res = await service.findOne('cuid_p1', '2026-04-20');
 
-      expect(res.meals).toHaveLength(1);
-      expect(res.meals[0]).not.toHaveProperty('dailyEntryId');
-      expect(res.meals[0]).not.toHaveProperty('deletedAt');
+      // findOne 이 nullable 시그니처라 좁히기 후 검증
+      expect(res).not.toBeNull();
+      expect(res!.meals).toHaveLength(1);
+      expect(res!.meals[0]).not.toHaveProperty('dailyEntryId');
+      expect(res!.meals[0]).not.toHaveProperty('deletedAt');
     });
 
-    it('기록 없으면 ENTRY_NOT_FOUND(404)', async () => {
+    it('기록 없으면 200 + null (그날 안 적은 게 정상 상태 — 콘솔 노이즈 제거)', async () => {
+      // GET 분기에서 ENTRY_NOT_FOUND throw 폐지. 200 + null 로 EmptyDate 분기.
+      // PUT/DELETE 의 ENTRY_NOT_FOUND 동작은 그대로 유지됨(아래 remove describe 참조).
       prisma.project.findFirst.mockResolvedValue(baseProject);
       prisma.dailyEntry.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('cuid_p1', '2026-04-20')).rejects.toMatchObject({
-        code: ErrorCode.ENTRY_NOT_FOUND,
+      const res = await service.findOne('cuid_p1', '2026-04-20');
+
+      expect(res).toBeNull();
+    });
+
+    it('잘못된 projectId 는 PROJECT_NOT_FOUND(404) 유지', async () => {
+      // 책 ID 자체가 잘못된 경우는 여전히 404 — URL 오입력 시나리오라 의미 정합 유지.
+      prisma.project.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.findOne('cuid_does_not_exist', '2026-04-20'),
+      ).rejects.toMatchObject({
+        code: ErrorCode.PROJECT_NOT_FOUND,
       });
     });
   });

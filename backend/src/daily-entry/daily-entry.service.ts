@@ -191,7 +191,17 @@ export class DailyEntryService {
 
   // ─────────────────────────── 3. 단건 ───────────────────────────
 
-  async findOne(projectId: string, dateParam: string): Promise<DailyEntryResponseDto> {
+  /**
+   * 특정 날짜의 단일 기록 조회.
+   *
+   * "그날 안 적은 게 정상 상태"이므로 entry 부재 시 404 throw 대신 200 + null 반환 —
+   * 콘솔 노이즈 제거 + 의미 정합. 잘못된 projectId 는 PROJECT_NOT_FOUND(404) 그대로 유지.
+   * mutation(PUT/DELETE) 분기는 ENTRY_NOT_FOUND throw 동작 변경 X.
+   */
+  async findOne(
+    projectId: string,
+    dateParam: string,
+  ): Promise<DailyEntryResponseDto | null> {
     await this.requireActiveProject(projectId);
     const dateOnly = parseDateOnly(dateParam);
 
@@ -205,11 +215,7 @@ export class DailyEntryService {
       },
     });
     if (!entry) {
-      throw new BusinessException(
-        ErrorCode.ENTRY_NOT_FOUND,
-        404,
-        '해당 날짜의 기록을 찾을 수 없습니다.',
-      );
+      return null;
     }
     return toDailyEntryResponse(entry);
   }
