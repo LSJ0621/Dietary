@@ -81,6 +81,15 @@ export async function apiFetch(
   return res;
 }
 
+// 200 응답 + 빈 본문(Content-Length: 0)을 null로 안전 변환.
+// NestJS controller가 `return null` 시 Express가 빈 본문을 보내는데,
+// `Response.json()`이 빈 문자열에 SyntaxError를 던져 호출자가 fetch 실패로 오인.
+// "데이터 없음 = 정상 시나리오"인 GET endpoint(getActiveProject·getEntry)에서 사용.
+export async function readJsonOrNull<T>(res: Response): Promise<T | null> {
+  const text = await res.text();
+  return text ? (JSON.parse(text) as T) : null;
+}
+
 // 표준 envelope의 예약 필드 — 나머지를 detail로 추출하기 위한 화이트리스트.
 const RESERVED_ENVELOPE_KEYS = new Set([
   "statusCode",

@@ -11,13 +11,13 @@ import type {
   CreateProjectInput,
   UpdateProjectInput,
 } from "@/lib/types/project-form";
-import { apiFetch } from "./client";
+import { apiFetch, readJsonOrNull } from "./client";
 
 // `GET /projects/active` — 활성 프로젝트 단건 또는 null.
 // 백엔드가 "활성 책 없음 = 정상 상태"로 200 + null 응답하도록 변경되어 try/catch 불필요.
 export async function getActiveProject(): Promise<Project | null> {
   const res = await apiFetch("/projects/active");
-  return (await res.json()) as Project | null;
+  return readJsonOrNull<Project>(res);
 }
 
 // `GET /projects/{id}` — 03-history·05-entry·06-edit 진입 prefill
@@ -33,7 +33,7 @@ export async function getEntry(
   date: string,
 ): Promise<DailyEntry | null> {
   const res = await apiFetch(`/projects/${projectId}/entries/${date}`);
-  return (await res.json()) as DailyEntry | null;
+  return readJsonOrNull<DailyEntry>(res);
 }
 
 // `GET /projects/{id}/calendar?month=YYYY-MM` — 월별 마커

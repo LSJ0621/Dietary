@@ -11,7 +11,7 @@ import type {
   EntryFormBody,
   MealImageUploadResponse,
 } from "@/lib/types/entry-form";
-import { apiFetch } from "./client";
+import { apiFetch, readJsonOrNull } from "./client";
 
 // 진입 시 단건 조회. entry 없으면 백엔드가 200 + null 응답 (NewEntry 분기).
 // 02-project의 getEntry와 같은 시그니처 — 동일 함수로 묶지 않은 이유: 05-entry는 form 도메인 결합.
@@ -20,7 +20,7 @@ export async function getEntry(
   date: string,
 ): Promise<DailyEntry | null> {
   const res = await apiFetch(`/projects/${projectId}/entries/${date}`);
-  return (await res.json()) as DailyEntry | null;
+  return readJsonOrNull<DailyEntry>(res);
 }
 
 // 멱등 upsert — 본문은 EntryFormBody. 빈 본문은 클라이언트에서 막지만,
