@@ -1,3 +1,8 @@
+// 시작 시 .env 로드 — host에서 npm run start:dev로 직접 실행 시 process.env 주입.
+// docker compose 환경은 env_file/environment로 주입되므로 dotenv가 덮어쓰지 않음 (override: false 기본).
+// PrismaClient는 런타임에 process.env.DATABASE_URL을 직접 읽으므로 NestFactory.create 전에 로드 필수.
+import 'dotenv/config';
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';

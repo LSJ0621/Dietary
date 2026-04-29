@@ -1,0 +1,17 @@
+{
+  "name": "sweetbook-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SweetBook 모노레포 루트 — backend·frontend 동시 실행 헬퍼.",
+  "scripts": {
+    "dev": "concurrently -n be,fe -c blue,green \"npm:dev:be\" \"npm:dev:fe\"",
+    "dev:be": "cd backend && npm run start:dev",
+    "dev:fe": "cd frontend && npm run dev",
+    "db:up": "docker-compose up -d postgres",
+    "db:down": "docker-compose stop postgres",
+    "stop:docker-app": "docker-compose stop frontend backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
