@@ -103,6 +103,7 @@ export function AdminOrdersTable({
               <TableHead scope="col" className="diet-admin-th-id">ID</TableHead>
               <TableHead scope="col" className="diet-admin-th-name">프로젝트명</TableHead>
               <TableHead scope="col" className="diet-admin-th-range">기간</TableHead>
+              <TableHead scope="col" className="diet-admin-th-quantity">수량</TableHead>
               <TableHead scope="col" className="diet-admin-th-status">상태</TableHead>
               <TableHead scope="col" className="diet-admin-th-created">생성일</TableHead>
             </TableRow>
@@ -182,6 +183,9 @@ export function AdminOrdersTable({
                   <TableCell className="diet-admin-td-range tabular-nums">
                     {formatPeriod(order.rangeStart, order.rangeEnd)} ·{" "}
                     {totalDays(order.rangeStart, order.rangeEnd)}일
+                  </TableCell>
+                  <TableCell className="diet-admin-td-quantity tabular-nums">
+                    {order.quantity}권
                   </TableCell>
                   <TableCell className="diet-admin-td-status">
                     <OrderStatusBadge status={order.status} />

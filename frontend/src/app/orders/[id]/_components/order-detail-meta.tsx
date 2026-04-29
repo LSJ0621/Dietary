@@ -11,6 +11,7 @@
 // 주문 상세는 status·createdAt 노출, history는 둘 다 미노출.
 // 백 링크 텍스트도 호출자가 정한다.
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
@@ -27,9 +28,13 @@ interface Props {
   // 옵셔널 — history에선 미전달해 뱃지·접수일 줄을 숨긴다.
   status?: OrderStatus;
   createdAt?: string;
+  // 주문 권수 — /orders/[id]에서만 전달. /history/[id](프로젝트 회상)에서는 미전달.
+  quantity?: number;
   // 백 링크 — 미전달 시 주문 상세 기본값 유지(/orders).
   backHref?: string;
   backLabel?: string;
+  // 백 링크 행의 **오른쪽 끝**에 붙는 보조 액션. /history 회상 화면이 "이 책 주문하기" CTA를 여기 둔다.
+  headerAction?: ReactNode;
 }
 
 // "4월 25일 17:33 접수" — KST 표시 (BE-AD7 정정).
@@ -56,8 +61,10 @@ export function OrderDetailMeta({
   rangeEnd,
   status,
   createdAt,
+  quantity,
   backHref = "/orders",
   backLabel = "주문 내역으로",
+  headerAction,
 }: Props) {
   // 02-project A4 회귀 방지 패턴 — null이면 placeholder 분기, 좁힘 변수.
   const coverSrc = imageUrl(cover.coverSourcePath);
@@ -72,10 +79,15 @@ export function OrderDetailMeta({
 
   return (
     <header className="diet-admin-detail-header">
-      <Link href={backHref} className="diet-admin-back-link">
-        <ArrowLeft size={14} strokeWidth={1.7} />
-        {backLabel}
-      </Link>
+      <div className="diet-admin-detail-back-row">
+        <Link href={backHref} className="diet-admin-back-link">
+          <ArrowLeft size={14} strokeWidth={1.7} />
+          {backLabel}
+        </Link>
+        {headerAction && (
+          <div className="diet-admin-detail-back-row-action">{headerAction}</div>
+        )}
+      </div>
 
       <div className="diet-admin-detail-meta">
         <div className="diet-admin-detail-cover">
@@ -107,6 +119,11 @@ export function OrderDetailMeta({
           <p className="diet-admin-detail-period tabular-nums">
             {cover.period}
           </p>
+          {quantity !== undefined && (
+            <p className="diet-admin-detail-quantity tabular-nums">
+              {quantity}권
+            </p>
+          )}
           {createdAt && (
             <p className="diet-admin-detail-received">
               {formatReceivedAt(createdAt)}

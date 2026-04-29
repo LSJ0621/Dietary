@@ -28,9 +28,15 @@ import {
  *  - docs/spec/manifest-schema.md §2 (전체 스키마), §4 (파일명 규칙), §5 (변환 규약)
  *  - docs/erd/04-order.md §3.2 (이미지 경로 이중 표현)
  */
-export function buildManifest(orderId: string, snapshot: OrderSnapshot): Manifest {
+export function buildManifest(
+  orderId: string,
+  quantity: number,
+  snapshot: OrderSnapshot,
+): Manifest {
   return {
     orderId,
+    // 본체 컬럼 — snapshot 외부에서 주입(ADR-0005 불변 정책 유지)
+    quantity,
     // orderMetadata 는 snapshot 그대로 — 키·값 동일 (spec §5 패스스루)
     orderMetadata: snapshot.orderMetadata,
     bookStructure: snapshot.bookStructure,

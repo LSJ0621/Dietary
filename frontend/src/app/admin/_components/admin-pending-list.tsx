@@ -192,6 +192,9 @@ export function AdminPendingList({
                   <div className="diet-admin-pending-project">
                     {item.projectName}
                   </div>
+                  <div className="diet-admin-pending-quantity tabular-nums">
+                    {item.quantity}권
+                  </div>
                 </div>
                 <div className="diet-admin-pending-time">
                   {formatCreatedAt(item.createdAt)}

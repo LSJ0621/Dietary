@@ -55,7 +55,7 @@ export function OrderCard({ order }: Props) {
       </div>
       <div className="diet-orders-row-line is-secondary">
         <span className="diet-orders-row-period tabular-nums">
-          {formatPeriod(order.rangeStart, order.rangeEnd)} · {total}일
+          {formatPeriod(order.rangeStart, order.rangeEnd)} · {total}일 · {order.quantity}권
         </span>
         <span className="diet-orders-row-received tabular-nums">
           {formatReceivedShort(order.createdAt)}

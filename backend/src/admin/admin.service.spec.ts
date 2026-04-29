@@ -74,6 +74,7 @@ describe('unit: AdminService', () => {
     projectId: 'cuid_p1',
     rangeStart: new Date('2026-02-01T00:00:00.000Z'),
     rangeEnd: new Date('2026-04-30T00:00:00.000Z'),
+    quantity: 1,
     status: OrderStatus.pending,
     processingAt: null,
     completedAt: null,
@@ -139,6 +140,7 @@ describe('unit: AdminService', () => {
         projectName: '2026 봄 다이어트',
         rangeStart: '2026-02-01',
         rangeEnd: '2026-04-30',
+        quantity: 1,
         status: 'pending',
         createdAt: '2026-04-25T01:00:00.000Z',
         lastExportFailureCode: null,
@@ -245,6 +247,7 @@ describe('unit: AdminService', () => {
       expect(res.projectId).toBe('cuid_p1');
       expect(res.rangeStart).toBe('2026-02-01');
       expect(res.rangeEnd).toBe('2026-04-30');
+      expect(res.quantity).toBe(1);
       expect(res.status).toBe('pending');
       expect(res.processingAt).toBeNull();
       expect(res.completedAt).toBeNull();

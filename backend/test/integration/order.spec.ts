@@ -165,4 +165,31 @@ describe('integration: Order', () => {
       expect(snap.dailyPages[0].meals.breakfast.calories).toBe(480);
     });
   });
+
+  // ─────────────────────────── quantity 컬럼 — 본체 저장 ───────────────────────────
+
+  describe('quantity — 본체 컬럼이 정수로 그대로 저장', () => {
+    it('quantity 미지정 시 default 1, 지정 시 그대로 저장', async () => {
+      const project = await integrationPrisma.project.create({
+        data: buildProject(),
+      });
+      // 미지정 — schema default 적용
+      const o1 = await integrationPrisma.order.create({
+        data: buildOrder({ projectId: project.id, status: 'cancelled' }),
+      });
+      // 지정
+      const o2 = await integrationPrisma.order.create({
+        data: buildOrder({ projectId: project.id, quantity: 7 }),
+      });
+
+      const refetched1 = await integrationPrisma.order.findUnique({
+        where: { id: o1.id },
+      });
+      const refetched2 = await integrationPrisma.order.findUnique({
+        where: { id: o2.id },
+      });
+      expect(refetched1!.quantity).toBe(1);
+      expect(refetched2!.quantity).toBe(7);
+    });
+  });
 });

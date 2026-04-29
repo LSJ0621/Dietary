@@ -49,6 +49,7 @@
 | `projectId` | string (cuid) | ✓ | 대상 프로젝트 ID |
 | `rangeStart` | string (YYYY-MM-DD) | ✓ | 구간 시작일. 프로젝트 `startDate` 이상 |
 | `rangeEnd` | string (YYYY-MM-DD) | ✓ | 구간 종료일. 프로젝트 `endDate` 이하, `rangeStart` 이상 |
+| `quantity` | integer (≥1) | — | 주문 권수. 생략 시 1. 자유 입력(상한 없음). **본체 컬럼** — snapshot에는 박제하지 않음(ADR-0005·ADR-0007) |
 
 **성공 응답** — `201 Created`
 
@@ -58,6 +59,7 @@
   "projectId": "clx1abc...",
   "rangeStart": "2026-02-01",
   "rangeEnd": "2026-04-30",
+  "quantity": 1,
   "status": "pending",
   "processingAt": null,
   "completedAt": null,
@@ -136,6 +138,7 @@
       "coverThumbnailPath": "data/images/cover-spring.jpg",
       "rangeStart": "2026-02-01",
       "rangeEnd": "2026-04-30",
+      "quantity": 1,
       "status": "pending",
       "createdAt": "2026-04-25T01:00:00.000Z"
     }
@@ -286,6 +289,7 @@
 | `projectId` | string (cuid) | ✗ | 소속 프로젝트 |
 | `rangeStart` | string (YYYY-MM-DD) | ✗ | 구간 시작일 |
 | `rangeEnd` | string (YYYY-MM-DD) | ✗ | 구간 종료일 |
+| `quantity` | integer | ✗ | 주문 권수 (≥1, 본체 컬럼) |
 | `status` | enum | ✗ | `pending` \| `processing` \| `completed` \| `cancelled` |
 | `processingAt` | string (ISO 8601) | ✓ | `processing` 도달 시각 |
 | `completedAt` | string (ISO 8601) | ✓ | `completed` 도달 시각 |

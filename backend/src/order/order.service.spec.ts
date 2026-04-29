@@ -73,6 +73,7 @@ describe('unit: OrderService', () => {
     projectId: 'cuid_p1',
     rangeStart: new Date('2026-02-01T00:00:00.000Z'),
     rangeEnd: new Date('2026-04-30T00:00:00.000Z'),
+    quantity: 1,
     status: OrderStatus.pending,
     processingAt: null,
     completedAt: null,
@@ -176,6 +177,51 @@ describe('unit: OrderService', () => {
       expect(passed.orderMetadata).not.toHaveProperty('processingAt');
       expect(passed.orderMetadata).not.toHaveProperty('completedAt');
       expect(passed.orderMetadata).not.toHaveProperty('cancelledAt');
+    });
+  });
+
+  // ─────────────────────────── quantity — 본체 컬럼 ───────────────────────────
+
+  describe('quantity — 주문 수량 본체 컬럼', () => {
+    it('dto.quantity 값을 그대로 DB.create 에 전달, 응답에도 노출', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      prisma.order.findFirst.mockResolvedValue(null);
+      prisma.dailyEntry.findMany.mockResolvedValue([entry1]);
+      prisma.order.create.mockImplementation(async ({ data }: any) =>
+        buildOrderRow({ snapshot: data.snapshot, quantity: data.quantity }),
+      );
+
+      const res = await service.create({
+        projectId: 'cuid_p1',
+        rangeStart: '2026-02-01',
+        rangeEnd: '2026-04-30',
+        quantity: 5,
+      });
+
+      expect(res.quantity).toBe(5);
+      const passed = prisma.order.create.mock.calls[0][0].data;
+      expect(passed.quantity).toBe(5);
+      // snapshot 에는 절대 quantity 박제 X — 본체 컬럼 정책(ADR-0005)
+      expect(passed.snapshot).not.toHaveProperty('quantity');
+      expect(passed.snapshot.orderMetadata).not.toHaveProperty('quantity');
+    });
+
+    it('dto.quantity 생략 시 1로 폴백', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      prisma.order.findFirst.mockResolvedValue(null);
+      prisma.dailyEntry.findMany.mockResolvedValue([entry1]);
+      prisma.order.create.mockImplementation(async ({ data }: any) =>
+        buildOrderRow({ snapshot: data.snapshot, quantity: data.quantity }),
+      );
+
+      const res = await service.create({
+        projectId: 'cuid_p1',
+        rangeStart: '2026-02-01',
+        rangeEnd: '2026-04-30',
+      });
+
+      expect(res.quantity).toBe(1);
+      expect(prisma.order.create.mock.calls[0][0].data.quantity).toBe(1);
     });
   });
 
@@ -391,6 +437,7 @@ describe('unit: OrderService', () => {
         coverThumbnailPath: 'data/images/cover-spring.jpg',
         rangeStart: '2026-02-01',
         rangeEnd: '2026-04-30',
+        quantity: 1,
         status: 'pending',
         createdAt: '2026-04-25T01:00:00.000Z',
       });

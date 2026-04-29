@@ -7,6 +7,8 @@ export interface BuildOrderInput {
   projectId: string;
   rangeStart?: Date;
   rangeEnd?: Date;
+  /** 주문 수량(권). 생략 시 기본 1. */
+  quantity?: number;
   status?: OrderStatusLiteral;
   snapshot?: Record<string, unknown>;
   /** 일괄 ZIP 추출 실패 추적 컬럼 (실패 마크 박제 시드용) */
@@ -39,6 +41,7 @@ export function buildOrder(input: BuildOrderInput) {
     projectId: input.projectId,
     rangeStart: input.rangeStart ?? new Date('2026-01-01'),
     rangeEnd: input.rangeEnd ?? new Date('2026-01-31'),
+    quantity: input.quantity ?? 1,
     status: input.status ?? 'pending',
     snapshot: (input.snapshot ?? EMPTY_SNAPSHOT) as object,
     lastExportFailureCode: input.lastExportFailureCode ?? null,

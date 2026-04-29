@@ -151,7 +151,7 @@ v0.2.5 — 책장 카드 그리드에서 쇼핑몰 톤 가로 리스트로 변�
 | 영역 | 표시 | 출처 |
 |---|---|---|
 | 책 제목 | `projectName` | `GET /orders` `items[].projectName` |
-| 기간 + 일수 | `2026.02.01 ~ 2026.04.30 · N일` | `rangeStart`·`rangeEnd` |
+| 기간 + 일수 + 권수 | `2026.02.01 ~ 2026.04.30 · N일 · M권` | `rangeStart`·`rangeEnd`·`quantity` |
 | 상태 뱃지 | `OrderStatusBadge` 재사용 — 4종(00-layout §6.2) | `status` |
 | 접수일 | `4.25 접수` (한국어 단일 포맷) | `createdAt` |
 | 행 본체 클릭 | `/orders/{id}` | stretched-link 그대로 |
@@ -169,6 +169,7 @@ v0.2.5 — 책장 카드 그리드에서 쇼핑몰 톤 가로 리스트로 변�
 | 책 표지 (4:5) | `cover.coverSourcePath` | API |
 | 책 제목 | `cover.title` | API |
 | 기간 + 일수 | `cover.period` + `summary.totalRecordedDays` | API |
+| 주문 권수 | `N권` (메타 영역, 기간 줄 아래) | `quantity` |
 | "이 책 펼쳐 보기" 보조 링크 | → `/book-preview?projectId={pid}&rangeStart={rs}&rangeEnd={re}` | URL 조립 |
 
 ### 5.6 진행 상황 timeline

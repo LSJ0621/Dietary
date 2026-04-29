@@ -198,6 +198,7 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 | ID | 마지막 6자리 (예: `…1abc23`) — full id는 hover tooltip | `id` |
 | 프로젝트명 | 텍스트 | `projectName` |
 | 기간 | `2026.02.01 ~ 2026.04.30 · 89일` | `rangeStart`·`rangeEnd` |
+| 수량 | `N권` (기간 컬럼 옆) | `quantity` |
 | 상태 | 뱃지 (00-layout §6.2 4종) | `status` |
 | 생성일 | `2026.4.25 17:33` (한국어 단일 포맷) | `createdAt` |
 | 행 클릭 | `/admin/orders/{id}` | stretched-link 또는 `<tr role="link">` |
@@ -213,6 +214,7 @@ Lv3 평가의 핵심 산출물. *"ZIP 내보내기 & 처리 시작"* 원클릭�
 | 주문 ID | `주문 #clxo1abc...` (전체 표시 — 운영자 시점이라 풀 ID OK) | `id` |
 | 책 제목 | `cover.title` | API |
 | 기간 | `cover.period` | API |
+| 주문 권수 | `N권` (기간 줄 아래) | `quantity` |
 | 접수 시각 | `4월 25일 17:33 접수` | `createdAt` |
 
 ### 5.5 진행 상황 timeline (4단계 + 취소 분기)

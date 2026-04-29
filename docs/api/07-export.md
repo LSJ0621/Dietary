@@ -53,6 +53,7 @@
 - ZIP 루트에 `manifest.json` 1개 + `images/` 디렉토리.
 - `manifest.json`은 snapshot에서 키명·이미지 경로를 spec 규칙에 따라 변환한 결과물.
 - 이미지는 ERD `04-order.md §3.2`의 변환 규칙으로 `images/` 안에 재배치된다 (`photoSourcePath` → `photoPath`).
+- `manifest.json` 최상위에는 본체 메타 두 필드가 함께 노출된다: `orderId` (역추적용) · `quantity` (제작 권수, ≥1). 둘 다 snapshot 외부 — Order 본체 컬럼에서 직접 주입되며 ADR-0005 불변 정책을 보존한다 (ADR-0007).
 - `manifest.json`에는 주문의 **상태 정보가 포함되지 않는다** (PRD 07 "상태 정보 비노출 원칙"). `status`·`processingAt`·`completedAt`·`cancelledAt`·`deletedAt`은 모두 제외.
 
 **에러**

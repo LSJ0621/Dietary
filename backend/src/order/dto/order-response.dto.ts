@@ -47,6 +47,8 @@ export interface OrderResponseDto {
   projectId: string;
   rangeStart: string;
   rangeEnd: string;
+  // 주문 수량(권). 본체 컬럼 — snapshot에 박제하지 않음(ADR-0005).
+  quantity: number;
   status: OrderStatus;
   processingAt: string | null;
   completedAt: string | null;
@@ -71,6 +73,7 @@ export interface OrderListItemDto {
   coverThumbnailPath: string | null;
   rangeStart: string;
   rangeEnd: string;
+  quantity: number;
   status: OrderStatus;
   createdAt: string;
 }
@@ -110,6 +113,7 @@ export function toOrderResponse(order: Order, snapshot: OrderSnapshot): OrderRes
     projectId: order.projectId,
     rangeStart: formatDateOnly(order.rangeStart),
     rangeEnd: formatDateOnly(order.rangeEnd),
+    quantity: order.quantity,
     status: order.status,
     processingAt: order.processingAt ? order.processingAt.toISOString() : null,
     completedAt: order.completedAt ? order.completedAt.toISOString() : null,
@@ -134,6 +138,7 @@ export function toOrderListItem(
     coverThumbnailPath: extractCoverThumbnailPath(order.snapshot),
     rangeStart: formatDateOnly(order.rangeStart),
     rangeEnd: formatDateOnly(order.rangeEnd),
+    quantity: order.quantity,
     status: order.status,
     createdAt: order.createdAt.toISOString(),
   };

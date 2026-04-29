@@ -105,7 +105,7 @@ function buildOrderRow(overrides: Partial<any> = {}) {
 
 describe('unit: buildManifest', () => {
   it('T1-8 — 최상위 키가 spec §2 와 일치 (orderId·orderMetadata·bookStructure·cover·dailyPages·summary)', () => {
-    const m = buildManifest('ord_x', makeSnapshot());
+    const m = buildManifest('ord_x', 1, makeSnapshot());
 
     expect(Object.keys(m).sort()).toEqual(
       [
@@ -114,6 +114,7 @@ describe('unit: buildManifest', () => {
         'dailyPages',
         'orderId',
         'orderMetadata',
+        'quantity',
         'summary',
       ].sort(),
     );
@@ -121,9 +122,18 @@ describe('unit: buildManifest', () => {
     expect(m.bookStructure.sections).toEqual(['cover', 'dailyPages', 'summary']);
   });
 
+  it('quantity — 본체 컬럼이 manifest 최상위에 그대로 노출 (snapshot 외부)', () => {
+    const snapshot = makeSnapshot();
+    const m = buildManifest('ord_x', 5, snapshot);
+    expect(m.quantity).toBe(5);
+    // snapshot 안에는 절대 박제 X — ADR-0005 보존
+    expect(m.orderMetadata).not.toHaveProperty('quantity');
+    expect(snapshot.orderMetadata).not.toHaveProperty('quantity');
+  });
+
   it('orderMetadata 패스스루 — snapshot 과 동일 키·값', () => {
     const snapshot = makeSnapshot();
-    const m = buildManifest('ord_x', snapshot);
+    const m = buildManifest('ord_x', 1, snapshot);
 
     expect(m.orderMetadata).toEqual(snapshot.orderMetadata);
     // 상태 정보 노출 금지 — orderMetadata 에 status·*At 없음 (ADR-0005)
@@ -136,6 +146,7 @@ describe('unit: buildManifest', () => {
   it('cover.coverSourcePath → cover.coverImagePath: "images/cover.{ext}"', () => {
     const m = buildManifest(
       'ord_x',
+      1,
       makeSnapshot({
         cover: {
           title: 't',
@@ -153,13 +164,14 @@ describe('unit: buildManifest', () => {
   });
 
   it('coverSourcePath null → coverImagePath null', () => {
-    const m = buildManifest('ord_x', makeSnapshot());
+    const m = buildManifest('ord_x', 1, makeSnapshot());
     expect(m.cover.coverImagePath).toBeNull();
   });
 
   it('photoSourcePath → photoPath: "images/{date}-{slot}.{ext}" + 키 치환', () => {
     const m = buildManifest(
       'ord_x',
+      1,
       makeSnapshot({
         dailyPages: [
           {
@@ -195,6 +207,7 @@ describe('unit: buildManifest', () => {
   it('meal 슬롯 자체가 null → manifest 에서도 null (4슬롯 고정 키 유지)', () => {
     const m = buildManifest(
       'ord_x',
+      1,
       makeSnapshot({
         dailyPages: [
           {
@@ -218,6 +231,7 @@ describe('unit: buildManifest', () => {
   it('meal 은 있지만 photoSourcePath 가 null → photoPath 만 null, 나머지는 패스스루', () => {
     const m = buildManifest(
       'ord_x',
+      1,
       makeSnapshot({
         dailyPages: [
           {
@@ -263,7 +277,7 @@ describe('unit: buildManifest', () => {
         { date: '2026-02-02', weight: 75.3 },
       ],
     };
-    const m = buildManifest('ord_x', makeSnapshot({ summary }));
+    const m = buildManifest('ord_x', 1, makeSnapshot({ summary }));
     expect(m.summary).toEqual(summary);
   });
 
@@ -277,6 +291,7 @@ describe('unit: buildManifest', () => {
     for (const [src, expected] of cases) {
       const m = buildManifest(
         'ord_x',
+        1,
         makeSnapshot({
           cover: {
             title: 't',

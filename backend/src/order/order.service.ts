@@ -116,12 +116,16 @@ export class OrderService {
       createdAt,
     });
 
+    // 수량 — DTO 생략 시 1로 폴백. 본체 컬럼이라 snapshot에는 박제하지 않음(ADR-0005).
+    const quantity = dto.quantity ?? 1;
+
     try {
       const created = await this.prisma.order.create({
         data: {
           projectId: project.id,
           rangeStart,
           rangeEnd,
+          quantity,
           // status 는 Prisma default(pending) 사용
           // snapshot 은 Json 컬럼이라 그대로 전달 (Prisma.InputJsonValue 호환)
           snapshot: snapshot as unknown as Prisma.InputJsonValue,

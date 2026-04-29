@@ -73,6 +73,11 @@ export interface ManifestSummary {
 export interface Manifest {
   /** 파트너 역추적용. snapshot 에는 없고 익스포트 시 주입(spec §3) */
   orderId: string;
+  /**
+   * 책 제작 권수. Order 본체 컬럼이며 snapshot 에는 박제하지 않음(ADR-0005 보존).
+   * 1 이상 정수. 파트너는 이 값으로 동일 콘텐츠를 N 권 제작.
+   */
+  quantity: number;
   orderMetadata: ManifestOrderMetadata;
   bookStructure: { sections: ['cover', 'dailyPages', 'summary'] };
   cover: ManifestCover;

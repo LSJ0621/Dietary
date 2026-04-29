@@ -23,6 +23,7 @@
 | `projectId` | `String` | FK → `Project.id`, NOT NULL | 소속 프로젝트 |
 | `rangeStart` | `Date` | NOT NULL | 주문 대상 구간 시작일 |
 | `rangeEnd` | `Date` | NOT NULL, `>= rangeStart` | 주문 대상 구간 종료일 |
+| `quantity` | `Int` | NOT NULL, 기본값 `1`, `>= 1` | 주문 권수. **본체 컬럼**(snapshot 외부) — ADR-0005 보존 (§3.1). 사용자가 다이얼로그에서 입력한 자연수 |
 | `status` | `OrderStatus` | NOT NULL, 기본값 `pending` | 상태 머신 |
 | `processingAt` | `DateTime?` | nullable | `processing` 전이 시점 |
 | `completedAt` | `DateTime?` | nullable | `completed` 전이 시점 |
@@ -122,6 +123,7 @@ snapshot
 | `status` | 파트너에게 상태 비노출 — ADR-0006 §Decision, [prd/07-export.md](../prd/07-export.md) "상태 정보 비노출 원칙" |
 | `processingAt` / `completedAt` / `cancelledAt` | 상태 전이 타임스탬프는 본체 컬럼에서만 관리. 스냅샷에 들어가면 불변성 원칙과 충돌 |
 | `deletedAt` | 동일 이유 |
+| `quantity` | 책 콘텐츠가 아니라 **주문 처리 메타** — 본체 컬럼에서 관리 (manifest에는 본체에서 별도 주입). [ADR-0007](../adr/0007-order-quantity-as-body-column.md) |
 
 **예외 — `orderMetadata.createdAt` 허용 근거**: `createdAt`은 **레코드 생성 시각** 메타이며 상태 진입 타임스탬프(`pending` 도달 시점)가 **아니다**. 상태 머신은 "이미 생성된 주문이 어떤 진행 단계에 있는가"를 다루는 영역이고, `createdAt`은 그 이전 계층(레코드 탄생) 정보. 따라서 파트너 참고 메타로 노출해도 "상태 비노출" 원칙과 충돌하지 않는다 ([spec §3 "상태 정보 없음"](../spec/manifest-schema.md) · [99-design-notes §3](./99-design-notes.md) 참조).
 
@@ -151,6 +153,7 @@ model Order {
   projectId     String
   rangeStart    DateTime    @db.Date
   rangeEnd      DateTime    @db.Date
+  quantity      Int         @default(1)
   status        OrderStatus @default(pending)
   processingAt  DateTime?
   completedAt   DateTime?

@@ -1,7 +1,7 @@
 // 04-book-preview 화면이 호출하는 API 래퍼.
 
 import type { Order, OrderListResponse, OrderStatus } from "@/lib/types/order";
-import type { Meal, MealSlot } from "@/lib/types/project";
+import type { Meal, MealSlot, Project } from "@/lib/types/project";
 import { MEAL_SLOT_ORDER } from "@/lib/types/project";
 import type {
   OrderPreview,
@@ -9,7 +9,7 @@ import type {
   ProjectOptions,
   SnapshotDailyPage,
 } from "@/lib/types/book-preview";
-import { apiFetch } from "./client";
+import { apiFetch, readJsonOrNull } from "./client";
 
 // 백엔드 snapshot meal 모양(BE-B2). 키명 정합 단일 진실은
 // `backend/src/order/snapshot/order-snapshot.types.ts:SnapshotMeal`.
@@ -83,16 +83,15 @@ export type { BackendSnapshotDailyPage, BackendSnapshotMeal };
 void MEAL_SLOT_ORDER;
 
 // 컨트롤 바 Select용 — 활성 1개 + 종료 N개를 한 번에.
+//
+// `/projects/active`는 활성이 없을 때 200 + 빈 본문(NestJS가 `null`을 그렇게 직렬화).
+// 빈 본문에 .json()을 호출하면 SyntaxError → readJsonOrNull로 안전 변환.
 export async function getProjectOptions(): Promise<ProjectOptions> {
-  // 백엔드: 두 호출을 병렬로
   const [activeRes, completedRes] = await Promise.all([
-    apiFetch("/projects/active").catch(() => null),
+    apiFetch("/projects/active"),
     apiFetch("/projects?status=completed&limit=100"),
   ]);
-  const active =
-    activeRes && activeRes.status !== 404
-      ? await activeRes.json()
-      : null;
+  const active = await readJsonOrNull<Project>(activeRes);
   const completed = await completedRes.json();
   return { active, completed: completed.items ?? completed };
 }
@@ -129,6 +128,8 @@ export async function createOrder(input: {
   projectId: string;
   rangeStart: string;
   rangeEnd: string;
+  // 주문 권수. 백엔드 default 1 — 생략 가능.
+  quantity?: number;
 }): Promise<Order> {
   const res = await apiFetch("/orders", {
     method: "POST",

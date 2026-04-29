@@ -123,7 +123,7 @@ export class ExportService {
     folderPrefix: string,
   ): void {
     const snapshot = order.snapshot as unknown as OrderSnapshot;
-    const manifest = buildManifest(order.id, snapshot);
+    const manifest = buildManifest(order.id, order.quantity, snapshot);
 
     // manifest.json 은 메모리 직렬화 — 작은 텍스트라 압축 효율 무관
     archive.append(stringifyManifest(manifest), {

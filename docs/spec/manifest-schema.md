@@ -30,6 +30,7 @@ order-{orderId}.zip
 ```json
 {
   "orderId": "ord_a1b2c3",
+  "quantity": 1,
   "orderMetadata": {
     "createdAt": "2026-04-24T22:00:00Z",
     "projectId": "proj_x1y2",
@@ -97,6 +98,7 @@ order-{orderId}.zip
 | 필드 | 값의 출처·의미 |
 |------|-------------|
 | `orderId` | 주문 식별자. 파트너가 역추적할 때 사용 |
+| `quantity` | 책 제작 권수 (정수, ≥1). Order 본체 컬럼에서 직접 주입 — snapshot 외부. 동일 콘텐츠를 N권 인쇄. ADR-0007 |
 | `orderMetadata.createdAt` | 주문 생성 시각 (파트너 참고용). 상태 전이 타임스탬프는 포함하지 않음 |
 | `orderMetadata.projectPeriod` | 프로젝트 전체 기간 (`Project.startDate` ~ `Project.endDate`) |
 | `orderMetadata.orderRange` | 주문 시 선택한 책 수록 구간 (프로젝트 기간의 부분 집합 가능) |

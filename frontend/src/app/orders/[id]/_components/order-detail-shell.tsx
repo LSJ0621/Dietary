@@ -76,6 +76,7 @@ export function OrderDetailShell({ order }: Props) {
         rangeEnd={order.rangeEnd}
         status={order.status}
         createdAt={order.createdAt}
+        quantity={order.quantity}
       />
 
       <div className="diet-admin-detail-grid">

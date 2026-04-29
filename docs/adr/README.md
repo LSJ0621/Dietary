@@ -13,6 +13,7 @@
 | [ADR-0004](./0004-frontend-nextjs.md) | 프론트엔드로 Next.js 15.5 선택 | Accepted |
 | [ADR-0005](./0005-order-snapshot-policy.md) | 주문 편집 정책 — 스냅샷 방식 | Accepted |
 | [ADR-0006](./0006-export-format-zip.md) | Lv3 익스포트 포맷 — ZIP (manifest.json + images/) | Accepted |
+| [ADR-0007](./0007-order-quantity-as-body-column.md) | 주문 수량(quantity)은 Order 본체 컬럼 | Accepted |
 
 ## 템플릿
 

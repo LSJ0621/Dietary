@@ -75,6 +75,9 @@ export function AdminOrderMeta({ order }: Props) {
           <p className="diet-admin-detail-period tabular-nums">
             {order.snapshot.cover.period}
           </p>
+          <p className="diet-admin-detail-quantity tabular-nums">
+            {order.quantity}권
+          </p>
           <p className="diet-admin-detail-received">
             {formatReceivedAt(order.createdAt)}
           </p>

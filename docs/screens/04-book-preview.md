@@ -225,6 +225,8 @@ UX 리뷰: "차별화 축 ②(감성적 배치)가 큰 사진이라면 라이트
 │ 2026 봄 다이어트                      │
 │ 2026.02.01 ~ 2026.04.30 · 42일       │
 │                                      │
+│ 수량              [−][  1  ][+] 권    │
+│                                      │
 │ 한 번 주문하면 이 시점의 내용이        │
 │ 그대로 책에 담겨요.                    │
 │                                      │
@@ -232,7 +234,9 @@ UX 리뷰: "차별화 축 ②(감성적 배치)가 큰 사진이라면 라이트
 └──────────────────────────────────────┘
 ```
 
-- "주문하기" 클릭 → `POST /orders` (Server Action) → 성공 시 `/orders/{id}`로 라우팅. 실패는 다이얼로그 내부에 §10 에러 메시지 표시.
+- 수량 입력 — Stepper(− / 숫자 / +). 기본 1, 최소 1, 상한 없음(자유 타이핑 가능).
+- "주문하기" 클릭 → `POST /orders { projectId, rangeStart, rangeEnd, quantity }` (Server Action) → 성공 시 `/orders/{id}`로 라우팅. 실패는 다이얼로그 내부에 §10 에러 메시지 표시.
+- 03-history `/history/{id}`도 같은 다이얼로그를 재사용 — 표지 옆 "이 책 주문하기" CTA에서 진입.
 
 ---
 
@@ -246,7 +250,7 @@ UX 리뷰: "차별화 축 ②(감성적 배치)가 큰 사진이라면 라이트
 | 끼니 사진 | `dailyPage.meals.{slot}.photoSourcePath` | |
 | 끼니 매크로/칼로리 (호버 오버레이) | `dailyPage.meals.{slot}.{carbs,protein,fat,calories}` | 사진 위 오버레이 |
 | 미처리 주문 안내 | `GET /orders?projectId&status=pending` + `&status=processing` 2회 | total > 0이면 §5.5 비활성 |
-| 주문 확정 | `POST /orders` 본문 `{projectId, rangeStart, rangeEnd}` | Server Action |
+| 주문 확정 | `POST /orders` 본문 `{projectId, rangeStart, rangeEnd, quantity?}` | Server Action — `quantity` 미전달 시 백엔드에서 1로 폴백 |
 
 ---
 

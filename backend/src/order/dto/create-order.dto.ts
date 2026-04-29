@@ -1,4 +1,5 @@
-import { IsString, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, IsString, Matches, Min } from 'class-validator';
 
 /**
  * POST /orders 요청 본문 — docs/api/05-order.md §1.
@@ -23,4 +24,11 @@ export class CreateOrderDto {
     message: 'rangeEnd는 YYYY-MM-DD 형식이어야 합니다.',
   })
   rangeEnd!: string;
+
+  // 주문 수량(권). 생략 시 service에서 1로 세팅. 상한 없음.
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'quantity는 정수여야 합니다.' })
+  @Min(1, { message: 'quantity는 1 이상이어야 합니다.' })
+  quantity?: number;
 }

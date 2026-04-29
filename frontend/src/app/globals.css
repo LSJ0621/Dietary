@@ -2779,6 +2779,82 @@
   line-height: 1.55;
 }
 
+/* 주문 권수 stepper — 다이얼로그 본문에 한 행으로. */
+.diet-book-confirm-quantity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.diet-book-confirm-quantity-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.diet-book-confirm-quantity-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid rgba(55, 62, 51, 0.18);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.diet-book-confirm-quantity-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.diet-book-confirm-quantity-btn:hover:not(:disabled) {
+  background: rgba(55, 62, 51, 0.06);
+}
+
+.diet-book-confirm-quantity-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.diet-book-confirm-quantity-input {
+  width: 48px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+  -moz-appearance: textfield;
+}
+
+.diet-book-confirm-quantity-input::-webkit-outer-spin-button,
+.diet-book-confirm-quantity-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.diet-book-confirm-quantity-input:focus {
+  outline: none;
+}
+
+.diet-book-confirm-quantity-suffix {
+  padding-right: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
 .diet-book-confirm-error {
   margin: 4px 0 0;
   padding: 10px 12px;
@@ -4234,6 +4310,14 @@
   font-size: 12px;
 }
 
+.diet-admin-th-quantity,
+.diet-admin-td-quantity {
+  width: 64px;
+  white-space: nowrap;
+  color: #4a4a45;
+  font-size: 12px;
+}
+
 .diet-admin-td-created {
   color: var(--muted-foreground);
   font-size: 12px;
@@ -4346,6 +4430,19 @@
   gap: 18px;
 }
 
+/* back link + 보조 액션을 한 행에 배치 — /history 회상 화면 CTA가 오른쪽 끝에. */
+.diet-admin-detail-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.diet-admin-detail-back-row-action {
+  display: inline-flex;
+  align-items: center;
+}
+
 .diet-admin-back-link {
   display: inline-flex;
   align-items: center;
@@ -4444,6 +4541,13 @@
   font-size: 13px;
 }
 
+.diet-admin-detail-quantity {
+  margin: 2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .diet-admin-detail-received {
   margin: 0;
   color: var(--muted-foreground);
@@ -4490,6 +4594,49 @@
   .diet-admin-detail-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* 03-history 상세 — "이 책 주문하기" CTA. back link 행 오른쪽 끝에 primary 톤으로 노출.
+ * - 어두운 배경(--primary) + 밝은 텍스트로 컨트라스트 확보 (이전 light 톤은 배경에 묻혀 안 보임).
+ * - hover 시 살짝 밝아지고 그림자가 깊어지며, active 시 0.96 scale 피드백.
+ * - hit area: 패딩으로 36px 높이 + 텍스트 영역 합쳐 ~140×36px → 모바일에서도 충분히 큼. */
+.diet-history-order-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow:
+    0 1px 0 0 rgba(0, 0, 0, 0.04),
+    0 1px 2px 0 rgba(0, 0, 0, 0.08);
+  transition-property: background, box-shadow, transform;
+  transition-duration: 140ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.diet-history-order-cta:hover {
+  background: oklch(0.51 0.105 155); /* --primary 보다 한 단계 밝게 */
+  box-shadow:
+    0 1px 0 0 rgba(0, 0, 0, 0.05),
+    0 4px 10px -2px rgba(0, 0, 0, 0.16);
+}
+
+.diet-history-order-cta:active {
+  transform: scale(0.96);
+  transition-duration: 80ms;
+}
+
+.diet-history-order-cta:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 /* ── 카드 공통 (timeline·action·summary·daily-pages) ─────── */
@@ -6238,6 +6385,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.diet-admin-pending-quantity {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
 }
 
 .diet-admin-pending-time {

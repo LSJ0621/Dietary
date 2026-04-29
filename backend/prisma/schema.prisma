@@ -106,6 +106,7 @@ model Order {
   projectId             String
   rangeStart            DateTime    @db.Date
   rangeEnd              DateTime    @db.Date
+  quantity              Int         @default(1)
   status                OrderStatus @default(pending)
   processingAt          DateTime?
   completedAt           DateTime?

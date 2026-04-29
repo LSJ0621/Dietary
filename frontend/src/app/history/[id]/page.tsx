@@ -9,6 +9,7 @@ import { OrderDetailMeta } from "@/app/orders/[id]/_components/order-detail-meta
 import { OrderDetailSummary } from "@/app/orders/[id]/_components/order-detail-summary";
 import { getProject } from "@/lib/api/project";
 import { getPreview } from "@/lib/api/book-preview";
+import { HistoryOrderCta } from "./_components/history-order-cta";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -51,6 +52,8 @@ export default async function HistoryDetailPage({ params }: PageProps) {
               backHref="/history"
               backLabel="히스토리로"
               // status·createdAt 미전달 — 뱃지·접수일 미노출 (회상 화면이므로 주문 상태 무관).
+              // 회상 화면에서 다시 한 권 주문 — back link 행 오른쪽 끝에 primary CTA로 노출.
+              headerAction={<HistoryOrderCta preview={preview} />}
             />
 
             {/* timeline·액션이 없는 1열 레이아웃 — is-single-col modifier로 전환. */}

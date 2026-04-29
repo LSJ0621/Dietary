@@ -16,6 +16,8 @@ export interface AdminOrderResponseDto {
   projectId: string;
   rangeStart: string;
   rangeEnd: string;
+  // 주문 수량(권). 본체 컬럼 — snapshot 외부.
+  quantity: number;
   status: OrderStatus;
   processingAt: string | null;
   completedAt: string | null;
@@ -32,6 +34,7 @@ export interface AdminOrderListItemDto {
   projectName: string;
   rangeStart: string;
   rangeEnd: string;
+  quantity: number;
   status: OrderStatus;
   createdAt: string;
   /** 가장 최근 일괄 ZIP에서 실패한 경우의 ErrorCode. 성공 또는 미시도 시 null. */
@@ -70,6 +73,7 @@ export function toAdminOrderResponse(
     projectId: order.projectId,
     rangeStart: formatDateOnly(order.rangeStart),
     rangeEnd: formatDateOnly(order.rangeEnd),
+    quantity: order.quantity,
     status: order.status,
     processingAt: order.processingAt ? order.processingAt.toISOString() : null,
     completedAt: order.completedAt ? order.completedAt.toISOString() : null,
@@ -89,6 +93,7 @@ export function toAdminOrderListItem(
     projectName: order.project.name,
     rangeStart: formatDateOnly(order.rangeStart),
     rangeEnd: formatDateOnly(order.rangeEnd),
+    quantity: order.quantity,
     status: order.status,
     createdAt: order.createdAt.toISOString(),
     lastExportFailureCode: order.lastExportFailureCode ?? null,

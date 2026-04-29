@@ -28,6 +28,8 @@ export interface OrderListItem {
   status: OrderStatus;
   rangeStart: string; // YYYY-MM-DD
   rangeEnd: string;
+  // 주문 권수 (본체 컬럼)
+  quantity: number;
   createdAt: string; // ISO
 }
 
@@ -56,6 +58,7 @@ export interface Order {
   status: OrderStatus;
   rangeStart: string;
   rangeEnd: string;
+  quantity: number;
   createdAt: string;
 }
 
@@ -70,6 +73,7 @@ export interface OrderDetail {
   projectId: string;
   rangeStart: string;
   rangeEnd: string;
+  quantity: number;
   status: OrderStatus;
   // 상태 전이 타임스탬프 — null이면 아직 도달 X. timeline에 사용.
   processingAt: string | null;

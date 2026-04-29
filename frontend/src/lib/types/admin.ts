@@ -20,6 +20,8 @@ export interface AdminOrderListItem {
   projectName: string;
   rangeStart: string; // YYYY-MM-DD
   rangeEnd: string;
+  // 주문 권수 (본체 컬럼)
+  quantity: number;
   status: OrderStatus;
   createdAt: string; // ISO
   /** 가장 최근 일괄 ZIP에서 실패한 ErrorCode. 성공 또는 미시도 시 null. */
@@ -88,6 +90,7 @@ export interface AdminOrderDetail {
   projectId: string;
   rangeStart: string;
   rangeEnd: string;
+  quantity: number;
   status: OrderStatus;
   // 상태 전이 타임스탬프 — null이면 아직 도달 X. timeline에 사용.
   processingAt: string | null;
