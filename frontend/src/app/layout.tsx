@@ -16,6 +16,11 @@ export const metadata: Metadata = {
     "감정 중심 다이어트 일지. 매일 한 번 몰아쓰는 기록을 한 권의 책으로 남깁니다.",
 };
 
+// 모든 페이지를 매 요청마다 SSR — backend fetch가 build time에 prerender 시도되는 것 차단.
+// (page.tsx 9곳에 개별 force-dynamic 박는 대신 layout 한 곳에 일괄 적용)
+// production build 시 backend가 떠있지 않아 ECONNREFUSED 회귀를 차단.
+export const dynamic = "force-dynamic";
+
 // TooltipProvider는 layout에 두지 않는다.
 // 이유: TooltipProvider 자체가 클라이언트 컴포넌트(use client)라 layout 트리에 끼우면
 // 하위의 useId(=Sidebar) prefix가 SSR/CSR 사이에서 어긋나 hydration mismatch가 발생.

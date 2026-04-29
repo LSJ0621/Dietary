@@ -51,7 +51,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
-      start_period: 10s
+      # 시드(idempotent deleteMany+create)·migrate·Nest 시작·prisma generate까지 충분히 기다리기.
+      # 너무 짧으면 healthcheck failure로 frontend depends_on이 깨짐.
+      start_period: 60s
 
   frontend:
     build:
