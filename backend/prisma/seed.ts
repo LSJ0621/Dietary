@@ -334,14 +334,15 @@ function seedFromDate(iso: string): number {
 }
 
 function pickPattern(seed: number): Pattern {
-  const k = seed % 11;
-  if (k < 4) return 'full';
-  if (k < 6) return 'two';
-  if (k === 6) return 'lunch-only';
-  if (k === 7) return 'macros-null';
-  if (k === 8) return 'no-image';
-  if (k === 9) return 'empty-slot';
-  return 'no-meals';
+  // 시연 다양성과 사진 노출 균형 — 사진 있는 패턴(full/two/empty-slot) 비중 ↑
+  // mock 시절보다 사진 누락이 두드러지는 회귀 정정 (사용자 피드백)
+  const k = seed % 12;
+  if (k < 6) return 'full'; // 50% — 4슬롯 풀 + 사진
+  if (k < 9) return 'two'; // 25% — 2슬롯 + 사진 (breakfast/dinner)
+  if (k === 9) return 'macros-null'; // 8% — 사진 있음 + macros 일부 null
+  if (k === 10) return 'lunch-only'; // 8% — 점심만 시연
+  return 'empty-slot'; // 8% — 2슬롯(lunch/dinner) + 사진
+  // 'no-image'·'no-meals'는 빈도 0 (시연 인상 ↓ — 필요 시 별도 시연용 entry 1~2개 박제 권장)
 }
 
 function pickFoodPhoto(seed: number): string {

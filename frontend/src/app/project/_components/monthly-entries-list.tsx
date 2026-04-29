@@ -53,8 +53,9 @@ export function MonthlyEntriesList({
           {items.map((item) => {
             // imageUrl이 null·undefined를 둘 다 반환할 수 있어 한 번에 string 좁힘.
             // next/image src에 빈 문자열이 들어가면 dev 경고/런타임 에러 — 한 곳에서 가공.
-            const cardImg = item.firstMealImagePath
-              ? imageUrl(item.firstMealImagePath)
+            // BE-P1 firstMeal 객체 모양 사용 (legacy firstMealImagePath 제거 — 평탄화 필드 dead).
+            const cardImg = item.firstMeal?.imagePath
+              ? imageUrl(item.firstMeal.imagePath)
               : null;
             return (
               <li key={item.id}>
