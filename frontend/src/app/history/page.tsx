@@ -10,16 +10,10 @@ import { listCompletedProjects } from "@/lib/api/history";
 import { getActiveProject } from "@/lib/api/project";
 import { HistoryShell } from "./_components/history-shell";
 
-interface PageProps {
-  searchParams: Promise<{ case?: string }>;
-}
-
-export default async function HistoryPage({ searchParams }: PageProps) {
-  const { case: caseId } = await searchParams;
-
+export default async function HistoryPage() {
   // 첫 12건과 활성 여부를 병렬 fetch — Empty 케이스에서 활성 안내 보조 링크 노출 여부 결정
   const [initial, active] = await Promise.all([
-    listCompletedProjects(0, 12, caseId),
+    listCompletedProjects(0, 12),
     getActiveProject(),
   ]);
 
@@ -32,7 +26,7 @@ export default async function HistoryPage({ searchParams }: PageProps) {
           <EmptyState hasActive={active !== null} />
         ) : (
           <div className="diet-content">
-            <HistoryShell initial={initial} caseId={caseId} pageSize={12} />
+            <HistoryShell initial={initial} pageSize={12} />
           </div>
         )}
       </main>

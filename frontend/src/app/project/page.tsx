@@ -7,16 +7,16 @@ import { ProjectSummaryHeader } from "./_components/project-summary-header";
 import { ProjectShell } from "./_components/project-shell";
 
 interface PageProps {
-  searchParams: Promise<{ case?: string; date?: string }>;
+  searchParams: Promise<{ date?: string }>;
 }
 
 // docs/screens/02-project.md — `/project`.
-// RSC에서 활성 프로젝트 1회 fetch + ?case=no-active 분기.
+// RSC에서 활성 프로젝트 1회 fetch.
 // 셸(달력·상세·리스트)은 클라이언트 컴포넌트가 책임.
 
 export default async function ProjectPage({ searchParams }: PageProps) {
-  const { case: caseId, date } = await searchParams;
-  const project = await getActiveProject(caseId);
+  const { date } = await searchParams;
+  const project = await getActiveProject();
 
   return (
     <div className="diet-app-shell">

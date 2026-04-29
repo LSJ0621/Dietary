@@ -25,14 +25,10 @@ export interface ProjectListResponse {
 // ① 본 페이지 목록 + ② active 카운트(`?status=active&limit=1`) +
 // ③ completed 카운트(`?status=completed&limit=1`) 세 호출을 병렬 실행 후 평면화.
 // (limit=1은 페이로드 최소화 — total만 사용)
-//
-// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
 export async function listAllProjects(
   offset = 0,
   limit = 12,
-  _caseId?: string,
 ): Promise<ProjectListResponse> {
-  void _caseId;
   const [pageRes, activeRes, completedRes] = await Promise.all([
     apiFetch(`/projects?limit=${limit}&offset=${offset}`),
     apiFetch(`/projects?status=active&limit=1`),

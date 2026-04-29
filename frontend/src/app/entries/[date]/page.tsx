@@ -13,7 +13,6 @@ import { formatMonthDayWithDow, formatPeriod } from "@/lib/format";
 
 interface PageProps {
   params: Promise<{ date: string }>;
-  searchParams: Promise<{ case?: string }>;
 }
 
 // 날짜가 프로젝트 기간 안에 있는가
@@ -23,14 +22,10 @@ function isInRange(date: string, project: Project): boolean {
 
 // 진입 처리 — 활성 책이 없으면 NoActive 자연 분기, URL date가 기간 밖이면 OutOfRange,
 // 그 외는 정상 진입(EntryFormShell이 NewEntry/EditEntry를 자동 결정).
-export default async function ActiveEntryPage({
-  params,
-  searchParams,
-}: PageProps) {
+export default async function ActiveEntryPage({ params }: PageProps) {
   const { date } = await params;
-  const { case: caseId } = await searchParams;
 
-  const project = await getActiveProject(caseId);
+  const project = await getActiveProject();
 
   return (
     <div className="diet-app-shell">

@@ -83,11 +83,7 @@ export type { BackendSnapshotDailyPage, BackendSnapshotMeal };
 void MEAL_SLOT_ORDER;
 
 // 컨트롤 바 Select용 — 활성 1개 + 종료 N개를 한 번에.
-// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
-export async function getProjectOptions(
-  _caseId?: string,
-): Promise<ProjectOptions> {
-  void _caseId;
+export async function getProjectOptions(): Promise<ProjectOptions> {
   // 백엔드: 두 호출을 병렬로
   const [activeRes, completedRes] = await Promise.all([
     apiFetch("/projects/active").catch(() => null),
@@ -104,14 +100,11 @@ export async function getProjectOptions(
 // `GET /orders/preview?projectId&rangeStart&rangeEnd`
 // 422 EMPTY_ORDER_RANGE / 422 INVALID_RANGE / 422 RANGE_OUT_OF_PROJECT / 404 PROJECT_NOT_FOUND을
 // PreviewResult.ok=false로 정규화 (페이지에서 try/catch 한 번만 잡으면 됨).
-// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
 export async function getPreview(
   projectId: string,
   rangeStart: string,
   rangeEnd: string,
-  _caseId?: string,
 ): Promise<PreviewResult> {
-  void _caseId;
   const url = `/orders/preview?projectId=${encodeURIComponent(projectId)}&rangeStart=${rangeStart}&rangeEnd=${rangeEnd}`;
   try {
     const res = await apiFetch(url);
@@ -146,12 +139,9 @@ export async function createOrder(input: {
 
 // 미처리 주문 여부 — pending + processing 두 번 호출 후 OR.
 // (§5.5 비활성 자리 유지 안내용. status enum 단일이라 두 번 호출 부담 작음.)
-// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
 export async function checkUnprocessedOrders(
   projectId: string,
-  _caseId?: string,
 ): Promise<boolean> {
-  void _caseId;
   const [p, q] = await Promise.all([
     listOrders({ projectId, status: "pending", limit: 1 }),
     listOrders({ projectId, status: "processing", limit: 1 }),

@@ -57,8 +57,6 @@ import { NewBlockedCard } from "./new-blocked-card";
 interface Props {
   // null이면 NewMode, 값 있으면 EditMode
   initialProject: Project | null;
-  // 시연 시나리오 토글 — 백엔드 단일 진실 전환으로 무시되지만 호출 시그니처 호환을 위해 유지.
-  caseId?: string;
 }
 
 const NAME_MAX = 50;
@@ -118,7 +116,7 @@ function pickBackPath(project: Project | null): string {
   }
 }
 
-export function ProjectFormShell({ initialProject, caseId }: Props) {
+export function ProjectFormShell({ initialProject }: Props) {
   const router = useRouter();
   const mode: "new" | "edit" = initialProject ? "edit" : "new";
 
@@ -235,7 +233,7 @@ export function ProjectFormShell({ initialProject, caseId }: Props) {
             toast.info("바뀐 내용이 없어요.");
             return;
           }
-          const updated = await updateProject(initialProject.id, body, caseId);
+          const updated = await updateProject(initialProject.id, body);
           toast.success("책을 수정했어요.");
           // 활성 → /project, 종료 → /history/{id} (§2 이탈 표)
           navigateTo(
@@ -262,7 +260,6 @@ export function ProjectFormShell({ initialProject, caseId }: Props) {
       values,
       initial,
       initialProject,
-      caseId,
       navigateTo,
     ],
   );

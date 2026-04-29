@@ -43,17 +43,22 @@ function shortId(id: string): string {
   return `…${id.slice(-6)}`;
 }
 
-// "2026.04.25 17:33" — 한국어 단일 포맷.
-// SSR(UTC)와 CSR(브라우저 timezone)의 hydration mismatch를 피하려면 UTC 기준으로 고정한다.
-// (BE-AD7 — 추후 백엔드 KST ISO 응답을 받으면 `Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul' })`로 일괄 교체 가능.)
+// "2026.04.25 17:33" — KST 단일 포맷 (BE-AD7 정정: 백엔드 UTC ISO를 KST로 표시).
+// `timeZone: 'Asia/Seoul'` 명시로 SSR/CSR hydration 결과 동일 보장.
+const ADMIN_CREATED_AT_FMT = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 function formatCreatedAt(iso: string): string {
-  const d = new Date(iso);
-  const yyyy = d.getUTCFullYear();
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mi = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${yyyy}.${mm}.${dd} ${hh}:${mi}`;
+  const parts = ADMIN_CREATED_AT_FMT.formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}.${get("month")}.${get("day")} ${get("hour")}:${get("minute")}`;
 }
 
 // 기간 일수 (rangeStart~rangeEnd 포함)

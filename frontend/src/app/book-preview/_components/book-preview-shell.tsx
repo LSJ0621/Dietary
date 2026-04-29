@@ -27,10 +27,9 @@ interface Props {
   options: ProjectOptions;
   project: Project;
   preview: OrderPreview;
-  caseId: string | undefined;
 }
 
-export function BookPreviewShell({ options, project, preview, caseId }: Props) {
+export function BookPreviewShell({ options, project, preview }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -135,7 +134,7 @@ export function BookPreviewShell({ options, project, preview, caseId }: Props) {
     let aborted = false;
     (async () => {
       try {
-        const res = await checkUnprocessedOrders(preview.projectId, caseId);
+        const res = await checkUnprocessedOrders(preview.projectId);
         if (!aborted) setHasUnprocessedOrder(res);
       } catch {
         // 미처리 체크는 보조 정보 — 실패 시 false로 두고 사용자는 정상 주문 흐름 진입.
@@ -145,7 +144,7 @@ export function BookPreviewShell({ options, project, preview, caseId }: Props) {
     return () => {
       aborted = true;
     };
-  }, [preview.projectId, caseId]);
+  }, [preview.projectId]);
 
   // ── URL 동기화 ─────────────────────────────────────────────────
   const handleProjectChange = useCallback(

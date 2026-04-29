@@ -11,11 +11,10 @@ import { CompletedProjectCard } from "./completed-project-card";
 
 interface Props {
   initial: CompletedProjectListResponse;
-  caseId: string | undefined;
   pageSize: number;
 }
 
-export function HistoryShell({ initial, caseId, pageSize }: Props) {
+export function HistoryShell({ initial, pageSize }: Props) {
   const [items, setItems] = useState(initial.items);
   // total은 fetch 응답마다 동기화 — 백엔드 §11 박제(주문 생성·취소 시 카운트 변동) 시점 회귀 방지.
   const [total, setTotal] = useState(initial.total);
@@ -29,7 +28,7 @@ export function HistoryShell({ initial, caseId, pageSize }: Props) {
     setError(null);
     startTransition(async () => {
       try {
-        const res = await listCompletedProjects(items.length, pageSize, caseId);
+        const res = await listCompletedProjects(items.length, pageSize);
         setItems((prev) => [...prev, ...res.items]);
         setTotal(res.total);
         // §9 — 새 카드 영역에 polite 안내. 0/1/N 분기.

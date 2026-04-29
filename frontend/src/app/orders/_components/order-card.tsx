@@ -23,13 +23,19 @@ function totalDaysOf(startIso: string, endIso: string): number {
   return Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
-// "2026.4.25 접수" — UTC 기준(SSR/CSR hydration mismatch 회피).
+// "2026.4.25 접수" — KST 표시 (BE-AD7 정정).
+// `timeZone: 'Asia/Seoul'` 명시로 SSR/CSR hydration 결과 동일 보장.
+const ORDER_CARD_DATE_FMT = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+});
+
 function formatReceivedShort(iso: string): string {
-  const d = new Date(iso);
-  const yyyy = d.getUTCFullYear();
-  const m = d.getUTCMonth() + 1;
-  const day = d.getUTCDate();
-  return `${yyyy}.${m}.${day} 접수`;
+  const parts = ORDER_CARD_DATE_FMT.formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("year")}.${get("month")}.${get("day")} 접수`;
 }
 
 export function OrderCard({ order, priority = false }: Props) {

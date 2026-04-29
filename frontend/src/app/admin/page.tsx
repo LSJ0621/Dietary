@@ -15,7 +15,7 @@ import type { AdminOrderSort } from "@/lib/types/admin";
 import { AdminOrdersShell } from "./_components/admin-orders-shell";
 
 // 백엔드 mutation(start-processing/complete) 후 router.refresh가 즉시 반영되도록
-// RSC fetch 캐시를 끔. 추후 적절한 cache 정책을 다시 결정한다(BE-AD7 후속).
+// RSC fetch 캐시를 끔.
 export const dynamic = "force-dynamic";
 
 interface PageProps {
@@ -23,7 +23,6 @@ interface PageProps {
     status?: string;
     sort?: string;
     offset?: string;
-    case?: string;
   }>;
 }
 
@@ -58,10 +57,12 @@ export default async function AdminPage({ searchParams }: PageProps) {
   // BE-AD1 ✅ — 백엔드가 응답에 counts 객체를 포함한다(status 필터 무관 풀 전체 집계).
   // 칩 라벨용 추가 호출(allRes) 제거 → fetch 1회로 카운트·표시 데이터 모두 확보.
   // allTotal 도 counts 4종 합으로 산출 — EmptyAll 분기는 그 합이 0인지로 판정.
-  const filteredRes = await listAdminOrders(
-    { status, sort, limit: PAGE_SIZE, offset },
-    sp.case,
-  );
+  const filteredRes = await listAdminOrders({
+    status,
+    sort,
+    limit: PAGE_SIZE,
+    offset,
+  });
   const counts = filteredRes.counts;
   const allTotal =
     counts.pending + counts.processing + counts.completed + counts.cancelled;

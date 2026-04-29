@@ -14,13 +14,8 @@ import { ProjectsShell } from "./_components/projects-shell";
 
 export const dynamic = "force-dynamic";
 
-interface PageProps {
-  searchParams: Promise<{ case?: string }>;
-}
-
-export default async function ProjectsListPage({ searchParams }: PageProps) {
-  const { case: caseId } = await searchParams;
-  const initial = await listAllProjects(0, 12, caseId);
+export default async function ProjectsListPage() {
+  const initial = await listAllProjects(0, 12);
 
   return (
     <div className="diet-app-shell">
@@ -31,7 +26,7 @@ export default async function ProjectsListPage({ searchParams }: PageProps) {
           <EmptyState />
         ) : (
           <div className="diet-content">
-            <ProjectsShell initial={initial} caseId={caseId} pageSize={12} />
+            <ProjectsShell initial={initial} pageSize={12} />
           </div>
         )}
       </main>

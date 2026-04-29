@@ -14,11 +14,10 @@ import { ProjectCard } from "./project-card";
 
 interface Props {
   initial: ProjectListResponse;
-  caseId: string | undefined;
   pageSize: number;
 }
 
-export function ProjectsShell({ initial, caseId, pageSize }: Props) {
+export function ProjectsShell({ initial, pageSize }: Props) {
   const [items, setItems] = useState(initial.items);
   // total/activeCount/completedCount는 fetch 응답마다 동기화 — 06-form mutation 후
   // router.refresh가 진짜 새 시드를 가져와야 카운트가 갱신됨.
@@ -35,7 +34,7 @@ export function ProjectsShell({ initial, caseId, pageSize }: Props) {
     setError(null);
     startTransition(async () => {
       try {
-        const res = await listAllProjects(items.length, pageSize, caseId);
+        const res = await listAllProjects(items.length, pageSize);
         setItems((prev) => [...prev, ...res.items]);
         setTotal(res.total);
         setActiveCount(res.activeCount);

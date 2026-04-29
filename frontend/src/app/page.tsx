@@ -30,15 +30,10 @@ import { SiteHeader } from "./_components/site-header";
 import { WeightChart } from "./_components/weight-chart";
 import { MealSlider } from "./_components/meal-slider";
 
-interface PageProps {
-  searchParams: Promise<{ case?: string }>;
-}
-
 // docs/screens/01-home.md — 홈(`/`).
 // RSC에서 /dashboard 1회 호출 + 케이스 A일 때만 최근 기록 추가 호출.
-export default async function HomePage({ searchParams }: PageProps) {
-  const { case: caseId } = await searchParams;
-  const data = await fetchDashboard(caseId);
+export default async function HomePage() {
+  const data = await fetchDashboard();
 
   const recent =
     data.state === "active"

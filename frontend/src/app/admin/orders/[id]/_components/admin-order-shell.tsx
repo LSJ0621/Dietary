@@ -37,7 +37,6 @@ import { ExportRetryDialog } from "./export-retry-dialog";
 
 interface Props {
   order: AdminOrderDetail;
-  caseId: string | undefined;
 }
 
 // ZIP 다운로드 트리거 — Blob을 받아 a[download] click으로 브라우저 다운로드 다이얼로그 띄움.
@@ -61,7 +60,7 @@ function triggerDownload(blob: Blob, filename: string) {
   }, 1000);
 }
 
-export function AdminOrderShell({ order, caseId }: Props) {
+export function AdminOrderShell({ order }: Props) {
   const router = useRouter();
 
   // ── 다이얼로그 / 진행 상태 ─────────────────────────────────────
@@ -115,7 +114,7 @@ export function AdminOrderShell({ order, caseId }: Props) {
       await startProcessing(order.id);
       // 2단계: ZIP 다운로드 — 별도 try/catch로 부분 실패 안전망 분기.
       try {
-        const { blob, filename } = await exportOrderZip(order.id, caseId);
+        const { blob, filename } = await exportOrderZip(order.id);
         triggerDownload(blob, filename);
         toast.success(`ZIP을 내려받았어요. (${filename})`);
         // timeline 갱신 — RSC 재실행으로 status·processingAt 반영.
@@ -145,15 +144,13 @@ export function AdminOrderShell({ order, caseId }: Props) {
     } finally {
       setExporting(false);
     }
-  }, [exporting, order.id, caseId, router]);
+  }, [exporting, order.id, router]);
 
   // ── 부분 실패 안전망 — ZIP만 다시 받기 ──
   const handleRetryExport = useCallback(async () => {
     setExporting(true);
     try {
-      // 안전망 재시도 시점에 caseId가 partial-failure이면 다시 같은 실패가 재현됨 — 의도적.
-      // 평가자가 "재시도도 실패하는 케이스"를 원하면 그대로 두고, 성공을 보고 싶으면 caseId를 빼고 새로고침.
-      const { blob, filename } = await exportOrderZip(order.id, caseId);
+      const { blob, filename } = await exportOrderZip(order.id);
       triggerDownload(blob, filename);
       toast.success(`ZIP을 내려받았어요. (${filename})`);
       setPartialFailureOpen(false);
@@ -167,7 +164,7 @@ export function AdminOrderShell({ order, caseId }: Props) {
     } finally {
       setExporting(false);
     }
-  }, [order.id, caseId]);
+  }, [order.id]);
 
   // ── 완료 처리 ──
   const handleComplete = useCallback(async () => {

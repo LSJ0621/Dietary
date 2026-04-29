@@ -15,11 +15,7 @@ import { apiFetch, BusinessError } from "./client";
 
 // `GET /projects/active` — 활성 프로젝트 단건 또는 null.
 // 백엔드는 활성 없으면 404 NO_ACTIVE_PROJECT를 던지므로 catch해서 null로 매핑 (NoActive 분기).
-// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
-export async function getActiveProject(
-  _caseId?: string,
-): Promise<Project | null> {
-  void _caseId;
+export async function getActiveProject(): Promise<Project | null> {
   try {
     const res = await apiFetch("/projects/active");
     return (await res.json()) as Project;
@@ -102,13 +98,10 @@ export async function createProject(
 }
 
 // `PATCH /projects/{id}` — 부분 갱신. 422 RANGE_SHRINK_ORPHANS_RECORDS 안전망.
-// `caseId` 파라미터는 시연 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
 export async function updateProject(
   id: string,
   input: UpdateProjectInput,
-  _caseId?: string,
 ): Promise<Project> {
-  void _caseId;
   const res = await apiFetch(`/projects/${id}`, {
     method: "PATCH",
     body: JSON.stringify(input),

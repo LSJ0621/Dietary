@@ -36,14 +36,21 @@ interface Step {
   reachedAt: string | null;
 }
 
-// "4월 25일 17:33" — UTC 기준 (SSR/CSR hydration mismatch 회피).
+// "4월 25일 17:33" — KST 표시 (BE-AD7 정정).
+// `timeZone: 'Asia/Seoul'` 명시로 SSR/CSR hydration 결과 동일 보장.
+const TIMELINE_STEP_FMT = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 function formatStepTime(iso: string): string {
-  const d = new Date(iso);
-  const m = d.getUTCMonth() + 1;
-  const day = d.getUTCDate();
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mi = String(d.getUTCMinutes()).padStart(2, "0");
-  return `${m}월 ${day}일 ${hh}:${mi}`;
+  const parts = TIMELINE_STEP_FMT.formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("month")}월 ${get("day")}일 ${get("hour")}:${get("minute")}`;
 }
 
 export function OrderTimeline({

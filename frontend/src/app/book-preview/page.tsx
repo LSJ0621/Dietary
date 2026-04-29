@@ -23,14 +23,13 @@ interface PageProps {
     projectId?: string;
     rangeStart?: string;
     rangeEnd?: string;
-    case?: string;
   }>;
 }
 
 export default async function BookPreviewPage({ searchParams }: PageProps) {
-  const { projectId, rangeStart, rangeEnd, case: caseId } = await searchParams;
+  const { projectId, rangeStart, rangeEnd } = await searchParams;
 
-  const options = await getProjectOptions(caseId);
+  const options = await getProjectOptions();
 
   // §3.1 자동 선택 규칙
   const autoSelected = autoSelectProject(options, projectId);
@@ -48,7 +47,6 @@ export default async function BookPreviewPage({ searchParams }: PageProps) {
             requestedRangeStart={rangeStart}
             requestedRangeEnd={rangeEnd}
             options={options}
-            caseId={caseId}
           />
         )}
       </main>
@@ -81,7 +79,6 @@ interface PreviewBodyProps {
   requestedRangeStart: string | undefined;
   requestedRangeEnd: string | undefined;
   options: Awaited<ReturnType<typeof getProjectOptions>>;
-  caseId: string | undefined;
 }
 
 async function PreviewBody({
@@ -89,7 +86,6 @@ async function PreviewBody({
   requestedRangeStart,
   requestedRangeEnd,
   options,
-  caseId,
 }: PreviewBodyProps) {
   // 구간 디폴트 — 프로젝트 전체. 입력이 있어도 프로젝트 범위로 클램프(잘못된 값 방어).
   const rangeStart = clampDate(
@@ -103,7 +99,7 @@ async function PreviewBody({
     project.endDate,
   );
 
-  const result = await getPreview(project.id, rangeStart, rangeEnd, caseId);
+  const result = await getPreview(project.id, rangeStart, rangeEnd);
 
   if (!result.ok) {
     if (result.error === "EMPTY_ORDER_RANGE") {
@@ -128,7 +124,6 @@ async function PreviewBody({
         options={options}
         project={project}
         preview={result.data}
-        caseId={caseId}
       />
     </div>
   );

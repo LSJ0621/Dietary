@@ -11,13 +11,8 @@ import { NewBlockedCard } from "@/components/projects/new-blocked-card";
 
 export const dynamic = "force-dynamic";
 
-interface PageProps {
-  searchParams: Promise<{ case?: string }>;
-}
-
-export default async function NewProjectPage({ searchParams }: PageProps) {
-  const { case: caseId } = await searchParams;
-  const active = await getActiveProject(caseId);
+export default async function NewProjectPage() {
+  const active = await getActiveProject();
 
   return (
     <div className="diet-app-shell">

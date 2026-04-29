@@ -14,15 +14,10 @@ export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ case?: string }>;
 }
 
-export default async function AdminOrderDetailPage({
-  params,
-  searchParams,
-}: PageProps) {
+export default async function AdminOrderDetailPage({ params }: PageProps) {
   const { id } = await params;
-  const { case: caseId } = await searchParams;
 
   const order = await getAdminOrder(id);
   if (!order) notFound();
@@ -33,7 +28,7 @@ export default async function AdminOrderDetailPage({
       <main className="diet-main">
         <SiteHeader />
         <div className="diet-content">
-          <AdminOrderShell order={order} caseId={caseId} />
+          <AdminOrderShell order={order} />
         </div>
       </main>
     </div>

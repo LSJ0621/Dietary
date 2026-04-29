@@ -1,5 +1,5 @@
 // docs/screens/08-orders-user.md — `/orders` 사용자 주문 목록.
-// RSC에서 searchParams로 status/offset/case 파싱 → listOrders → Empty/Grid 분기.
+// RSC에서 searchParams로 status/offset 파싱 → listOrders → Empty/Grid 분기.
 // 페이지네이션·필터 URL 동기화는 Client 셸이 책임.
 //
 // 사이드바 정책: /orders는 기본 nav 항목이 아님(00-layout §3 4메뉴) — sidebar.tsx의 정확 매칭에서
@@ -20,7 +20,6 @@ interface PageProps {
   searchParams: Promise<{
     status?: string;
     offset?: string;
-    case?: string;
   }>;
 }
 
@@ -52,7 +51,6 @@ export default async function OrdersPage({ searchParams }: PageProps) {
     status,
     limit: PAGE_SIZE,
     offset,
-    caseId: sp.case,
   });
   const counts = filteredRes.counts;
   const allTotal =

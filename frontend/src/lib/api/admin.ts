@@ -36,12 +36,9 @@ function adaptDetailFromBackend(raw: AdminOrderDetail): AdminOrderDetail {
 }
 
 // 목록
-// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
 export async function listAdminOrders(
   query: AdminOrderListQuery = {},
-  _caseId?: string,
 ): Promise<AdminOrderListResponse> {
-  void _caseId;
   const params = new URLSearchParams();
   if (query.status) params.set("status", query.status);
   if (query.sort) params.set("sort", query.sort);
@@ -86,12 +83,7 @@ export async function completeOrder(id: string): Promise<AdminOrderDetail> {
 
 // ZIP 익스포트 — 응답이 ZIP Blob이라 apiFetch(JSON 가정)와 분리해 처리.
 // 성공: { blob, filename }. 실패: BusinessError.
-// `caseId` 파라미터는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
-export async function exportOrderZip(
-  id: string,
-  _caseId?: string,
-): Promise<ExportZipResult> {
-  void _caseId;
+export async function exportOrderZip(id: string): Promise<ExportZipResult> {
   // SSR/CSR base 분기는 client.ts apiFetch와 동일 정책 (docker compose 네트워크).
   // ZIP 다운로드는 브라우저에서만 트리거되므로 NEXT_PUBLIC_API_URL이 정상 작동하지만
   // 일관성을 위해 typeof window 분기 유지.

@@ -20,9 +20,6 @@ interface ListOpts {
   status?: OrderStatus;
   limit?: number;
   offset?: number;
-  // `caseId`는 시연 시나리오 토글 용도였으나, 백엔드 단일 진실 전환으로 무시.
-  // (호출자 시그니처 호환을 위해 유지)
-  caseId?: string;
 }
 
 // 목록
