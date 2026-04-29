@@ -187,7 +187,7 @@ placeholder: *"예: 2026 봄 다이어트"*
 
 ## 9. 접근성
 
-- 모든 input에 `<label>` 연결 (RHF/shadcn `<FormLabel>`)
+- 모든 input에 `<label htmlFor>` 연결 (`useId()`로 ID 발급. `frontend.md §5` — RHF 미도입, useState 기반 단일 셸)
 - 표지 업로더는 05-entry PhotoUploader와 동일한 `<label htmlFor>` 시맨틱 패턴
 - 페이지 헤딩 위계: h1(SiteHeader 인사말) / h2(페이지 제목 "새 책 시작" 또는 "책 편집") / h3(섹션 라벨 "표지" / "이름" / "기간")
 - 책 닫기 다이얼로그 두 단계 + ESC

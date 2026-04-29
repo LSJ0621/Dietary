@@ -31,17 +31,13 @@
 | [08-orders-user.md](./08-orders-user.md) | `/orders` · `/orders/{id}` | 사용자 시점 주문 목록(상태 필터)·상세(timeline·취소·재주문) |
 | [09-admin.md](./09-admin.md) | `/admin` · `/admin/orders/{id}` | 관리자 주문 처리 + **"ZIP 내보내기 & 처리 시작" 원클릭**(Lv3 핵심) |
 
-본 폴더 화면들이 이탈 경로로 호출하는 **사이드바 외 화면 (stub — 본 문서에서 화면 명세를 담지 않고 PRD를 단일 출처로 둔다)**:
+본 폴더 화면들이 이탈 경로로 호출하는 **사이드바 외 화면 (stub)**: 현재 잔존 stub 없음.
 
-| 라우트 | 책임 문서 | 호출되는 위치 |
-|--------|----------|-------------|
-| `/history/{id}` | 본 폴더 02-project를 종료 프로젝트 ID로 재사용 | 03-history 카드 본체 1차 액션 |
-
-> stub 화면들도 화면 단위 명세가 필요해지면 본 폴더에 `0X-*.md`로 추가한다. `/entries/{date}`는 v0.2.3에서, `/projects/new`·`/projects/{id}/edit`·`/projects`·`/projects/{id}`·`/orders`·`/orders/{id}`·`/admin/...`은 v0.2.4에서 stub → 본 폴더 명세로 일괄 승격됐다.
+> v0.2.5 정정 — `/history/{id}`는 더 이상 02-project ProjectShell을 재사용하지 않으며, [03-history.md §2·§3 Detail 분기](./03-history.md)에서 주문 상세의 `OrderDetailMeta`+`OrderDetailSummary` 재사용 경로로 흡수 박제됐다. 본 stub 표는 비어 있고, 새 stub이 발생하면 본 표에 등재한 뒤 화면 단위 명세가 필요해지면 본 폴더에 `0X-*.md`로 추가한다. (`/entries/{date}`는 v0.2.3에서, `/projects/new`·`/projects/{id}/edit`·`/projects`·`/projects/{id}`·`/orders`·`/orders/{id}`·`/admin/...`은 v0.2.4에서, `/history/{id}`는 v0.2.5에서 stub → 본 폴더 명세로 승격 완료.)
 
 ---
 
-## 2. 사이드바 라우팅 맵 (4개 메뉴)
+## 2. 사이드바 라우팅 맵 (5개 메뉴 + 관리자 아코디언)
 
 | 메뉴 | 경로 | 어떤 상태에서 어디로 향하는가 |
 |------|------|---------------------------|
@@ -49,8 +45,12 @@
 | 내 프로젝트 | `/project` | 활성 1개면 그 콘텐츠 화면, 0개면 안내 + "새 프로젝트 시작" 보조 링크 |
 | 히스토리 | `/history` | 종료 프로젝트 ≥1이면 책장 그리드, 0개면 빈 상태 안내 |
 | 책 미리보기 | `/book-preview` | 활성이 있으면 활성 프로젝트로 자동 진입, 없고 종료만 있으면 가장 최근 종료로 자동 진입, 모두 없으면 NoProjects 안내 |
+| 주문 내역 | `/orders` | 사용자 주문 목록(상태 필터 + 상세) |
+| 관리자 (아코디언) | — | 부모 노드는 토글 전용. 자식 활성 시 자동 펼침 + `localStorage('sidebar:admin-expanded')` 영속 |
+| ↳ 대시보드 | `/admin` | 관리자 KPI/처리 큐 |
+| ↳ 주문 조회 | `/admin/orders` | 관리자 주문 테이블 |
 
-`/admin`은 운영 페이지로 사이드바에서 제외 (PRD 06).
+> 관리자 아코디언은 사용자용 5개 메뉴와 시각적으로 구분되며, 부모 노드는 href 없이 펼침/접힘 토글만 한다 (코드: `sidebar.tsx` `NAV` 배열 + `findActiveChild`/`isLeafActive`).
 
 ### 2.1 활성 메뉴 매칭 규칙
 
@@ -60,7 +60,11 @@
 | 내 프로젝트 | `pathname.startsWith('/project')` | `/project`, 추후 `/project/...` 모두 |
 | 히스토리 | `pathname.startsWith('/history')` | `/history`, `/history/{id}` 모두 |
 | 책 미리보기 | `pathname.startsWith('/book-preview')` | 쿼리스트링 무시 |
+| 주문 내역 | `pathname.startsWith('/orders')` | `/orders`, `/orders/{id}` 모두 |
+| 관리자 자식 (대시보드) | `pathname === '/admin'` 또는 `/admin/`로 시작하되 `/admin/orders`로 시작하지 않는 경우 | `/admin/orders`가 더 구체적이라 우선 매칭 |
+| 관리자 자식 (주문 조회) | `pathname.startsWith('/admin/orders')` | 더 구체적인 prefix → 먼저 매칭 |
 
+자식이 여러 개일 때는 `matchPrefix` 길이 내림차순으로 정렬 후 첫 매칭(코드: `findActiveChild`).
 stub 화면(`/projects/new` 등) 진입 시에는 사이드바의 어떤 메뉴도 활성으로 표시하지 않는다(직전 메뉴를 강제 활성화하면 위치감이 흐려짐).
 
 ---

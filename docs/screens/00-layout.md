@@ -36,49 +36,57 @@
 
 ## 3. 사이드바
 
-### 3.1 메뉴 구성 (5개)
+### 3.1 메뉴 구성 (사용자 메뉴 5개 + 관리자 아코디언)
 
-| 순서 | 라벨 | 아이콘(lucide) | 라우트 |
-|---|------|----------------|------|
-| 1 | 홈 | `Home` | `/` |
-| 2 | 내 프로젝트 | `Notebook` | `/project` |
-| 3 | 히스토리 | `History` | `/history` |
-| 4 | 책 미리보기 | `BookOpen` | `/book-preview` |
-| 5 | 주문 내역 | `ShoppingBag` | `/orders` |
+| 순서 | 라벨 | 아이콘(lucide) | 라우트 | 비고 |
+|---|------|----------------|------|------|
+| 1 | 홈 | `Home` | `/` | |
+| 2 | 내 프로젝트 | `Notebook` | `/project` | |
+| 3 | 히스토리 | `History` | `/history` | |
+| 4 | 책 미리보기 | `BookOpen` | `/book-preview` | |
+| 5 | 주문 내역 | `ShoppingBag` | `/orders` | |
+| — | 관리자 (부모 노드) | `ShieldUser` | (href 없음 — 토글) | 자식 활성 시 자동 펼침 + `localStorage('sidebar:admin-expanded')` 영속. 사용자 메뉴 묶음과 가는 구분선(`diet-nav-divider`)으로 분리 |
+| ↳ | 대시보드 | `LayoutDashboard` | `/admin` | 관리자 KPI/처리 큐 |
+| ↳ | 주문 조회 | `ClipboardList` | `/admin/orders` | 관리자 주문 테이블 |
 
 > 아이콘 후보는 lucide의 일반 명사 아이콘 우선. 변경 가능하지만 메뉴 개수와 순서는 고정.
+>
+> 관리자 아코디언은 v0.2.4까지의 "사이드바 의도적 제외"(README §2)를 v0.3에서 변경 — 단일 유저 시연 환경에서 운영 페이지 진입성을 보강. 자식이 여러 개일 때 `matchPrefix` 길이 내림차순으로 정렬 후 첫 매칭(`findActiveChild`)으로 더 구체적인 path가 우선 활성화된다(`/admin/orders` > `/admin`).
 
 ### 3.2 햄버거 토글 동작
 
 | 폭 | 초기 상태 | 토글 동작 | localStorage |
 |---|---------|---------|----|
-| ≥1024px | 펼침(width 174px) | 햄버거 클릭 → 접힘(아이콘만, 64px) → 다시 펼침 | `sidebar:collapsed`로 영속 |
-| 768~1023 | 접힘 | 햄버거 → 오버레이 펼침. 메뉴 클릭 시 자동 접힘 | 미적용(매번 접힘 시작) |
-| <768 | 접힘 | 동일 | 미적용 |
+| ≥1024px | `localStorage('sidebar:collapsed')` 복원 (없으면 펼침 174px) | 햄버거 클릭 → 접힘(아이콘만, 64px) ↔ 펼침. 펼침/접힘이 메인 영역 좌측 마진(`--sidebar-w`)을 함께 변경 | `sidebar:collapsed` 영속 |
+| <1024 (768·모바일 포함) | 강제 접힘 (`media (max-width: 1023px)` 매칭 시 항상) | 햄버거로 펼침/접힘 가능. **오버레이가 아니라 동일한 접힘/펼침 토글** — 사용자 요구로 폭 무관 동일 동작 | 영속 미적용(매번 접힘 시작 → SSR hydration mismatch 회피) |
 
-- 햄버거 버튼은 사이드바 좌상단(로고 옆)에 둔다. 모바일에서는 헤더 좌측에 둔다.
-- 접힘 상태에서 hover 시 라벨 툴팁 노출(데스크탑만).
-- **localStorage는 ≥1024px에서만 적용**. 모바일은 진입 시 항상 접힘 시작 — SSR hydration mismatch 회피 + 모바일에서 매번 접혀 있는 게 자연스러움.
+- 햄버거 버튼은 사이드바 펼침 시 사이드바 좌상단(로고 옆)에 둔다. 접힘 시에는 화면 좌측에 floating burger(`diet-floating-burger`)로 노출.
+- 접힘 상태의 사이드바는 `aria-hidden`이 부여되며, 내부 링크는 `tabIndex=-1`로 키보드 포커스에서 제외.
+- **사용자 요구로 모바일 전용 오버레이 패턴은 채택하지 않는다** — 폭과 무관하게 햄버거 토글로만 작동(코드: `sidebar.tsx` `useEffect`의 `(max-width: 1023px)` 매치 시 collapsed 강제, localStorage 영속은 ≥1024 한정).
 
 ### 3.3 활성 메뉴 표시
 
 | 메뉴 | 매칭 |
 |---|------|
 | 홈 | `pathname === '/'` (exact) |
-| 내 프로젝트 | `pathname.startsWith('/project')` |
-| 히스토리 | `pathname.startsWith('/history')` |
-| 책 미리보기 | `pathname.startsWith('/book-preview')` (쿼리 무시) |
-| 주문 내역 | `pathname.startsWith('/orders')` |
+| 내 프로젝트 | `pathname === '/project'` 또는 `pathname.startsWith('/project/')` |
+| 히스토리 | `pathname === '/history'` 또는 `pathname.startsWith('/history/')` |
+| 책 미리보기 | `pathname === '/book-preview'` 또는 `pathname.startsWith('/book-preview/')` (쿼리 무시) |
+| 주문 내역 | `pathname === '/orders'` 또는 `pathname.startsWith('/orders/')` |
+| 관리자 자식 (대시보드 `/admin`) | `pathname === '/admin'` 또는 `/admin/`로 시작 + 더 구체적인 자식이 매칭되지 않을 때 |
+| 관리자 자식 (주문 조회 `/admin/orders`) | `pathname.startsWith('/admin/orders')` — 더 긴 prefix 우선 매칭 (`findActiveChild` 정렬) |
+
+코드는 단순 `startsWith` 대신 `pathname === matchPrefix || pathname.startsWith(matchPrefix + '/')`를 사용해 `/projects`(다른 라우트)가 `/project` 메뉴를 잘못 활성화하지 않도록 한다(`isLeafActive`).
 
 stub 화면(`/projects/new`, `/entries/{date}` 등) 진입 시에는 **어떤 메뉴도 활성으로 표시하지 않는다.** 직전 메뉴를 강제 활성 표시하면 위치감이 흐려진다.
 
-색상만이 아니라 좌측에 4px의 강조 바도 함께 표시(색약 사용자 대응) + `aria-current="page"`.
+색상만이 아니라 좌측에 4px의 강조 바도 함께 표시(색약 사용자 대응) + 활성 노드에 `aria-current="page"`. 관리자 자식 활성 시에는 부모 노드(`diet-nav-parent`)에 `has-active-child` 클래스가 추가로 부여된다.
 
 ### 3.4 로고
 
-`SweetBook` (CLAUDE.md 첫 줄·README가 정한 서비스명). 텍스트만 두고 이미지 로고는 차후. **이모지 사용 X** (글로벌 룰).
+`Dietary` (사이드바 표시 텍스트, `aria-label="Dietary 홈"`). 텍스트만 두고 이미지 로고는 차후. **이모지 사용 X** (글로벌 룰).
 
-> 현재 코드(`frontend/src/app/page.tsx:84`)의 `Diet Diary 🌱`는 v0.2 명세 확정 후 정리 대상.
+> 사이드바 로고는 `Dietary`(코드 `sidebar.tsx`의 `<Link className="diet-logo">`)이고, 메타 데이터(브라우저 탭 제목)는 `SweetBook — 오늘의 한 줄, 한 권의 책`(`app/layout.tsx`의 `metadata.title`)로 분리돼 있다. 서비스 코드네임/저장소명은 SweetBook이지만 실제 노출되는 사용자 카피는 Dietary로 간소화 — v0.3에서 변경(commit `506f5e0`).
 
 ---
 
@@ -217,3 +225,4 @@ shadcn `Skeleton` 컴포넌트를 그대로 사용. 색은 `oklch(0.94 0.008 250
 | 0.1 | 2026-04-26 | 초안 — 사이드바 메뉴(홈·내 프로젝트·히스토리·책 미리보기 4종)·햄버거 토글·헤더 비움 정책 확립 |
 | 0.2 | 2026-04-26 | 시니어 리뷰 반영 — 활성 메뉴 매칭 규칙 명시, localStorage 폭 한정, 로고 SweetBook 확정, 인사말 요일 풀 신설, 차트 라인 토큰 분리, 뱃지/표지 placeholder/Skeleton 토큰 신설, reduced-motion·브레드크럼 NON-GOAL |
 | 0.2.4 | 2026-04-29 | 사이드바 5번째 메뉴 *"주문 내역"* 추가(아이콘은 §3.1 표 참조, 라우트 `/orders`) — `/orders`는 더 이상 stub이 아님. §3.1 제목·§3.3 활성 매칭 규칙·§9 NON-GOAL 평면 구조 카피 동기화 |
+| 0.3 | 2026-04-29 | 코드 정합 라운드 — §3.1에 관리자 아코디언(`ShieldUser` 부모 + `LayoutDashboard`/`ClipboardList` 자식 2개) 박제, §3.2 햄버거 동작을 폭 무관 토글로 정정(사용자 요구), §3.3 활성 매칭 규칙을 `===` 또는 `+ '/'` 정확 비교로 정정 + 관리자 자식 매칭 우선순위 박제, §3.4 로고를 `Dietary`로 정정(commit `506f5e0`) + 메타 타이틀 `SweetBook` 분리 명시 |

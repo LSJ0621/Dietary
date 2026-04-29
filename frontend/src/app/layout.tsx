@@ -11,7 +11,7 @@ const notoSansKr = Noto_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  title: "SweetBook — 오늘의 한 줄, 한 권의 책",
+  title: "Dietary — 오늘의 한 줄, 한 권의 책",
   description:
     "감정 중심 다이어트 일지. 매일 한 번 몰아쓰는 기록을 한 권의 책으로 남깁니다.",
 };

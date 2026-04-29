@@ -263,6 +263,7 @@
 
 | 상태 | code | 조건 |
 |------|------|------|
+| 400 | `VALIDATION_FAILED` | `file` 누락 또는 빈 파일(buffer 없음/size 0) |
 | 400 | `INVALID_FILE_TYPE` | 허용되지 않는 MIME 타입 |
 | 413 | `FILE_TOO_LARGE` | 10MB 초과 |
 

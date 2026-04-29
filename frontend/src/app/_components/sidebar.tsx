@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpen,
   ChevronDown,
@@ -82,7 +82,10 @@ function findActiveChild(pathname: string, children: NavItem[]): NavItem | null 
 
 export function Sidebar() {
   const pathname = usePathname();
-  const navId = useId();
+  // 사이드바는 페이지당 1개만 mount되므로 정적 ID 안전.
+  // useId() 사용 시 일부 페이지(예: /admin의 recharts 트리)에서 SSR/CSR 카운터가
+  // 어긋나 hydration mismatch가 발생함 → 정적 ID로 회피.
+  const navId = "app-sidebar-nav";
 
   const [collapsed, setCollapsed] = useState(false);
   // 관리자 아코디언 펼침 상태 — 렌더 시 자식 활성이면 자동 펼침

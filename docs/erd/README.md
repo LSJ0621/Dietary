@@ -66,11 +66,14 @@ erDiagram
         string projectId FK
         date rangeStart
         date rangeEnd
+        int quantity
         OrderStatus status
         datetime processingAt "nullable"
         datetime completedAt "nullable"
         datetime cancelledAt "nullable"
         json snapshot
+        string lastExportFailureCode "nullable"
+        datetime lastExportFailureAt "nullable"
         datetime createdAt
         datetime updatedAt
         datetime deletedAt "nullable"

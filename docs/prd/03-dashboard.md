@@ -45,6 +45,7 @@
 | FR-L1-DB03 | 연속 기록일수(streak) 표시 |
 | FR-L1-DB04 | 프로젝트 진행률 (기록일수 / 총 일수) |
 | FR-L1-DB05 | 활성 프로젝트 없는 경우 홈 화면 분기 처리 — (B) 최근 종료 프로젝트 O: 주문 제안 카드 + 프로젝트 요약 / (C) 종료 프로젝트도 X: "새 프로젝트 시작" CTA 빈 상태 |
+| FR-L1-DB06 | 홈(`/`) 진입 시 별도 호출(`/entries/{today}`·`/projects/active`·`/orders?status=…`)을 만들지 않고 `/dashboard` 단일 응답이 BE-H1(`recordedToday`)·BE-H2(`coverImagePath`)·BE-H4(`hasUnprocessedOrder`) 메타를 흡수한다 — 워터폴/깜빡임 차단 |
 
 ---
 

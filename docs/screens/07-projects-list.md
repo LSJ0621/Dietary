@@ -107,11 +107,13 @@
 | 호버 보조 *"편집"* (2차 액션) | `/projects/{id}/edit` | 06 진입 |
 
 ### 5.3 페이지네이션
-03-history와 동일 — *"이전 책 더 꺼내기"* 버튼, `offset += 12`. **활성 카드는 첫 페이지에 항상 포함** (백엔드 정렬 기본 `endDate desc`라 이상하면 클라이언트에서 활성을 첫 자리로 끌어올림).
+03-history와 동일 — *"이전 책 더 꺼내기"* 버튼, `offset += 12`. 백엔드 응답 순서를 그대로 사용 — 클라이언트 정렬·끌어올림 없음 (정렬 진실 단일화).
 
 ### 5.4 카드 정렬
-- 1차: 활성 먼저
-- 2차: `endDate` 내림차순
+
+**현 동작 (백엔드 정렬 SoT)**: `GET /projects` 호출(쿼리 없음·전체)은 `createdAt desc` 한 키로 정렬됨 (`backend/src/project/project.service.ts:findAll` — `status === 'completed'` 필터일 때만 `endDate desc`로 분기, 그 외는 `createdAt desc`). 즉 §5.2의 "통합 카드"는 **생성 시각 내림차순**으로 노출되며, 활성 카드를 첫 자리로 강제 노출하는 백엔드 sort 옵션은 현재 없다 — §11 BE-PL1으로 박제.
+
+> v0.1 초안의 *"1차 활성 먼저 / 2차 endDate desc + 클라이언트 끌어올림"* 정책은 채택되지 않았다 (정렬 진실을 백엔드에 단일화하는 결정 — `frontend/src/lib/api/projects-list.ts:1-8`의 주석 참조).
 
 ---
 
@@ -120,8 +122,9 @@
 | UI | 출처 | 비고 |
 |---|---|---|
 | 카드 메타 | `GET /projects?limit=12&offset=0` (status 필터 없음 — 전체) | RSC 1회 |
+| 보조 텍스트 카운트 (`activeCount`/`completedCount`) | `GET /projects?status=active&limit=1`·`GET /projects?status=completed&limit=1` 두 호출 (`total`만 사용, items 미사용) | 카드 메타와 함께 **총 3 호출 병렬** (`Promise.all`). §5.1 보조 텍스트 0/1/N 분기에 사용. 백엔드 응답이 `{ total, items }` 만 반환하기 때문에 status별 합계는 별도 호출 필요 — `frontend/src/lib/api/projects-list.ts:listAllProjects` |
 | 활성 vs 종료 분기 | `project.status` | 카드 클릭 라우팅 분기에 사용 |
-| 추가 로드 | `GET /projects?limit=12&offset=12` 등 | Server Action 또는 클라이언트 |
+| 추가 로드 | `GET /projects?limit=12&offset=12` 등 (3 호출 병렬 동일 패턴) | "이전 책 더 꺼내기" 클라이언트 핸들러 |
 
 ---
 

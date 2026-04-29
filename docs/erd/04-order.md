@@ -149,21 +149,23 @@ snapshot(DB 박제)과 manifest(파트너 전달)는 **경로 값의 의미와 �
 
 ```prisma
 model Order {
-  id            String      @id @default(cuid())
-  projectId     String
-  rangeStart    DateTime    @db.Date
-  rangeEnd      DateTime    @db.Date
-  quantity      Int         @default(1)
-  status        OrderStatus @default(pending)
-  processingAt  DateTime?
-  completedAt   DateTime?
-  cancelledAt   DateTime?
-  snapshot      Json
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-  deletedAt     DateTime?
+  id                    String      @id @default(cuid())
+  projectId             String
+  rangeStart            DateTime    @db.Date
+  rangeEnd              DateTime    @db.Date
+  quantity              Int         @default(1)
+  status                OrderStatus @default(pending)
+  processingAt          DateTime?
+  completedAt           DateTime?
+  cancelledAt           DateTime?
+  snapshot              Json
+  lastExportFailureCode String?
+  lastExportFailureAt   DateTime?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  deletedAt             DateTime?
 
-  project       Project     @relation(fields: [projectId], references: [id])
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
 
   @@index([projectId, status, deletedAt])
 }

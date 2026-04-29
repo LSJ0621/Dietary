@@ -34,7 +34,7 @@
 | 케이스 | 조건 | 화면 |
 |---|------|------|
 | **Active** | 활성 프로젝트 1개 존재 | §5 |
-| **No Active** | 활성 프로젝트 없음 | "지금 펼쳐둔 책이 없어요." + "새 책 시작하기" CTA + (종료 프로젝트 있으면) "히스토리에서 보기" 보조 링크 |
+| **No Active** | 활성 프로젝트 없음 | "지금 펼쳐둔 책이 없어요." + "새 책 시작하기" primary CTA + "히스토리에서 보기" secondary 텍스트 링크 (종료 프로젝트 유무와 무관하게 항상 노출 — `/history`가 Empty 케이스를 자체 분기하므로 안전) |
 | **EmptyDate** | Active이지만 선택 날짜에 기록 없음 (`GET /entries/{date}`가 404 `ENTRY_NOT_FOUND`) | 우측 패널만 빈 상태로 — §5.3.1 |
 | **Loading** | 로딩 중 | 헤더·기간 헤더 자리 + 카드 grid skeleton (00-layout §6.4) |
 | **Error** | 4xx/5xx | 안내 카드 + 다시 시도 |
@@ -81,10 +81,11 @@
 
 | 영역 | 표시 | 출처 |
 |---|------|------|
-| 표지 | 80x80 썸네일 (`coverImagePath` 또는 00-layout §6.3 placeholder) | `GET /projects/active` `coverImagePath` |
+| 표지 | 120x120 썸네일 (`coverImagePath` 또는 00-layout §6.3 placeholder) | `GET /projects/active` `coverImagePath` |
+| 상태 뱃지 | "진행 중" (옅은 녹) / "종료" (옅은 회) — 03-history `/history/{id}` 셸 재사용 시 종료 책 분기. 02-project 자체는 활성만 진입하므로 항상 "진행 중" | `project.status` |
 | 이름 | 텍스트 | `name` |
 | 기간 | `2026.02.01 ~ 2026.04.30 · 89일` (01-home과 동일 단일 포맷) | `startDate`·`endDate`·계산(`endDate-startDate+1`) |
-| 액션 | "프로젝트 편집" 보조 링크 → `/projects/{activeId}/edit` | PRD 01 §5 |
+| 액션 | "프로젝트 편집" 보조 링크 → `/projects/{activeId}/edit`. **종료 프로젝트일 때는 비노출** (활성만 편집 액션 노출 — 03-history 셸 재사용 케이스 대비) | PRD 01 §5 |
 
 > 4지표·진행률은 노출하지 않는다 (홈 책임). 본 화면 헤더는 정체성(어떤 책인지)만.
 
@@ -144,7 +145,7 @@ API가 `404 ENTRY_NOT_FOUND` 반환 시:
 | 영역 | 표시 | 출처 |
 |---|------|------|
 | 헤드 | `${month}월의 기록 ${count}개` | 달력 현재 월 + `daysWithRecords.length` |
-| 카드 | 날짜·요일 / `mealCount`개 끼니 / 대표 이미지·끼니명(`firstMeal`) / 회고 한 줄(말줄임) | `GET /projects/{id}/entries?limit=31` (한 달 ≤ 31일) — list item에 `firstMeal { slot, imagePath, foodName }` 포함 |
+| 카드 | 날짜·요일 / `mealCount`개 끼니 / 대표 이미지·끼니명(`firstMeal`) / 회고 한 줄(말줄임). `reflection`이 `null`이면 fallback 카피 *"사진으로만 남긴 하루."* | `GET /projects/{id}/entries?limit=100` (백엔드 `PaginationDto @Max(100)` 정책상 100이 상한 — 한 달 31일은 충분히 포괄). list item에 `firstMeal { slot, imagePath, foodName }` 포함 |
 | 정렬 | 최신순 | API 기본 |
 | 빈 상태 | *"이 달은 아직 비어 있어요. 한 줄을 남겨볼까요?"* + "오늘을 기록하기"(이번 달일 때만) | — |
 
@@ -163,7 +164,7 @@ API가 `404 ENTRY_NOT_FOUND` 반환 시:
 | 프로젝트 요약 | `GET /projects/active` | 단건. RSC에서 호출 |
 | 달력 마커 | `GET /projects/{id}/calendar?month=YYYY-MM` | 월 변경 시마다 클라이언트 호출 |
 | 우측 상세 | `GET /projects/{id}/entries/{date}` | 날짜 선택 시 클라이언트 호출. 404 시 §5.3.1 |
-| "이 달의 기록" 리스트 | `GET /projects/{id}/entries?limit=31&offset=0` 후 클라이언트에서 월 필터링 | 한 달 ≤ 31일 전제. **달 경계상 정확성을 위해 백엔드에 `month=YYYY-MM` 쿼리 추가는 후속 라운드 D6 후보**(README §5에 등재). 현 명세는 클라이언트 필터링으로 진행 |
+| "이 달의 기록" 리스트 | `GET /projects/{id}/entries?limit=100&offset=0` 후 클라이언트에서 월 필터링 | 한 달 ≤ 31일 전제. limit=100은 백엔드 `PaginationDto @Max(100)` 정책 상한과 정합. **달 경계상 정확성을 위해 백엔드에 `month=YYYY-MM` 쿼리 추가는 후속 라운드 D6 후보**(README §5에 등재). 현 명세는 클라이언트 필터링으로 진행 |
 
 ---
 
@@ -226,8 +227,8 @@ API가 `404 ENTRY_NOT_FOUND` 반환 시:
 | ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 | 상태 |
 |----|----------|--------------|------------|--------|----|
 | **BE-P1** | §5.4 월별 카드 — 대표 이미지·음식명 | `firstMealImagePath`만 표시(이미지 없는 카드는 회고에만 의존). 01-home §11 BE-H3과 같은 보강을 본 화면도 즉시 활용함 | `GET /projects/{id}/entries` list item에 `firstMeal: { slot, imagePath: string \| null, foodName: string \| null } \| null` 추가(아침→점심→저녁→간식 순). 사진 없는 카드도 음식명으로 의미 단서 확보 | 하 | ✅ 0.2.3 |
-| **BE-P2** | §5.4 월별 리스트 호출 (D6 후보) | `GET /projects/{id}/entries?limit=200` 후 클라이언트에서 월 필터링. 31일 제약상 동작은 정확하나 데이터 증가 시 비효율 | `GET /projects/{id}/entries?month=YYYY-MM` 쿼리 추가로 한 달 단위 호출. README §5.1 D6 결정 시 본 항목 제거 | 중 | — |
-| **BE-P3** | §7 삭제 (회복 불가 액션) | mock 단계라 `deleteEntry()`가 `console.warn`만 출력. 실제 호출은 미구현 | `DELETE /projects/{id}/entries/{date}`를 Server Action으로 래핑해 `revalidatePath('/project')` 자동 트리거 + 달력·리스트·우측 패널 일괄 갱신 | 중 | — |
+| **BE-P2** | §5.4 월별 리스트 호출 (D6 후보) | `GET /projects/{id}/entries?limit=100` 후 클라이언트에서 월 필터링 (백엔드 `PaginationDto @Max(100)` 상한 정합). 31일 제약상 동작은 정확하나 데이터 증가 시 비효율 | `GET /projects/{id}/entries?month=YYYY-MM` 쿼리 추가로 한 달 단위 호출. README §5.1 D6 결정 시 본 항목 제거 | 중 | — |
+| **BE-P3** ✅ | §7 삭제 (회복 불가 액션) | ~~mock 단계라 `deleteEntry()`가 `console.warn`만 출력~~ | ✅ **0.2.0 해소** — `deleteEntry()`가 실제 `DELETE /projects/{id}/entries/{date}` 호출. Server Action 대신 client component(`project-shell.tsx:handleDeleted`)에서 삭제 후 `getCalendar`·`listEntries`를 병렬 재호출해 달력·리스트·우측 패널을 일괄 sync (RSC가 아니라 client side fetch라 `revalidatePath` 불필요) | ~~중~~ ✅ |
 | **BE-P4** | §5.2 달력 셀 키보드 — PageUp/Down 월 이동 (FE 보강 후보) | react-day-picker 기본 ←/→/↑/↓만 동작. 명세 §9 PageUp/Down은 미구현(이번 라운드 보류) | `Day` 컴포넌트의 `onKeyDown`에 PageUp/Down 리스너 추가, 달력 외부에 노출된 `onMonthChange`로 위임. 다음 화면 작업 후 일괄 보강 권장 | 하 | — |
 
 > **우선순위**: "중"은 사용자 인지에 직접 닿거나 호출 횟수 절감 효과가 큰 항목. "하"는 placeholder/기본 동작으로도 큰 결함이 아닌 항목.

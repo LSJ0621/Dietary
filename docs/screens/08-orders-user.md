@@ -131,7 +131,8 @@ v0.2.5 — 책장 카드 그리드 → **쇼핑몰 톤 가로 리스트**. 표�
 | 영역 | 표시 | 출처 |
 |---|---|---|
 | 페이지 제목 (h2) | "주문 내역" | 정적 |
-| 보조 텍스트 | `모두 ${total}건 (접수 ${pending}건 · 처리 중 ${processing}건 · 완료 ${completed}건 · 취소 ${cancelled}건)` 0/1/N 분기 | 클라이언트 집계 |
+| 모두 카운트 | `모두 ${allTotal}건` (한 줄) | `counts` 4종 합산 |
+| 상태별 메타 dots (헤더 보조) | 4종 점 + 라벨 + 카운트 (`접수 a · 처리 중 b · 완료 c · 취소 d`)를 별도 `<ul>`로 노출 — 색만으로 의미 전달 X(00-layout §6.2 색약 대응: 라벨 함께 표기) | `GET /orders` 응답 `counts.{pending,processing,completed,cancelled}` |
 
 ### 5.2 상태 필터 칩 (4종 + "전체")
 | 칩 | 카운트 | 동작 |
@@ -153,7 +154,7 @@ v0.2.5 — 책장 카드 그리드에서 쇼핑몰 톤 가로 리스트로 변�
 | 책 제목 | `projectName` | `GET /orders` `items[].projectName` |
 | 기간 + 일수 + 권수 | `2026.02.01 ~ 2026.04.30 · N일 · M권` | `rangeStart`·`rangeEnd`·`quantity` |
 | 상태 뱃지 | `OrderStatusBadge` 재사용 — 4종(00-layout §6.2) | `status` |
-| 접수일 | `4.25 접수` (한국어 단일 포맷) | `createdAt` |
+| 접수일 | `2026.4.25 접수` (`year.month.day` KST, `Asia/Seoul` 고정) | `createdAt` |
 | 행 본체 클릭 | `/orders/{id}` | stretched-link 그대로 |
 | 행 hover | 배경 미세 변화 + 좌측 4px 강조 바(쇼핑몰 톤) | CSS `:hover` |
 
@@ -165,12 +166,15 @@ v0.2.5 — 책장 카드 그리드에서 쇼핑몰 톤 가로 리스트로 변�
 ### 5.5 `/orders/{id}` 헤더 + 표지·메타
 | 영역 | 표시 | 출처 |
 |---|---|---|
-| ← 주문 내역으로 | referrer 또는 `/orders` | — |
-| 책 표지 (4:5) | `cover.coverSourcePath` | API |
-| 책 제목 | `cover.title` | API |
-| 기간 + 일수 | `cover.period` + `summary.totalRecordedDays` | API |
-| 주문 권수 | `N권` (메타 영역, 기간 줄 아래) | `quantity` |
+| ← 주문 내역으로 | `backHref="/orders"`·`backLabel="주문 내역으로"` (history 회상 화면이 같은 컴포넌트를 다른 라벨로 재사용) | — |
+| 책 표지 (4:5) | `cover.coverSourcePath` (없으면 `<BookOpen>` placeholder) | API |
+| 상태 뱃지 (메타 상단) | `status` 전달 시 `OrderStatusBadge` 노출. history 회상 화면은 미전달해 숨김 | `status` |
+| 책 제목 (h2) | `cover.title` | API |
+| 기간 | `cover.period` (예: `2026.02.01 ~ 2026.04.30`) | API. **요약 통계(`summary.totalRecordedDays` 등)는 본 메타가 아니라 §5.7 요약 카드에서 노출** |
+| 주문 권수 | `${quantity}권` (메타 영역, 기간 줄 아래). history 회상 화면은 `quantity` 미전달해 숨김 | `quantity` (본체 컬럼 — ADR-0007) |
+| 접수일 | `${month}월 ${day}일 ${hour}:${minute} 접수` (`Asia/Seoul` KST). `createdAt` 미전달 시 숨김 | `createdAt` |
 | "이 책 펼쳐 보기" 보조 링크 | → `/book-preview?projectId={pid}&rangeStart={rs}&rangeEnd={re}` | URL 조립 |
+| `headerAction` 슬롯 (옵셔널) | 백 링크 행 오른쪽 끝에 보조 액션 자리. /history/{id}에서 *"이 책 주문하기"* CTA(OrderConfirmDialog 진입) | 호출자 주입 |
 
 ### 5.6 진행 상황 timeline
 4단계 점 + 라인. 각 점에 도달했으면 채움 + 시각 발화 도달 시각.
@@ -244,11 +248,13 @@ v0.2.5 — 책장 카드 그리드에서 쇼핑몰 톤 가로 리스트로 변�
 
 | 폭 | `/orders` | `/orders/{id}` |
 |---|---|---|
-| ≥1280 | 4열 | 표지·메타·timeline·요약·액션 좌측 정렬 (max 720px) |
-| 1024-1279 | 3열 | 동일 |
-| 768-1023 | 2열 | 표지+메타 가로 / timeline·요약 세로 |
-| 480-767 | 2열 | 세로 1열 |
-| <480 | 1열 | 세로 1열 + 액션 sticky 하단 |
+| ≥1280 | 가로 리스트(전폭, 행 1열) | 표지·메타·timeline·요약·액션 좌측 정렬 (max 720px) |
+| 1024-1279 | 가로 리스트(행 1열, 폭 축소) | 동일 |
+| 768-1023 | 가로 리스트(행 1열) | 표지+메타 가로 / timeline·요약 세로 |
+| 480-767 | 가로 리스트(행 1열, 컴팩트) | 세로 1열 |
+| <480 | 가로 리스트(행 1열, 컴팩트) | 세로 1열 + 액션 sticky 하단 |
+
+> v0.2.5 변경 — 책장 카드 그리드(`4열/3열/2열/1열`)에서 가로 리스트로 시각화 변경(§5.3). 모든 폭에서 행 한 줄에 한 주문 = 정보 밀도 우선. 표지는 노출하지 않으므로 폭별 열 수 분기는 의미 없음.
 
 ---
 

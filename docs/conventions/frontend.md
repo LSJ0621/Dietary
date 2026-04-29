@@ -172,15 +172,17 @@ export type DashboardResponse = {
 | 서버 데이터 | Server Component fetch (= `lib/api/*` 호출) |
 | 클라이언트 단일 상태 | `useState` |
 | 클라이언트 복합 상태 | `useReducer` |
-| 폼 상태 | React Hook Form (§5) |
+| 폼 상태 | `useState` 기반 단일 셸 (RHF + Zod는 §5 권장 — 본 프로젝트 미도입) |
 
 React Query / SWR / Zustand / Redux 등 **도입 X**. SweetBook 범위(Lv1~3)에서 과잉이다. Server Component fetch + `revalidatePath` 조합으로 충분.
 
 ---
 
-## 5. 폼 — React Hook Form + Zod
+## 5. 폼 — `useState` 기반 단일 셸 (RHF + Zod 권장이나 미도입)
 
-shadcn 표준이자 검증·타입 추론이 한 번에 되는 조합.
+**현 상태(SweetBook 본 코드 기준)**: `useState` 기반의 단일 셸 컴포넌트(`*-form-shell.tsx`)에서 폼 상태·dirty 체크·서버 422 안전망을 모두 다룬다. `react-hook-form`·`zod`·`@hookform/resolvers`는 **의존성으로 추가하지 않는다**. 이유는 ① 기존 폼(`book-preview/control-bar`, `entry-form-shell`)이 useState 기반이라 일관성이 우선이고 ② 폼 필드 수가 적어(이름·기간·표지 / 끼니 4슬롯 등) `useState`로 충분하기 때문. `*-form-shell.tsx` 파일 상단 주석에 같은 결정이 박제돼 있다.
+
+**참조용 — RHF + Zod 패턴**: 향후 폼이 복잡해지면 도입 가능. 도입 시 아래 패턴을 따른다 (shadcn 표준이자 검증·타입 추론이 한 번에 되는 조합).
 
 ```tsx
 // app/projects/new/_components/project-form.tsx
@@ -202,8 +204,8 @@ export function ProjectForm() {
 }
 ```
 
-- Zod 스키마는 **컴포넌트 옆 `*.schema.ts`** 또는 같은 파일 상단. 도메인이 커지면 별도 파일.
-- 서버 에러(`ErrorCode`)는 `setError`로 RHF 필드에 매핑한다. 토스트만 띄우고 끝내면 사용자가 어느 필드가 문제인지 모른다.
+- (도입 시) Zod 스키마는 **컴포넌트 옆 `*.schema.ts`** 또는 같은 파일 상단. 도메인이 커지면 별도 파일.
+- 서버 에러(`ErrorCode`)는 `setError` 또는 `useState`의 에러 상태로 필드에 매핑한다. 토스트만 띄우고 끝내면 사용자가 어느 필드가 문제인지 모른다.
 
 ---
 
@@ -226,8 +228,9 @@ import { cn } from '@/lib/utils';
 
 ### 6.3. 다크모드 미지원
 
-- `.dark` 변형, `dark:` prefix, `next-themes` 도입 **모두 금지**.
+- `.dark` 변형, `dark:` prefix, `next-themes` 도입 **모두 금지** — **본 프로젝트 신규 코드 한정**.
 - 라이트 단일 테마. 토큰 시스템은 유지하되 `.dark` 블록은 만들지 않는다.
+- **예외**: `components/ui/`의 shadcn/ui **원본 컴포넌트**는 §2.2 "수정 금지" 원칙에 따라 그대로 둔다 — 원본에 박혀 있는 `dark:` 변형은 라이트 단일 테마에선 활성화되지 않으므로 시각적 영향 없음. shadcn 기본 의존인 `next-themes`도 같은 이유로 **package.json에 남겨 두되 `<ThemeProvider>`·`useTheme`을 호출하지 않는다** (예: `components/ui/sonner.tsx`는 `theme="light"`로 고정해 next-themes 런타임을 우회).
 
 ### 6.4. 반응형 — mobile-first
 

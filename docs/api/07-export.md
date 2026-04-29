@@ -46,7 +46,8 @@
 |------|------|
 | `Content-Type` | `application/zip` |
 | `Content-Disposition` | `attachment; filename="order-{id}.zip"` |
-| `Content-Length` | (ZIP 바이트 크기) |
+
+> 응답은 archiver 의 chunked 스트리밍으로 흘러간다. 서버가 `Content-Length` 를 미리 set 하지 않으므로 클라이언트는 `Transfer-Encoding: chunked` 로 받는다.
 
 본문: ZIP 바이너리 스트림. 내부 구조는 spec 문서(`docs/spec/manifest-schema.md`)가 단일 관리한다. 본 명세는 다음 사실만 약속한다:
 
@@ -62,11 +63,12 @@
 
 | 상태 | code | 조건 |
 |------|------|------|
-| 404 | `ORDER_NOT_FOUND` | 주문 없음 |
-| 422 | `EXPORT_NOT_AVAILABLE` | 주문 상태가 `pending`인 채 호출됨. 익스포트는 `processing`/`completed`에서만 허용 (운영 안전 장치) |
+| 404 | `ORDER_NOT_FOUND` | 주문 없음 또는 soft delete |
 | 500 | `EXPORT_FAILED` | 이미지 파일 누락·ZIP 생성 실패. 서버 로그를 확인 |
 
 > 에러 응답일 때만 `Content-Type: application/json`. 성공 시에만 `application/zip`.
+
+> **상태 검증 없음** — 본 엔드포인트는 `pending` 포함 모든 `OrderStatus` 에서 ZIP 생성을 허용한다. "ZIP 다운로드 → 처리 중 전이"는 클라이언트가 `export → start-processing` 시퀀스로 보장한다(FR-L3-E06).
 
 **비즈니스 규칙**
 
@@ -99,9 +101,10 @@
 |------|------|
 | `Content-Type` | `application/zip` |
 | `Content-Disposition` | `attachment; filename="books-batch-YYYYMMDD.zip"` (날짜 KST 기준) |
-| `Content-Length` | (ZIP 바이트 크기) |
 | `X-Export-Result` | URL-encoded JSON: `{ success: string[], failed: { id, errorCode, message }[] }`. 클라가 `decodeURIComponent` 후 `JSON.parse` |
 | `Access-Control-Expose-Headers` | `X-Export-Result, Content-Disposition` (브라우저가 fetch에서 읽을 수 있도록 노출) |
+
+> 단건과 동일하게 archiver 가 chunked 스트리밍으로 응답을 흘려보낸다. `Content-Length` 는 미리 설정되지 않는다.
 
 `X-Export-Result` 페이로드 예시(URL-encoding 전):
 ```json
@@ -143,13 +146,13 @@ books-batch-20260429.zip
 - `ORDER_NOT_FOUND` — id가 존재하지 않음 또는 soft delete
 - `EXPORT_FAILED` — 이미지 파일이 디스크에 없음 등
 
-> 단건 §1의 `EXPORT_NOT_AVAILABLE` (pending 차단 422) 은 본 #2에는 **적용하지 않는다**. 일괄 시퀀스는 ZIP 받는 시점이 pending 정상.
+> 일괄 시퀀스도 단건 §1과 동일하게 **status 검증을 두지 않는다** — ZIP 받는 시점이 `pending` 인 것이 정상이며, 처리 중 전이는 클라이언트의 후속 `start-processing` 시퀀스가 담당한다.
 
 **영구 추적 정책 (0.4 신규)**
 
 - 실패 건: `UPDATE Order SET lastExportFailureCode = '{ErrorCode}', lastExportFailureAt = now() WHERE id = '{id}'`
 - 성공 건: `UPDATE Order SET lastExportFailureCode = NULL, lastExportFailureAt = NULL WHERE id = '{id}'` (재시도 성공 케이스 정리)
-- 두 업데이트는 ZIP 응답을 클라가 받기 전에 완료 (DB 박제 → archive append → finalize 순서)
+- 모든 update 는 controller 가 `archive.finalize()` 를 호출하기 전에 완료된다. 도메인별 처리 순서는 `archive append → DB update`(성공·실패 동일), 모든 항목 처리 후 controller 가 `finalize` 로 마감
 - 실패 건의 `status`는 그대로 유지 (보통 `pending`). 상태 머신 미변경 — failure 마크는 메타일 뿐
 - ADR-0005 영향 없음 — `snapshot` 컬럼 변경 X
 

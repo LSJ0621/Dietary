@@ -45,14 +45,14 @@
 
 | 케이스 | 조건 | 화면 |
 |---|---|---|
-| **NewEntry** | `GET /entries/{date}` 404 `ENTRY_NOT_FOUND` | 빈 폼 (모든 필드 null) + "저장하기" 버튼만 |
-| **EditEntry** | `GET /entries/{date}` 200 | 폼 prefill + "저장하기" + "삭제" 버튼 노출 |
+| **NewEntry** | `GET /entries/{date}` **200 + 본문 `null`** (entry 부재 시 throw 대신 null 반환 — api/02 §3) | 빈 폼 (모든 필드 null) + "저장하기" 버튼만 |
+| **EditEntry** | `GET /entries/{date}` 200 + 본문 entry 객체 | 폼 prefill + "저장하기" + "삭제" 버튼 노출 |
 | **OutOfRange** | URL `{date}`가 프로젝트 기간 밖 | 진입 차단 — *"이 날은 책 기간 밖이에요."* + "기간 안 날짜로 가기" 보조 링크 |
-| **NoActiveProject** | `/entries/{date}` 진입인데 활성 프로젝트 없음 (`GET /projects/active` 404) | *"먼저 새 책을 시작해 주세요."* + `/projects/new` CTA |
+| **NoActiveProject** | `/entries/{date}` 진입인데 활성 프로젝트 없음 (`GET /projects/active` 200 + null) | *"먼저 새 책을 시작해 주세요."* + `/projects/new` CTA |
 | **ProjectNotFound** | `/projects/{id}/entries/{date}` 진입인데 프로젝트 없음 | Next.js `notFound()` |
-| **Loading** | 첫 fetch 대기 | 폼 형태 skeleton (00-layout §6.4) |
-| **Saving** | 저장/삭제 진행 중 | 액션 버튼 disabled + 스피너 |
-| **Error** | 5xx 또는 네트워크 | 안내 카드 + "다시 시도" 버튼. **입력 데이터 보존** (clear 금지) |
+| **Loading** | 첫 fetch 대기 | RSC 블로킹 await — 별도 `loading.tsx` 미정의(전역 fallback) |
+| **Saving** | 저장/삭제 진행 중 | 액션 버튼 disabled + 버튼 라벨 "저장 중..." / "지우는 중..." |
+| **Error** | 5xx 또는 네트워크 (PUT/DELETE) | 토스트 안내 + **입력 데이터 보존** (clear 금지). 초기 fetch 실패는 Next.js 전역 `error.tsx` 폴백. 사진 업로드 실패만 인라인 "다시" 버튼 |
 
 ---
 
@@ -131,8 +131,8 @@
 | 영역 | 입력 |
 |---|---|
 | 체중 (kg) | number input, ≥0, 소수 1자리, nullable. placeholder *"예: 65.2"* |
-| 회고 | textarea 1~500자, nullable, 자동 높이(min 3행/max 10행). placeholder *"오늘 한 줄 남겨볼까요?"* |
-| 글자 수 카운터 | `${current} / 500` 회고 우하단. 480자 초과 시 카운터 강조 |
+| 회고 | textarea 1~500자, nullable, **고정 4행**(`rows={4}`). placeholder *"오늘 한 줄 남겨볼까요?"* |
+| 글자 수 카운터 | `${current} / 500` 회고 우하단. 480자 초과 시 카운터 강조. sr-only `aria-live` 영역에 30자 단위(또는 480자 초과 시 매 변경) 발화 |
 
 ### 5.4 액션 바
 
@@ -140,7 +140,7 @@
 |---|---|---|
 | 취소 | 항상 | referrer 또는 fallback으로 라우팅. **변경 사항 있으면** 확인 다이얼로그 *"적은 내용을 두고 나가시겠어요? 저장하지 않은 내용은 사라져요."* |
 | 삭제 | EditEntry만 | 다이얼로그 *"이 날의 기록을 지울까요? 한 번 지우면 되돌릴 수 없어요."* → `DELETE /entries/{date}` → 진입 경로로 |
-| 저장하기 | 항상 | 클라이언트 빈 기록 검증 → 사진 업로드 진행 중이면 대기 → `PUT /entries/{date}` → revalidatePath 후 진입 경로로 |
+| 저장하기 | 항상 | 클라이언트 빈 기록 검증 → 사진 업로드 진행 중이면 대기 → `PUT /entries/{date}` → 진입 경로로 `router.push()` + `router.refresh()` (RSC 재실행) |
 
 ### 5.5 빈 기록 안내 (Q3 C 채택 — 이중 검증)
 
@@ -173,8 +173,8 @@
 | 사진 선택 (파일 또는 drop) | 즉시 업로드 → 진행 표시(스피너 + 카드 dim) → 완료 시 imagePath 폼 상태에 저장 + 미리보기 노출 |
 | 사진 업로드 실패 | 인라인 에러 *"사진 올리기에 실패했어요. 다시 시도해 주세요."* + 재시도 버튼. 사진 외 필드는 입력 가능 유지 |
 | 사진 제거 | imagePath null로 폼 상태 — 서버에는 저장 시점에 반영(고아 파일은 Post-MVP 정리) |
-| 음식명 입력 | 100자 초과 시 입력 차단 + 카운터 강조 (10자 단위 `99/100`) |
-| 매크로 음수 | input `min=0` + onBlur 검증으로 0으로 클램프 |
+| 음식명 입력 | `maxLength=100`로 입력 차단 + 카운터 매 변경마다 표시. **남은 10자 이하(=90자 도달) 시점부터** 카운터 강조 |
+| 매크로 음수 | input `min=0` + **onChange 즉시 0 클램프** (입력 즉시) |
 | "이 슬롯 비우기" 클릭 | 그 슬롯의 6필드 모두 null로 즉시 |
 | 저장 클릭 | ① 클라이언트 빈 기록 검증 → 실패면 disabled 상태(안내) → ② 사진 업로드 진행 중이면 대기 → ③ PUT 호출 → ④ 성공 시 referrer로 라우팅 + revalidatePath |
 | 저장 실패 422 | 인라인 메시지(또는 토스트) + 입력 보존. 재시도 가능 |
@@ -238,7 +238,7 @@
 ### FE 마이너 후속 (BE 무관, 다음 PR 후보)
 
 - `entry-action-bar.tsx`의 `entry-save-hint` 정적 id → `useId()` 통일
-- `entry-action-bar.tsx`의 `'use client'` 디렉티브 (hook 미사용이라 불필요)
+- ~~`entry-action-bar.tsx`의 `'use client'` 디렉티브 (hook 미사용이라 불필요)~~ ✅ 처리됨 — 현재 `entry-action-bar.tsx`는 `'use client'` 미선언(서버 컴포넌트로 동작 가능, hook 미사용)
 - 폼 안 다이얼로그 portal 외에서 shadcn `<Button type="button">` 명시 (현재 portal 격리로 무해)
 - `SiteHeader` SSR 시 빈 `<h1> </h1>` (mount 전 greeting=null 회피 패턴) — SR 트리에 빈 h1 노출. CSR 후 greeting 채워지지만 더 단단한 fallback 검토
 - 1라운드에서 `MealSlotInputCard` h2 → h3 강등 부수 효과: 03-history `/history` 페이지의 *"히스토리"* h1 → h2 강등도 본 PR에 포함됨 (회귀 발견 즉시 정리)

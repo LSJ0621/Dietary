@@ -9,7 +9,7 @@
 - **공통 규칙**: [README.md §3](./README.md#3-공통-규칙)
 
 > 인증은 없다 (FR-L2-A01) — 과제 범위상 단일 유저·로그인 없음 정책이 `/admin`에도 그대로 적용된다.
-> ZIP 다운로드는 [07-export.md](./07-export.md)에서 분리 정의. "ZIP 내보내기 & 처리 시작" 원클릭 UX는 클라이언트가 본 문서 #3 호출 직후 07의 export 엔드포인트를 호출해 구현한다.
+> ZIP 다운로드는 [07-export.md](./07-export.md)에서 분리 정의. "ZIP 내보내기 & 처리 시작" 원클릭 UX는 클라이언트가 **07의 export 엔드포인트(ZIP Blob) 호출이 성공한 직후 본 문서 #3을 호출**해 구현한다 — ZIP이 사용자 손에 들어왔을 때만 상태를 처리 중으로 전이시켜, 다운로드 실패 시 `pending` 그대로 두어 재시도 가능하게 한다(코드 SoT).
 
 ---
 
@@ -157,7 +157,7 @@
 
 - 상태 전이 매트릭스는 ERD `04-order.md §5.2` 단일 관리.
 - `processingAt` 컬럼이 NULL일 때만 `now()`로 채움 (덮어쓰지 않음).
-- "ZIP 내보내기 & 처리 시작"(FR-L2-A04) 원클릭 UX의 백엔드 절반이며, 동시에 **FR-L3-E06 "익스포트 트리거 시 처리 중 자동 전이"의 구현 지점**이다. PRD 07이 말하는 "자동 전이"는 백엔드 한 호출이 아니라 **클라이언트가 본 호출 → 07-export #1을 순차로 보내는 시퀀스**로 만족한다. 클라이언트는 본 호출이 200을 받으면 곧바로 [07-export.md #1](./07-export.md)을 호출해 ZIP을 받는다. 두 호출이 모두 멱등하므로 중간 실패 시 재시도 가능 (이미 `processing`이면 본 호출은 409, 다운로드는 성공).
+- "ZIP 내보내기 & 처리 시작"(FR-L2-A04) 원클릭 UX의 백엔드 절반이며, 동시에 **FR-L3-E06 "익스포트 트리거 시 처리 중 자동 전이"의 구현 지점**이다. PRD 07이 말하는 "자동 전이"는 백엔드 한 호출이 아니라 **클라이언트가 07-export #1 → 본 호출을 순차로 보내는 시퀀스**로 만족한다. 클라이언트는 [07-export.md #1](./07-export.md)을 먼저 호출해 ZIP Blob을 다운로드한 뒤(브라우저로 파일 저장 트리거), 그게 성공한 경우에만 본 호출로 상태를 전이시킨다(코드 SoT — `frontend/src/app/admin/orders/[id]/_components/admin-order-shell.tsx`). 두 호출이 모두 멱등하므로 중간 실패 시 재시도 가능 — ZIP은 받았는데 본 호출이 409면 이미 다른 탭에서 전이된 상태로 간주하고 토스트만 안내, ZIP 실패면 `pending` 유지로 사용자가 다시 클릭하면 됨.
 
 ---
 
@@ -238,7 +238,7 @@
 ### 6. 운영자 대시보드 KPI
 
 - **메서드 · 경로**: `GET /admin/dashboard`
-- **설명**: `/admin` 화면의 KPI 4카드, 가장 오래 기다린 Top 3, 최근 7일 추이를 한 호출로 산출.
+- **설명**: `/admin` 화면의 KPI 5종(`todayPending`·`totalPending`·`totalProcessing`·`thisWeekCompleted`·`failedExportPending`)과 최근 7일 추이를 한 호출로 산출. 클라이언트는 응답 5종 중 앞 4종만 KPI 카드로 렌더하고 `failedExportPending`은 "처리해야 하는 건" 카드의 "실패 N" 카운트로 흡수한다(코드: `admin-kpi-cards.tsx`). "처리해야 하는 건"(AdminPendingList) 카드는 페이지네이션이 필요해 본 응답에 포함하지 않고 별도로 `GET /admin/orders?status=pending&sort=createdAt:asc&limit=5&offset=N`을 호출한다.
 - **컨트롤러**: `AdminDashboardController`(`@Controller('admin/dashboard')`) — 기존 `AdminController`(prefix `admin/orders`)와 라우팅 충돌 회피.
 - **요청 쿼리·본문**: 없음
 
@@ -283,6 +283,6 @@
 
 **비즈니스 규칙**
 
-- 시간 범위 산출은 모두 Asia/Seoul 기준. UTC 변환은 백엔드 헬퍼 한 곳에서 단일 처리(서비스 안에 인라인 또는 `common/` 헬퍼).
-- `weeklyTrend`는 단일 `$transaction` 안에서 7일 범위 `groupBy(date_trunc('day', createdAt))` + `groupBy(date_trunc('day', completedAt))` 두 개를 병렬 실행 후 7일 빈 배열에 채움.
-- `failedExportPending`은 `where: { deletedAt: null, status: 'pending', lastExportFailureCode: { not: null } }` 단순 count. KPI 산출 트랜잭션에 추가.
+- 시간 범위 산출은 모두 Asia/Seoul 기준. UTC 변환은 `admin.service.ts` 내부 KST 헬퍼(`startOfKstDay`·`startOfKstWeek`·`formatKstDate`) 한 곳에서 단일 처리.
+- `weeklyTrend`는 단일 `$transaction` 안에서 7일 범위 `findMany`(createdAt + completedAt 두 쿼리)로 가져온 뒤 JS에서 KST 기준 일자(`YYYY-MM-DD`)로 그룹화 — Postgres timezone-aware `date_trunc`는 Prisma raw SQL이 필요하고 데이터 규모가 7일 × 수백건 수준이라 JS 그룹화로 단일화. 7일 빈 슬롯을 먼저 만든 뒤 채우므로 누락 일자는 0/0으로 표시된다.
+- `failedExportPending`은 `where: { deletedAt: null, status: 'pending', lastExportFailureCode: { not: null } }` 단순 count. 위 KPI 산출 `$transaction`에 함께 묶임(서비스가 7개 쿼리 병렬).

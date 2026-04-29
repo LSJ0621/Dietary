@@ -35,6 +35,7 @@
 **부정**
 - SSR·클라이언트 경계(`'use client'`) 개념 학습 필요
 - Turbopack이 15에선 dev 빌드만 기본 — 빌드 속도는 16 대비 느림 (과제 범위에선 무시 가능)
+- 다크모드 미지원으로 픽스 — 라이트 단일 테마 (Tailwind 토큰 시스템은 유지하나 `.dark` 블록 미생성, `next-themes` 런타임 우회). shadcn/ui 원본 컴포넌트의 `dark:` 변형은 그대로 두되 라이트 단일 테마에선 비활성화
 
 ## Alternatives considered
 

@@ -47,9 +47,9 @@ export function AdminWeeklyChart({ data }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  // X축 라벨 클릭 시 해당 날짜 쿼리로 이동 (후속 보강 자리)
-  const handleLabelClick = (date: string) => {
-    router.push(`/admin/orders?date=${date}`);
+  // X축 라벨 클릭 시 주문 목록으로 점프(필터 없음 — 일자별 필터링은 Post-MVP).
+  const handleLabelClick = () => {
+    router.push("/admin/orders");
   };
 
   return (
@@ -96,7 +96,7 @@ export function AdminWeeklyChart({ data }: Props) {
               fontSize={11}
               stroke="var(--color-muted-foreground)"
               onClick={(payload: { value?: string } | undefined) => {
-                if (payload?.value) handleLabelClick(payload.value);
+                if (payload?.value) handleLabelClick();
               }}
               cursor="pointer"
             />

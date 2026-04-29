@@ -219,6 +219,7 @@
 | 400 | `INVALID_SLOT` | `slot`이 enum 외 값 |
 | 400 | `INVALID_FILE_TYPE` | 허용되지 않는 MIME 타입 |
 | 413 | `FILE_TOO_LARGE` | 10MB 초과 |
+| 400 | `VALIDATION_FAILED` | `file` 필드 누락 또는 `date`가 `YYYY-MM-DD` 형식 위반 |
 
 **비즈니스 규칙**
 

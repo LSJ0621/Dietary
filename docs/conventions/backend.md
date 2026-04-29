@@ -30,10 +30,18 @@ backend/src/
 │   ├── filters/                       # 전역 ExceptionFilter
 │   └── error-code.enum.ts             # ErrorCode 카탈로그 단일 진실
 ├── prisma/                            # PrismaService, PrismaModule
-└── main.ts                            # 전역 ValidationPipe·Filter·CORS·prefix
+└── main.ts                            # 전역 ValidationPipe·Filter·CORS·prefix·정적 자산
 ```
 
 **왜 도메인별 폴더인가**: NestJS 모듈 단위 = 도메인 단위로 맞춰 의존 그래프를 폴더 구조에서 바로 읽게 한다. 위임 단위(`CLAUDE.md` §2)와도 일치.
+
+**전역 부트스트랩 — `main.ts`의 책임 (현재 코드 기준)**:
+- `setGlobalPrefix('api')` — 모든 라우트에 `/api` prefix 부여 (`docs/api/README §1`의 `Base URL=http://localhost:3001/api`와 정합).
+- `useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))` — 알 수 없는 필드 거절 + 자동 형변환.
+- `useGlobalFilters(new AllExceptionsFilter())` — `{ statusCode, error, message, code, ...extra }` 응답 모양 통일 (`docs/api/README §3.3`).
+- `enableCors({ origin: process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000', credentials: true })` — 프론트와 같은 origin 정책.
+- `useStaticAssets(data, { prefix: '/static/' })` — 업로드 이미지 정적 서빙. `globalPrefix('api')`와 분리(프론트 `imageUrl()` 헬퍼와 정합).
+- 비표준 도메인 모듈: `dashboard`(GET /dashboard 단일 엔드포인트, 조회 전용), `browse`(GET /projects/:id/calendar) — 별도 엔티티 없이 횡단 조회만 담당.
 
 ---
 
@@ -196,7 +204,8 @@ async createOrder(dto: CreateOrderDto): Promise<Order> {
 - 함수 반환 타입은 **명시**. 추론에 맡기지 않는다 (외부 노출 함수에 한정).
 
 ### 6.3. 환경변수
-- `process.env` 직접 접근 금지. `ConfigService` 또는 검증된 config 모듈 통해서.
+- `process.env` 직접 접근은 **`main.ts` 부트스트랩(NestFactory.create 전후의 CORS·포트·정적 자산 prefix 등)에 한정**. 그 외 Service·Controller·Module 코드에서는 금지하고, 향후 `ConfigService` 또는 검증된 config 모듈을 통해 접근하도록 옮긴다.
+- 본 프로젝트는 ConfigModule을 도입하지 않은 상태이며, `main.ts`에서만 `process.env.PORT`·`process.env.ALLOWED_ORIGINS`를 fallback과 함께 직접 읽는다 (`backend/src/main.ts` 참조). PrismaClient는 `DATABASE_URL`을 런타임에 자체적으로 읽으므로 `dotenv/config`를 `NestFactory.create` 이전에 import 한다.
 - 새 환경변수 추가 시 `.env.example`·`.env.test.example` 동시 갱신.
 
 ### 6.4. 로깅
@@ -226,6 +235,7 @@ import { CreateProjectDto } from './dto/create-project.dto';
 - T1 비즈니스 규칙은 service spec **RED-first** 강제. T3(DTO·Module·마이그레이션) 면제.
 - 통합 테스트는 `test/integration/` 도메인당 1~2개 (DB 제약·snapshot 박제).
 - E2E smoke는 `test/e2e/`에 **전체 1개** (전역 Pipe·Filter·라우팅 검증).
+- **횡단 조회 전용 도메인(`dashboard`·`browse`) 예외**: 분기 로직만 있고 ErrorCode 분기는 1~2개로 수렴 → `*.service.errors.spec.ts`를 별도로 두지 않고 `*.service.spec.ts` 안에서 다룬다. 새 ErrorCode가 추가되어 케이스가 늘어나면 그때 분리.
 
 ---
 
