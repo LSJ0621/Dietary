@@ -2,10 +2,14 @@
 .env
 .env.local
 .env.*.local
+.env.test
 **/.env
 **/.env.local
+**/.env.test
 !.env.example
+!.env.test.example
 !**/.env.example
+!**/.env.test.example
 
 # === 의존성 ===
 node_modules/
