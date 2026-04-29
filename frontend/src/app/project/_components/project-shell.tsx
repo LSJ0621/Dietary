@@ -123,14 +123,14 @@ export function ProjectShell({ project, initialDate }: Props) {
     };
   }, [project.id, month]);
 
-  // 진입 시 1회 — 카드 리스트 (현재는 limit=200. D6 결정 후 month 쿼리로 교체)
+  // 진입 시 1회 — 카드 리스트 (limit=100, 백엔드 PaginationDto @Max(100) 정책. D6 결정 후 month 쿼리로 교체)
   useEffect(() => {
     let aborted = false;
     setListError(null);
     (async () => {
       try {
         const res: EntryListResponse = await listEntries(project.id, {
-          limit: 200,
+          limit: 100,
         });
         if (!aborted) setAllEntries(res.items);
       } catch {
@@ -178,7 +178,7 @@ export function ProjectShell({ project, initialDate }: Props) {
     try {
       const [c, l] = await Promise.all([
         getCalendar(project.id, month),
-        listEntries(project.id, { limit: 200 }),
+        listEntries(project.id, { limit: 100 }),
       ]);
       setCalendar(c);
       setAllEntries(l.items);
