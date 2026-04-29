@@ -1,11 +1,11 @@
 // 09-admin §5.6 — 액션 바 (3분기).
-//   pending    → "📦 ZIP 내보내기 & 처리 시작" (원클릭 — start-processing → export 시퀀스)
-//   processing → "✓ 완료 처리"
+//   pending    → "📦 ZIP 내보내기 & 처리 시작" (원클릭 — export → start-processing 시퀀스)
+//   processing → "✓ 완료 처리" + 보조 "ZIP 다시 받기" (운영자가 ZIP 분실 시 재다운로드)
 //   completed/cancelled → "이 주문은 종결됐어요" 안내
 //
 // 호출자(admin-order-shell)가 다이얼로그를 띄우고 시퀀스를 실행 — 본 컴포넌트는 클릭 트리거만.
 
-import { Check, Loader2, Package } from "lucide-react";
+import { Check, Download, Loader2, Package } from "lucide-react";
 import type { OrderStatus } from "@/lib/types/order";
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
   completing: boolean;
   onClickStart: () => void;
   onClickComplete: () => void;
+  // processing 상태 보조 액션 — ZIP만 다시 받기. pending에서는 사용 안 함.
+  onClickReexport: () => void;
 }
 
 export function AdminActionBar({
@@ -22,6 +24,7 @@ export function AdminActionBar({
   completing,
   onClickStart,
   onClickComplete,
+  onClickReexport,
 }: Props) {
   if (status === "pending") {
     return (
@@ -59,7 +62,7 @@ export function AdminActionBar({
           type="button"
           className="diet-admin-action-primary"
           onClick={onClickComplete}
-          disabled={completing}
+          disabled={completing || exporting}
           aria-label="완료 처리"
         >
           {completing ? (
@@ -71,6 +74,26 @@ export function AdminActionBar({
             <>
               <Check size={16} strokeWidth={1.7} />
               완료 처리
+            </>
+          )}
+        </button>
+        {/* 보조 — ZIP 분실 / 이전 시도 실패 복구용. 상태 전이는 일으키지 않음. */}
+        <button
+          type="button"
+          className="diet-admin-action-secondary"
+          onClick={onClickReexport}
+          disabled={exporting || completing}
+          aria-label="ZIP 다시 받기"
+        >
+          {exporting ? (
+            <>
+              <Loader2 size={14} strokeWidth={1.7} className="diet-admin-action-spin" />
+              ZIP 만들고 있어요…
+            </>
+          ) : (
+            <>
+              <Download size={14} strokeWidth={1.7} />
+              ZIP 다시 받기
             </>
           )}
         </button>

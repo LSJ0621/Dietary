@@ -15,6 +15,20 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 // dotenv 로드 후 PrismaClient import (DATABASE_URL 확정 시점)
 import { PrismaClient } from '@prisma/client';
 
+// 안전장치 — DATABASE_URL이 테스트 DB가 아니면 즉시 종료.
+// 과거 .env.test 누락으로 .env(운영)에 fallback되어 TRUNCATE이 운영 데이터를 비우는 사고가 있었다.
+// 테스트 DB는 이름에 `_test`가 들어가거나(`sweetbook_test`), compose 네트워크의 `postgres-test` 호스트로 식별.
+const dbUrl = process.env.DATABASE_URL ?? '';
+const isTestDb =
+  /\/[\w-]+_test(\?|$)/.test(dbUrl) || /@postgres-test:/.test(dbUrl);
+if (!isTestDb) {
+  throw new Error(
+    `[integration setup] DATABASE_URL이 테스트 DB가 아닙니다: "${dbUrl}". ` +
+      `루트에 .env.test를 두거나(예: cp .env.test.example .env.test) ` +
+      `docker-compose --profile test로 실행하세요.`,
+  );
+}
+
 export const integrationPrisma = new PrismaClient();
 
 beforeAll(async () => {

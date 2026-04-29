@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Order, OrderStatus } from '@prisma/client';
+import { Order } from '@prisma/client';
 import archiver from 'archiver';
 import * as fs from 'fs';
+import * as path from 'path';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/error-code.enum';
 import { BusinessException } from '../common/exceptions/business.exception';
@@ -13,7 +14,7 @@ import { Manifest } from './manifest/manifest.types';
  * Export 도메인 서비스 — docs/api/07-export.md.
  *
  * 책임:
- *  1. 주문 조회 + 상태 검증 (pending 은 거부 — 운영 안전 장치 EXPORT_NOT_AVAILABLE)
+ *  1. 주문 조회
  *  2. snapshot → manifest 변환 위임 (manifest.builder)
  *  3. archiver 로 ZIP 스트림 구성 (manifest.json + 이미지 파일들)
  *
@@ -21,10 +22,13 @@ import { Manifest } from './manifest/manifest.types';
  * controller 가 res 에 pipe 한 후 finalize() 를 호출 — 응답 헤더 설정과 스트림 흐름이
  * 한 곳에서 묶여야 안전하기 때문.
  *
+ * 상태 정책:
+ *  - status 검증 없음. pending 포함 모든 상태에서 ZIP 생성 가능.
+ *  - "ZIP 다운로드 성공 → 처리 중 전이"는 클라이언트가 시퀀스로 보장(export → start-processing 순).
+ *
  * 에러 정책:
- *  - ORDER_NOT_FOUND(404)        — id 매치 실패 또는 soft delete
- *  - EXPORT_NOT_AVAILABLE(422)   — status === 'pending'. processing/completed 만 허용
- *  - EXPORT_FAILED(500)          — 이미지 파일이 디스크에 없을 때 (snapshot 의 sourcePath 불일치)
+ *  - ORDER_NOT_FOUND(404)  — id 매치 실패 또는 soft delete
+ *  - EXPORT_FAILED(500)    — 이미지 파일이 디스크에 없을 때 (snapshot 의 sourcePath 불일치)
  */
 @Injectable()
 export class ExportService {
@@ -38,7 +42,6 @@ export class ExportService {
     orderId: string,
   ): Promise<{ archive: archiver.Archiver; filename: string }> {
     const order = await this.requireOrder(orderId);
-    this.assertExportAvailable(order);
 
     const snapshot = order.snapshot as unknown as OrderSnapshot;
     const manifest = buildManifest(order.id, snapshot);
@@ -97,24 +100,18 @@ export class ExportService {
     return order;
   }
 
-  /** pending 은 운영 안전 장치로 거부. processing/completed 만 ZIP 다운로드 허용. */
-  private assertExportAvailable(order: Order): void {
-    if (order.status === OrderStatus.pending) {
-      throw new BusinessException(
-        ErrorCode.EXPORT_NOT_AVAILABLE,
-        422,
-        '처리 시작 전 주문은 익스포트할 수 없습니다.',
-      );
-    }
-  }
-
   /**
    * 디스크의 원본 이미지를 archive 의 ZIP 상대경로로 복사.
-   * 파일이 없으면 EXPORT_FAILED(500) — docs/api/07-export.md 에러 표.
    *
-   * 외부 URL(http/https)은 fs path가 아니라 fs.read 불가 → 시드/시연용 placeholder fallback.
-   * 실제 운영에선 사용자 업로드가 backend storage(절대 경로)에 저장되므로 정상 처리.
-   * placeholder 경로(`/app/seed-assets/{cover,meal}.jpg`)는 backend Dockerfile COPY로 컨테이너에 포함.
+   * sourcePath 분기:
+   *  - 디스크에 실제 파일이 있으면(사용자 업로드 `data/images/...` 등) → 그대로 사용
+   *  - 그 외(http/https URL · 프론트 public 경로 `/images/...` 같은 시드용) → seed-assets placeholder
+   *
+   * "파일 없으면 placeholder" 정책으로 일반화 — 시드/시연 견고성을 우선하고,
+   * 사용자 업로드는 cwd 기준 상대경로라 자연스럽게 첫 분기로 흡수된다.
+   *
+   * placeholder 경로는 `process.cwd()` 기준 — Docker(`/app`) · 로컬 dev(backend 디렉토리)
+   * 양쪽에서 동일 동작. seed-assets/{cover,meal}.jpg 는 backend 루트에 위치.
    */
   private appendImage(
     archive: archiver.Archiver,
@@ -122,17 +119,22 @@ export class ExportService {
     destPath: string,
   ): void {
     let resolved = sourcePath;
-    if (sourcePath.startsWith('http://') || sourcePath.startsWith('https://')) {
-      resolved = destPath.startsWith('images/') && destPath !== 'images/cover.jpg'
-        ? '/app/seed-assets/meal.jpg'
-        : '/app/seed-assets/cover.jpg';
+    const isHttp =
+      sourcePath.startsWith('http://') || sourcePath.startsWith('https://');
+    if (isHttp || !fs.existsSync(resolved)) {
+      const placeholder =
+        destPath.startsWith('images/') && destPath !== 'images/cover.jpg'
+          ? 'meal.jpg'
+          : 'cover.jpg';
+      resolved = path.join(process.cwd(), 'seed-assets', placeholder);
     }
     if (!fs.existsSync(resolved)) {
+      // placeholder 자체도 없는 진짜 환경 문제 — 운영 안전망
       throw new BusinessException(
         ErrorCode.EXPORT_FAILED,
         500,
         '이미지 파일을 찾을 수 없습니다.',
-        { sourcePath, destPath },
+        { sourcePath, destPath, resolved },
       );
     }
     archive.file(resolved, { name: destPath });

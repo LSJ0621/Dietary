@@ -99,7 +99,9 @@ describe('integration: Export', () => {
   });
 
   describe('비즈니스 검증', () => {
-    it('EXPORT_NOT_AVAILABLE — pending 상태', async () => {
+    it('pending 상태에서도 export 허용 (FE: export → start-processing 시퀀스)', async () => {
+      // 상태 검증 제거 — ZIP 다운로드 성공 후에 처리 중으로 전이하는 UX 흐름을 위해
+      // pending 단계에서도 export가 동작해야 한다.
       const project = await integrationPrisma.project.create({
         data: buildProject(),
       });
@@ -111,9 +113,10 @@ describe('integration: Export', () => {
         }),
       });
 
-      await expect(
-        exportService.createExport(order.id),
-      ).rejects.toMatchObject({ code: 'EXPORT_NOT_AVAILABLE' });
+      const { archive, filename } = await exportService.createExport(order.id);
+      expect(filename).toBe(`order-${order.id}.zip`);
+      const buf = await archiveToBuffer(archive);
+      expect(buf.slice(0, 2).toString('ascii')).toBe('PK');
     });
 
     it('ORDER_NOT_FOUND — id 미존재', async () => {

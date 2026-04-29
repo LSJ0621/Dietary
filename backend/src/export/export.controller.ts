@@ -10,7 +10,7 @@ import { ExportService } from './export.service';
  * @Res() 로 Express 응답 객체를 직접 받아 헤더를 설정하고 스트림을 흘려보낸다.
  * 기본 NestJS 응답 직렬화는 JSON 가정이라 바이너리 스트림에 부적합.
  *
- * 검증 에러(ORDER_NOT_FOUND/EXPORT_NOT_AVAILABLE) 는 service 단계에서 throw 되며
+ * 검증 에러(ORDER_NOT_FOUND) 는 service 단계에서 throw 되며
  * 헤더 설정 전이라 전역 ExceptionFilter 가 정상적으로 JSON 응답으로 가공한다.
  */
 @Controller('admin/orders')

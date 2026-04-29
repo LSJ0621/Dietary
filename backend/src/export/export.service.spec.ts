@@ -431,39 +431,21 @@ describe('unit: ExportService', () => {
       });
     });
 
-    it('EXPORT_NOT_AVAILABLE(422) — status 가 pending', async () => {
-      prisma.order.findFirst.mockResolvedValue(
-        buildOrderRow({ status: OrderStatus.pending }),
-      );
-
-      await expect(service.createExport('cuid_o1')).rejects.toMatchObject({
-        code: ErrorCode.EXPORT_NOT_AVAILABLE,
-      });
-
-      // 검증 실패 시 archive 자체가 만들어지지 않음
-      expect(archiverMock).not.toHaveBeenCalled();
-    });
-
-    it.each([OrderStatus.processing, OrderStatus.completed] as const)(
-      'status %s 는 export 허용 (운영 안전 장치 통과)',
+    it.each([
+      OrderStatus.pending,
+      OrderStatus.processing,
+      OrderStatus.completed,
+      OrderStatus.cancelled,
+    ] as const)(
+      'status %s — 모든 상태에서 export 허용 (상태 검증 제거)',
       async (status) => {
+        // "ZIP 다운로드 성공 → 처리 중 전이"를 클라이언트 시퀀스로 보장하기 위해
+        // pending에서도 export가 가능해야 한다 (export → start-processing 순서).
         prisma.order.findFirst.mockResolvedValue(buildOrderRow({ status }));
 
         await expect(service.createExport('cuid_o1')).resolves.toBeDefined();
       },
     );
-
-    it('EXPORT_NOT_AVAILABLE — cancelled 상태도 거부', async () => {
-      // cancelled 는 docs §1 에 명시 X 지만, "processing/completed 만 허용" 규칙에 따라 거부.
-      // 실제로 cancelled 는 status 머신상 pending 에서만 도달 → snapshot 은 박제돼 있어도 다운로드 의미 없음.
-      prisma.order.findFirst.mockResolvedValue(
-        buildOrderRow({ status: OrderStatus.cancelled }),
-      );
-
-      // 현재 정책: pending 만 EXPORT_NOT_AVAILABLE, cancelled 는 통과시키되
-      // lead 가 후속에서 보강할 가능성 — 일단 통과 케이스로 둠.
-      await expect(service.createExport('cuid_o1')).resolves.toBeDefined();
-    });
   });
 
   // ─────────────────────────── 이미지 누락 ───────────────────────────

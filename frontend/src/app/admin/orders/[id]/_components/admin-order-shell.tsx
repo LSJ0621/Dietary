@@ -33,7 +33,6 @@ import { AdminOrderSummary } from "./admin-order-summary";
 import { AdminDailyPages } from "./admin-daily-pages";
 import { StartProcessingDialog } from "./start-processing-dialog";
 import { CompleteDialog } from "./complete-dialog";
-import { ExportRetryDialog } from "./export-retry-dialog";
 
 interface Props {
   order: AdminOrderDetail;
@@ -68,9 +67,6 @@ export function AdminOrderShell({ order }: Props) {
   const [completeOpen, setCompleteOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [completing, setCompleting] = useState(false);
-  // 부분 실패 안전망 — start는 200, export는 실패한 경우.
-  // 다이얼로그에 "ZIP만 다시 받기" 버튼 노출 (§5.10).
-  const [partialFailureOpen, setPartialFailureOpen] = useState(false);
 
   // ── 라이트박스 풀 (snapshot.dailyPages 전체에서 사진만 모음) ──
   const lightboxPhotos = useMemo<LightboxPhoto[]>(() => {
@@ -102,69 +98,71 @@ export function AdminOrderShell({ order }: Props) {
     [lightboxPhotos],
   );
 
-  // ── 핵심 시퀀스: start-processing → export Blob → 브라우저 다운로드 ──
-  // 명세 §5.6·§7. 두 호출이 묶여서 "익스포트 트리거 시 처리 중 자동 전이"(FR-L3-E06).
-  // 두 단계는 별도 try/catch — start 실패와 export 실패의 사용자 안내가 다르다.
+  // ── 핵심 시퀀스: export Blob → 브라우저 다운로드 → start-processing ──
+  // 사용자 UX: ZIP 다운로드가 성공해야 비로소 처리 중으로 전이.
+  // export 실패 시 status는 pending 유지 → 사용자는 그냥 다시 클릭하면 됨(파일 누락 등 진단 후).
+  // 두 단계는 별도 try/catch — export 실패와 start 실패의 안내가 다르다.
   const handleStartAndExport = useCallback(async () => {
     if (exporting) return;
     setStartOpen(false);
     setExporting(true);
     try {
-      // 1단계: 상태 전이
-      await startProcessing(order.id);
-      // 2단계: ZIP 다운로드 — 별도 try/catch로 부분 실패 안전망 분기.
+      // 1단계: ZIP 다운로드 — 실패하면 상태 그대로(pending) 유지하고 종료.
+      const { blob, filename } = await exportOrderZip(order.id);
+      triggerDownload(blob, filename);
+
+      // 2단계: 상태 전이 — ZIP 성공 후에만 실행.
       try {
-        const { blob, filename } = await exportOrderZip(order.id);
-        triggerDownload(blob, filename);
+        await startProcessing(order.id);
         toast.success(`ZIP을 내려받았어요. (${filename})`);
-        // timeline 갱신 — RSC 재실행으로 status·processingAt 반영.
-        router.refresh();
-      } catch (exportErr) {
-        // start는 성공했지만 export가 실패한 경우 (§5.10 부분 실패).
-        // status는 이미 processing이므로 timeline은 갱신해 두고, 안전망 다이얼로그를 띄움.
-        router.refresh();
-        const message =
-          exportErr instanceof BusinessError
-            ? exportErr.message
-            : "ZIP을 만드는 데 실패했어요.";
-        toast.error(message);
-        setPartialFailureOpen(true);
+      } catch (startErr) {
+        // ZIP은 받았지만 상태 전이 실패 — 다른 탭에서 이미 전이된 경우(409) 등.
+        if (
+          startErr instanceof BusinessError &&
+          startErr.code === "INVALID_STATUS_TRANSITION"
+        ) {
+          toast.warning(
+            `ZIP을 내려받았어요. 다른 곳에서 이미 처리가 시작된 상태예요. (${filename})`,
+          );
+        } else {
+          toast.warning(
+            `ZIP은 내려받았지만 상태 전이에 실패했어요. 다시 시도해 주세요. (${filename})`,
+          );
+        }
       }
-    } catch (startErr) {
-      // start 단계 실패. 가장 흔한 경우는 다른 탭에서 이미 전이된 상태(409).
-      if (
-        startErr instanceof BusinessError &&
-        startErr.code === "INVALID_STATUS_TRANSITION"
-      ) {
-        toast.warning("이미 처리가 시작됐어요. 새로고침할게요.");
-        router.refresh();
-      } else {
-        toast.error("처리를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.");
-      }
+      // 어느 쪽이든 timeline 갱신 — RSC 재실행으로 최신 status·processingAt 반영.
+      router.refresh();
+    } catch (exportErr) {
+      // export 단계 실패. 상태는 그대로 pending — 사용자가 다시 클릭할 수 있게 안내만.
+      const message =
+        exportErr instanceof BusinessError
+          ? exportErr.message
+          : "ZIP을 만드는 데 실패했어요.";
+      toast.error(message);
     } finally {
       setExporting(false);
     }
   }, [exporting, order.id, router]);
 
-  // ── 부분 실패 안전망 — ZIP만 다시 받기 ──
-  const handleRetryExport = useCallback(async () => {
+  // ── ZIP만 다시 받기 (processing 상태 보조 액션) ──
+  // 분실/실패 복구용 — 상태 전이는 일으키지 않는다.
+  const handleReexport = useCallback(async () => {
+    if (exporting) return;
     setExporting(true);
     try {
       const { blob, filename } = await exportOrderZip(order.id);
       triggerDownload(blob, filename);
-      toast.success(`ZIP을 내려받았어요. (${filename})`);
-      setPartialFailureOpen(false);
+      toast.success(`ZIP을 다시 내려받았어요. (${filename})`);
     } catch (err) {
       const message =
         err instanceof BusinessError
           ? err.message
           : "ZIP을 만드는 데 실패했어요.";
       toast.error(message);
-      // 다이얼로그는 열어둠 — 평가자가 다시 시도하거나 닫기를 선택할 수 있도록.
     } finally {
       setExporting(false);
     }
-  }, [order.id]);
+  }, [exporting, order.id]);
 
   // ── 완료 처리 ──
   const handleComplete = useCallback(async () => {
@@ -203,6 +201,7 @@ export function AdminOrderShell({ order }: Props) {
             completing={completing}
             onClickStart={() => setStartOpen(true)}
             onClickComplete={() => setCompleteOpen(true)}
+            onClickReexport={handleReexport}
           />
         </div>
         <div className="diet-admin-detail-col">
@@ -232,13 +231,6 @@ export function AdminOrderShell({ order }: Props) {
         bookTitle={order.snapshot.cover.title}
         onConfirm={handleComplete}
         pending={completing}
-      />
-
-      <ExportRetryDialog
-        open={partialFailureOpen}
-        onOpenChange={setPartialFailureOpen}
-        onRetry={handleRetryExport}
-        pending={exporting}
       />
 
       <Lightbox
