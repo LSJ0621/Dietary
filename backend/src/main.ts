@@ -1,10 +1,20 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import * as path from 'node:path';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // 끼니/표지 이미지 정적 서빙 — 업로드된 파일을 브라우저 next/image가 읽을 수 있도록.
+  // 저장 위치: data/images (daily-entry.service의 IMAGE_DIR)
+  // URL: http://localhost:3001/static/images/{filename}
+  // globalPrefix('api')와 무관 — 정적 자산은 /static/ root에서 서빙 (imageUrl 헬퍼와 정합).
+  app.useStaticAssets(path.resolve(process.cwd(), 'data'), {
+    prefix: '/static/',
+  });
 
   // CORS — frontend(http://localhost:3000)가 client-side에서 backend(http://localhost:3001)를 호출.
   // docker compose 시연/로컬 dev 모두 같은 origin 정책. ALLOWED_ORIGINS 콤마 구분 env로 확장 가능.

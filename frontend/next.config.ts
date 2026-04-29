@@ -2,11 +2,15 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  // mock 데이터에서 Unsplash 외부 이미지를 사용 (docs/screens 결정).
-  // 다운로드 없이 외부 URL을 next/image로 직접 띄우기 위함.
+  // 외부 이미지 호스트 — next/image가 거절하지 않게 등록.
+  //  - Unsplash: 시드의 끼니·표지 이미지
+  //  - localhost: backend가 /static/ 으로 서빙하는 사용자 업로드 (docker 호스트 포트)
+  //  - backend: docker compose 네트워크 내부 접근 (SSR 측)
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "http", hostname: "localhost" },
+      { protocol: "http", hostname: "backend" },
     ],
   },
 };
