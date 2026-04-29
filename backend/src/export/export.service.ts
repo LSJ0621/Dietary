@@ -43,20 +43,99 @@ export class ExportService {
   ): Promise<{ archive: archiver.Archiver; filename: string }> {
     const order = await this.requireOrder(orderId);
 
+    const archive = archiver('zip', { zlib: { level: 9 } });
+    this.appendOrderToArchive(archive, order, '');
+
+    return {
+      archive,
+      filename: `order-${orderId}.zip`,
+    };
+  }
+
+  /**
+   * 다중 ZIP 스트림 생성 — docs/api/07-export.md §2 (부분 성공 정책).
+   *
+   * 정책:
+   *  - 한 건이라도 실패해도 전체 거부 X. 성공 건만 archive 에 담고 실패 건은 failed 배열로 분리.
+   *  - 실패 건: ORDER_NOT_FOUND · EXPORT_FAILED 모두 같은 풀에 들어감.
+   *  - 실패 건은 `Order.lastExportFailureCode`/`lastExportFailureAt` 컬럼에 영구 박제 (운영자가 대시보드에서 추적).
+   *  - 성공 건은 두 컬럼 NULL 로 리셋 (재시도 성공 케이스 정리).
+   *  - 실패 건의 status 는 그대로 유지 (보통 pending). 상태 머신 미변경 — failure 마크는 메타.
+   *  - ADR-0005 영향 없음 — snapshot 컬럼 변경 X.
+   *
+   * 파일명: `books-batch-YYYYMMDD.zip` — 날짜는 Asia/Seoul.
+   */
+  async createExportBatch(orderIds: string[]): Promise<{
+    archive: archiver.Archiver;
+    filename: string;
+    success: string[];
+    failed: BatchExportFailure[];
+  }> {
+    const archive = archiver('zip', { zlib: { level: 9 } });
+    const success: string[] = [];
+    const failed: BatchExportFailure[] = [];
+
+    for (const id of orderIds) {
+      try {
+        const order = await this.requireOrder(id);
+        // archive append 단계에서 EXPORT_FAILED 가 throw 될 수 있음 (이미지 누락 등).
+        this.appendOrderToArchive(archive, order, `order-${order.id}/`);
+        success.push(id);
+        // 재시도 성공 — failure 마크 정리
+        await this.prisma.order.update({
+          where: { id },
+          data: { lastExportFailureCode: null, lastExportFailureAt: null },
+        });
+      } catch (e) {
+        if (e instanceof BusinessException) {
+          failed.push({ id, errorCode: e.code, message: e.message });
+          // 영구 추적 — DB 박제. update 실패 자체는 부분 성공 정책상 swallow X.
+          // status 는 손대지 않음(보통 pending 그대로).
+          await this.prisma.order.update({
+            where: { id },
+            data: {
+              lastExportFailureCode: e.code,
+              lastExportFailureAt: new Date(),
+            },
+          });
+        } else {
+          // 예상치 못한 예외 — 부분 성공이 가리지 않도록 다시 throw
+          throw e;
+        }
+      }
+    }
+
+    return {
+      archive,
+      filename: `books-batch-${formatKstYmd(new Date())}.zip`,
+      success,
+      failed,
+    };
+  }
+
+  /**
+   * 단건 주문의 manifest + 이미지를 archive 에 첨부.
+   * folderPrefix 가 빈 문자열이면 ZIP 루트(단건), 'order-{id}/' 면 일괄 폴더 분리.
+   */
+  private appendOrderToArchive(
+    archive: archiver.Archiver,
+    order: Order,
+    folderPrefix: string,
+  ): void {
     const snapshot = order.snapshot as unknown as OrderSnapshot;
     const manifest = buildManifest(order.id, snapshot);
 
-    const archive = archiver('zip', { zlib: { level: 9 } });
-
     // manifest.json 은 메모리 직렬화 — 작은 텍스트라 압축 효율 무관
-    archive.append(stringifyManifest(manifest), { name: 'manifest.json' });
+    archive.append(stringifyManifest(manifest), {
+      name: `${folderPrefix}manifest.json`,
+    });
 
     // 커버 이미지 — snapshot 에 sourcePath 가 있을 때만 첨부
     if (snapshot.cover.coverSourcePath && manifest.cover.coverImagePath) {
       this.appendImage(
         archive,
         snapshot.cover.coverSourcePath,
-        manifest.cover.coverImagePath,
+        `${folderPrefix}${manifest.cover.coverImagePath}`,
       );
     }
 
@@ -73,15 +152,14 @@ export class ExportService {
           snapMeal.photoSourcePath &&
           manMeal.photoPath
         ) {
-          this.appendImage(archive, snapMeal.photoSourcePath, manMeal.photoPath);
+          this.appendImage(
+            archive,
+            snapMeal.photoSourcePath,
+            `${folderPrefix}${manMeal.photoPath}`,
+          );
         }
       }
     }
-
-    return {
-      archive,
-      filename: `order-${orderId}.zip`,
-    };
   }
 
   // ─────────────────────────── 내부 헬퍼 ───────────────────────────
@@ -122,10 +200,10 @@ export class ExportService {
     const isHttp =
       sourcePath.startsWith('http://') || sourcePath.startsWith('https://');
     if (isHttp || !fs.existsSync(resolved)) {
-      const placeholder =
-        destPath.startsWith('images/') && destPath !== 'images/cover.jpg'
-          ? 'meal.jpg'
-          : 'cover.jpg';
+      // 단건(단순 'images/cover.jpg') · 일괄(폴더 prefix 'order-xxx/images/cover.jpg') 둘 다 흡수.
+      // 커버는 파일명 'cover.{ext}' 로 끝남. 그 외(끼니)는 'meal' placeholder.
+      const isCover = /(?:^|\/)cover\.[a-z]+$/i.test(destPath);
+      const placeholder = isCover ? 'cover.jpg' : 'meal.jpg';
       resolved = path.join(process.cwd(), 'seed-assets', placeholder);
     }
     if (!fs.existsSync(resolved)) {
@@ -141,6 +219,15 @@ export class ExportService {
   }
 }
 
+// ─────────────────────────── 외부 노출 타입 ───────────────────────────
+
+/** createExportBatch 응답의 실패 메타 — controller 가 X-Export-Result 헤더로 직렬화. */
+export interface BatchExportFailure {
+  id: string;
+  errorCode: string;
+  message: string;
+}
+
 // ─────────────────────────── 모듈 외부 헬퍼 ───────────────────────────
 
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
@@ -148,4 +235,17 @@ const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 /** manifest.json 본문 — 가독성 위해 2-space indent */
 function stringifyManifest(manifest: Manifest): string {
   return JSON.stringify(manifest, null, 2);
+}
+
+/**
+ * 일괄 ZIP 파일명용 KST 날짜 — 'YYYYMMDD'.
+ * Asia/Seoul 은 UTC+9 고정(서머타임 없음)이라 분 단위 계산으로 충분.
+ */
+function formatKstYmd(now: Date): string {
+  const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  const kstWall = new Date(now.getTime() + KST_OFFSET_MS);
+  const yyyy = kstWall.getUTCFullYear();
+  const mm = String(kstWall.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(kstWall.getUTCDate()).padStart(2, '0');
+  return `${yyyy}${mm}${dd}`;
 }

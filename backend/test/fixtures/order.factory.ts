@@ -9,6 +9,9 @@ export interface BuildOrderInput {
   rangeEnd?: Date;
   status?: OrderStatusLiteral;
   snapshot?: Record<string, unknown>;
+  /** 일괄 ZIP 추출 실패 추적 컬럼 (실패 마크 박제 시드용) */
+  lastExportFailureCode?: string | null;
+  lastExportFailureAt?: Date | null;
 }
 
 const EMPTY_SNAPSHOT = {
@@ -38,5 +41,7 @@ export function buildOrder(input: BuildOrderInput) {
     rangeEnd: input.rangeEnd ?? new Date('2026-01-31'),
     status: input.status ?? 'pending',
     snapshot: (input.snapshot ?? EMPTY_SNAPSHOT) as object,
+    lastExportFailureCode: input.lastExportFailureCode ?? null,
+    lastExportFailureAt: input.lastExportFailureAt ?? null,
   };
 }

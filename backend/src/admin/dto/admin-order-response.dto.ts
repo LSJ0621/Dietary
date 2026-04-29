@@ -34,6 +34,10 @@ export interface AdminOrderListItemDto {
   rangeEnd: string;
   status: OrderStatus;
   createdAt: string;
+  /** 가장 최근 일괄 ZIP에서 실패한 경우의 ErrorCode. 성공 또는 미시도 시 null. */
+  lastExportFailureCode: string | null;
+  /** 위 실패 발생 ISO 시각. 성공 또는 미시도 시 null. */
+  lastExportFailureAt: string | null;
 }
 
 /**
@@ -87,5 +91,9 @@ export function toAdminOrderListItem(
     rangeEnd: formatDateOnly(order.rangeEnd),
     status: order.status,
     createdAt: order.createdAt.toISOString(),
+    lastExportFailureCode: order.lastExportFailureCode ?? null,
+    lastExportFailureAt: order.lastExportFailureAt
+      ? order.lastExportFailureAt.toISOString()
+      : null,
   };
 }

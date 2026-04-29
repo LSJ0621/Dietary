@@ -300,7 +300,7 @@ describe('unit: ExportService', () => {
 
   beforeEach(async () => {
     prisma = {
-      order: { findFirst: jest.fn() },
+      order: { findFirst: jest.fn(), update: jest.fn().mockResolvedValue({}) },
     };
 
     // archive 인스턴스 호출 기록 초기화 (factory 인스턴스는 모듈 단위 공유)
@@ -446,6 +446,152 @@ describe('unit: ExportService', () => {
         await expect(service.createExport('cuid_o1')).resolves.toBeDefined();
       },
     );
+  });
+
+  // ─────────────────────────── §2 createExportBatch — 부분 성공 허용 ───────────────────────────
+
+  describe('createExportBatch — 부분 성공 허용', () => {
+    it('모두 성공 — 폴더별 manifest 첨부 + 파일명 books-batch-YYYYMMDD.zip + 모든 건 NULL 리셋', async () => {
+      prisma.order.findFirst.mockImplementation(async ({ where }: any) =>
+        buildOrderRow({ id: where.id, status: OrderStatus.processing }),
+      );
+
+      const { archive, filename, success, failed } =
+        await service.createExportBatch(['o1', 'o2']);
+
+      // 파일명·archive·success·failed
+      expect(filename).toMatch(/^books-batch-\d{8}\.zip$/);
+      expect(archive).toBeDefined();
+      expect(success).toEqual(['o1', 'o2']);
+      expect(failed).toEqual([]);
+
+      // 두 폴더 모두 manifest 첨부
+      const manifestNames = archiveInstance.append.mock.calls.map(
+        (c: any[]) => c[1].name,
+      );
+      expect(manifestNames).toContain('order-o1/manifest.json');
+      expect(manifestNames).toContain('order-o2/manifest.json');
+
+      // 성공 건 NULL 리셋 (재시도 성공 케이스 정리)
+      expect(prisma.order.update).toHaveBeenCalledWith({
+        where: { id: 'o1' },
+        data: { lastExportFailureCode: null, lastExportFailureAt: null },
+      });
+      expect(prisma.order.update).toHaveBeenCalledWith({
+        where: { id: 'o2' },
+        data: { lastExportFailureCode: null, lastExportFailureAt: null },
+      });
+    });
+
+    it('일부 ORDER_NOT_FOUND — 성공 건만 archive에 + 실패는 failed 배열 + DB 박제', async () => {
+      prisma.order.findFirst.mockImplementation(async ({ where }: any) => {
+        if (where.id === 'missing') return null;
+        return buildOrderRow({ id: where.id });
+      });
+
+      const { success, failed } = await service.createExportBatch([
+        'o1',
+        'missing',
+        'o2',
+      ]);
+
+      expect(success).toEqual(['o1', 'o2']);
+      expect(failed).toEqual([
+        {
+          id: 'missing',
+          errorCode: ErrorCode.ORDER_NOT_FOUND,
+          message: expect.any(String),
+        },
+      ]);
+
+      // 성공 건만 archive 첨부
+      const manifestNames = archiveInstance.append.mock.calls.map(
+        (c: any[]) => c[1].name,
+      );
+      expect(manifestNames).toContain('order-o1/manifest.json');
+      expect(manifestNames).toContain('order-o2/manifest.json');
+      expect(manifestNames).not.toContain('order-missing/manifest.json');
+
+      // 실패 건 DB 박제
+      expect(prisma.order.update).toHaveBeenCalledWith({
+        where: { id: 'missing' },
+        data: {
+          lastExportFailureCode: ErrorCode.ORDER_NOT_FOUND,
+          lastExportFailureAt: expect.any(Date),
+        },
+      });
+      // 성공 건 NULL 리셋
+      expect(prisma.order.update).toHaveBeenCalledWith({
+        where: { id: 'o1' },
+        data: { lastExportFailureCode: null, lastExportFailureAt: null },
+      });
+    });
+
+    it('일부 EXPORT_FAILED — 이미지 누락 시 failed 배열 + DB 박제', async () => {
+      // o1 정상, o2 이미지 디스크 누락
+      prisma.order.findFirst.mockImplementation(async ({ where }: any) => {
+        if (where.id === 'o2') {
+          return buildOrderRow({
+            id: 'o2',
+            snapshot: makeSnapshot({
+              cover: {
+                title: 't',
+                period: 'p',
+                coverSourcePath: 'data/images/missing.jpg',
+                startWeight: null,
+                endWeight: null,
+              },
+            }),
+          });
+        }
+        return buildOrderRow({ id: where.id });
+      });
+      // o2 의 원본 이미지 + placeholder 모두 누락 시뮬 → EXPORT_FAILED throw
+      existsSyncMock.mockImplementation(
+        (p: string) => !p.includes('missing.jpg') && !p.includes('seed-assets'),
+      );
+
+      const { success, failed } = await service.createExportBatch(['o1', 'o2']);
+
+      expect(success).toEqual(['o1']);
+      expect(failed).toEqual([
+        {
+          id: 'o2',
+          errorCode: ErrorCode.EXPORT_FAILED,
+          message: expect.any(String),
+        },
+      ]);
+
+      expect(prisma.order.update).toHaveBeenCalledWith({
+        where: { id: 'o2' },
+        data: {
+          lastExportFailureCode: ErrorCode.EXPORT_FAILED,
+          lastExportFailureAt: expect.any(Date),
+        },
+      });
+    });
+
+    it('모두 실패 — 빈 archive + 모두 failed', async () => {
+      prisma.order.findFirst.mockResolvedValue(null);
+
+      const { archive, success, failed } = await service.createExportBatch([
+        'm1',
+        'm2',
+      ]);
+
+      expect(archive).toBeDefined();
+      expect(success).toEqual([]);
+      expect(failed).toHaveLength(2);
+      expect(failed.every((f) => f.errorCode === ErrorCode.ORDER_NOT_FOUND)).toBe(
+        true,
+      );
+
+      // manifest 첨부 0
+      const manifestNames = archiveInstance.append.mock.calls.map(
+        (c: any[]) => c[1].name,
+      );
+      expect(manifestNames).toEqual([]);
+    });
   });
 
   // ─────────────────────────── 이미지 누락 ───────────────────────────

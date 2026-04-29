@@ -97,19 +97,25 @@ model Meal {
 
 /// 책 주문 — snapshot에 콘텐츠 박제(ADR-0005). 상태(status·*At)는 본체 컬럼.
 /// 처리 미완(pending/processing) 유일성은 raw SQL 부분 유니크 인덱스로 강제.
+///
+/// lastExportFailure* — 일괄 ZIP 추출(POST /admin/orders/batch/export) 부분 성공 정책의 영구 추적.
+///   성공 시 NULL 리셋. 실패 시 ErrorCode 문자열 + 시각 박제. status는 그대로 pending 유지.
+///   스냅샷 컬럼은 절대 수정하지 않음(ADR-0005). failure 마크는 본체 메타라 ADR 영향 없음.
 model Order {
-  id           String      @id @default(cuid())
-  projectId    String
-  rangeStart   DateTime    @db.Date
-  rangeEnd     DateTime    @db.Date
-  status       OrderStatus @default(pending)
-  processingAt DateTime?
-  completedAt  DateTime?
-  cancelledAt  DateTime?
-  snapshot     Json
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  deletedAt    DateTime?
+  id                    String      @id @default(cuid())
+  projectId             String
+  rangeStart            DateTime    @db.Date
+  rangeEnd              DateTime    @db.Date
+  status                OrderStatus @default(pending)
+  processingAt          DateTime?
+  completedAt           DateTime?
+  cancelledAt           DateTime?
+  snapshot              Json
+  lastExportFailureCode String?
+  lastExportFailureAt   DateTime?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  deletedAt             DateTime?
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
 

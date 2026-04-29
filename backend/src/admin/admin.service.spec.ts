@@ -141,6 +141,8 @@ describe('unit: AdminService', () => {
         rangeEnd: '2026-04-30',
         status: 'pending',
         createdAt: '2026-04-25T01:00:00.000Z',
+        lastExportFailureCode: null,
+        lastExportFailureAt: null,
       });
       // 목록은 snapshot/cover/summary/*At 제외 (docs §1)
       expect(res.items[0]).not.toHaveProperty('snapshot');
@@ -403,6 +405,76 @@ describe('unit: AdminService', () => {
       expect(res.snapshot.dailyPages[0].meals.breakfast?.photoSourcePath).toBe(
         'data/images/abc.jpg',
       );
+    });
+  });
+
+  // ─────────────────────────── §5 startProcessingBatch happy ───────────────────────────
+
+  describe('startProcessingBatch — happy path', () => {
+    it('3건 모두 pending → success 3 / failed 0', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-04-25T05:00:00.000Z'));
+
+      // findFirst 가 호출될 때마다 pending 주문을 id 별로 반환
+      prisma.order.findFirst.mockImplementation(async ({ where }: any) =>
+        buildOrderRow({ id: where.id, status: 'pending' }),
+      );
+      prisma.order.update.mockImplementation(async ({ where, data }: any) =>
+        buildOrderRow({
+          id: where.id,
+          status: 'processing',
+          processingAt: data.processingAt,
+        }),
+      );
+
+      const res = await service.startProcessingBatch(['o1', 'o2', 'o3']);
+
+      expect(res.success).toHaveLength(3);
+      expect(res.failed).toEqual([]);
+      // 모든 항목이 processing 상태로 응답
+      for (const item of res.success) {
+        expect(item.status).toBe('processing');
+        expect(item.processingAt).toBe('2026-04-25T05:00:00.000Z');
+      }
+      // 트랜잭션으로 묶지 않음(부분 성공 정책) — $transaction 호출 X
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────── §6 getDashboard happy ───────────────────────────
+
+  describe('getDashboard — happy path', () => {
+    it('kpi 5필드(failedExportPending 포함) + weeklyTrend(정확히 7개), oldestPending 미포함', async () => {
+      // 단일 $transaction 안 7개 쿼리: count×5, findMany(created), findMany(completed)
+      prisma.$transaction.mockResolvedValueOnce([
+        2, // todayPending
+        12, // totalPending
+        5, // totalProcessing
+        8, // thisWeekCompleted
+        2, // failedExportPending
+        [], // createdRows
+        [], // completedRows
+      ]);
+
+      const res = await service.getDashboard();
+
+      expect(res.kpi).toEqual({
+        todayPending: 2,
+        totalPending: 12,
+        totalProcessing: 5,
+        thisWeekCompleted: 8,
+        failedExportPending: 2,
+      });
+      // oldestPending 응답 필드 비노출 회귀 방지
+      expect((res as any).oldestPending).toBeUndefined();
+
+      // weeklyTrend 정확히 7개, 각 항목 0/0 으로 채움
+      expect(res.weeklyTrend).toHaveLength(7);
+      for (const item of res.weeklyTrend) {
+        expect(item.pending).toBe(0);
+        expect(item.completed).toBe(0);
+        expect(item.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
     });
   });
 });
