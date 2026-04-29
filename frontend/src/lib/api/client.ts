@@ -16,11 +16,21 @@
 //  - SSR (frontend 컨테이너 내부): localhost는 자기 자신 → INTERNAL_API_URL=http://backend:3001/api
 //  - 브라우저 (호스트 머신): NEXT_PUBLIC_API_URL=http://localhost:3001/api
 // 로컬 개발(non-docker)에서는 둘 다 localhost로 동작.
+//
+// `/api` prefix 자동 보정 — 사용자 .env에 옛 값(http://localhost:3001)만 있어도 안전.
+function ensureApiPrefix(url: string): string {
+  return url.endsWith("/api") ? url : `${url.replace(/\/$/, "")}/api`;
+}
+
 function resolveApiBase(): string {
   if (typeof window === "undefined") {
-    return process.env.INTERNAL_API_URL ?? "http://localhost:3001/api";
+    return ensureApiPrefix(
+      process.env.INTERNAL_API_URL ?? "http://localhost:3001/api",
+    );
   }
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+  return ensureApiPrefix(
+    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api",
+  );
 }
 
 // 도메인 예외.
