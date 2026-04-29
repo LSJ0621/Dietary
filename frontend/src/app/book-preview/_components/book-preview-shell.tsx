@@ -229,12 +229,25 @@ export function BookPreviewShell({ options, project, preview }: Props) {
         ? preview.dailyPages[dailyIdx + 1]
         : null;
 
+    // "전날" = 현재 페이지보다 앞쪽에서 weight가 채워진 가장 최근 페이지.
+    // 체중을 띄엄띄엄 기록한 사용자도 의미 있는 비교가 되도록 단순 idx-1이 아니라 최근값을 찾음.
+    const findPrevWeight = (idx: number): number | null => {
+      for (let i = idx - 1; i >= 0; i--) {
+        const w = preview.dailyPages[i].weight;
+        if (w !== null) return w;
+      }
+      return null;
+    };
+    const leftPrev = findPrevWeight(dailyIdx);
+    const rightPrev = right ? findPrevWeight(dailyIdx + 1) : null;
+
     return (
       <div className={isWide ? "diet-book-stage is-spread" : "diet-book-stage"}>
         <DailyPage
           page={left}
           pageNumber={dailyIdx + 1}
           bookTitle={preview.cover.title}
+          previousWeight={leftPrev}
           onPhotoClick={(slot) => handlePhotoClick(left.date, slot)}
         />
         {right && (
@@ -242,6 +255,7 @@ export function BookPreviewShell({ options, project, preview }: Props) {
             page={right}
             pageNumber={dailyIdx + 2}
             bookTitle={preview.cover.title}
+            previousWeight={rightPrev}
             onPhotoClick={(slot) => handlePhotoClick(right.date, slot)}
           />
         )}

@@ -1,12 +1,12 @@
 // 04-book-preview 표지 페이지 (§5.2).
-// 표지 이미지 + 책 제목 + 기간 라벨 + 카운트 카피(0/1/N) + 시작→마지막 체중 + 미니 라인.
+// 표지 이미지 + 책 제목 + 기간 라벨 + 카운트 카피(0/1/N) + 시작→마지막 체중 한 줄.
+// 추이 그래프는 각 일일 페이지의 "전날 대비 변화량"으로 분산되어 표지에서는 제거됨.
 // 인터랙션 없음 — Server Component (frontend.md §3).
 
 import Image from "next/image";
 import { Book } from "lucide-react";
 import type { OrderPreview } from "@/lib/types/book-preview";
 import { imageUrl } from "@/lib/imageUrl";
-import { MiniWeightChart } from "@/components/book-preview/mini-weight-chart";
 
 interface Props {
   preview: OrderPreview;
@@ -43,17 +43,10 @@ export function CoverPage({ preview }: Props) {
           {formatCountCopy(summary.totalRecordedDays)}
         </p>
         {showWeightLine && (
-          <div className="diet-book-cover-weight-row">
-            <MiniWeightChart
-              series={summary.weightSeries}
-              startWeight={cover.startWeight}
-              endWeight={cover.endWeight}
-            />
-            <span className="diet-book-cover-weight-line tabular-nums">
-              시작 {(cover.startWeight as number).toFixed(1)}kg → 마지막{" "}
-              {(cover.endWeight as number).toFixed(1)}kg
-            </span>
-          </div>
+          <p className="diet-book-cover-weight-line tabular-nums">
+            시작 {(cover.startWeight as number).toFixed(1)}kg → 마지막{" "}
+            {(cover.endWeight as number).toFixed(1)}kg
+          </p>
         )}
       </div>
     </article>

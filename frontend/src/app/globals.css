@@ -2269,48 +2269,11 @@
   font-size: 13px;
 }
 
-.diet-book-cover-weight-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 14px;
-}
-
 .diet-book-cover-weight-line {
+  margin: 14px 0 0;
   color: #3a423a;
   font-size: 12px;
   font-weight: 600;
-}
-
-/* 미니 라인 차트 — 75x40px */
-.diet-book-mini-chart {
-  width: 75px;
-  height: 40px;
-  overflow: visible;
-}
-
-.diet-book-mini-chart path {
-  fill: none;
-  stroke: var(--chart-1);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.diet-book-mini-chart .endpoint {
-  fill: var(--chart-1);
-  stroke: #fff;
-  stroke-width: 1;
-}
-
-.diet-book-mini-empty {
-  display: inline-block;
-  width: 75px;
-  height: 40px;
-  line-height: 40px;
-  color: var(--muted-foreground);
-  font-size: 11px;
   text-align: center;
 }
 
@@ -2331,12 +2294,22 @@
 
 .diet-book-daily-weight {
   align-self: center;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   padding: 4px 10px;
   border-radius: 999px;
   background: rgba(244, 241, 230, 0.7);
   color: #3a423a;
   font-size: 12px;
   font-weight: 700;
+}
+
+.diet-book-daily-delta {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .diet-book-daily-reflection {
@@ -2356,6 +2329,29 @@
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   margin-top: 4px;
+}
+
+.diet-book-daily-foot {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-top: 1px dashed rgba(55, 62, 51, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.diet-book-daily-foot-label {
+  color: #3a423a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.diet-book-daily-foot-line {
+  color: #3a423a;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .diet-book-daily-pagenum {
