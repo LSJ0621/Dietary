@@ -55,27 +55,6 @@ export function EntryDetailPanel({
             </p>
           )}
         </div>
-        {entry && (
-          <div className="diet-entry-panel-actions">
-            <Link
-              href={editHref}
-              className="diet-entry-action-button"
-              aria-label="이 날의 기록 편집"
-            >
-              <PenLine size={13} strokeWidth={1.7} />
-              편집
-            </Link>
-            <button
-              type="button"
-              className="diet-entry-action-button is-danger"
-              onClick={() => setConfirmOpen(true)}
-              aria-label="이 날의 기록 삭제"
-            >
-              <Trash2 size={13} strokeWidth={1.7} />
-              삭제
-            </button>
-          </div>
-        )}
       </header>
 
       {entry === null ? (
@@ -87,14 +66,36 @@ export function EntryDetailPanel({
         />
       ) : (
         <>
-          {entry.weight !== null && (
-            <div className="diet-entry-row">
-              <span className="diet-entry-row-label">체중</span>
-              <span className="diet-entry-row-value">
-                {formatWeight(entry.weight)}
-              </span>
+          {/* 체중 + 편집/삭제 한 줄 — 모바일에서 시트 닫기 X와 헤더 오른쪽 영역 충돌 회피 */}
+          <div className="diet-entry-meta-row">
+            {entry.weight !== null && (
+              <div className="diet-entry-row">
+                <span className="diet-entry-row-label">체중</span>
+                <span className="diet-entry-row-value">
+                  {formatWeight(entry.weight)}
+                </span>
+              </div>
+            )}
+            <div className="diet-entry-panel-actions">
+              <Link
+                href={editHref}
+                className="diet-entry-action-button"
+                aria-label="이 날의 기록 편집"
+              >
+                <PenLine size={13} strokeWidth={1.7} />
+                편집
+              </Link>
+              <button
+                type="button"
+                className="diet-entry-action-button is-danger"
+                onClick={() => setConfirmOpen(true)}
+                aria-label="이 날의 기록 삭제"
+              >
+                <Trash2 size={13} strokeWidth={1.7} />
+                삭제
+              </button>
             </div>
-          )}
+          </div>
 
           {entry.reflection !== null && entry.reflection.trim().length > 0 && (
             <div className="diet-entry-reflection">
