@@ -67,7 +67,6 @@ export interface EntryListItem {
   mealCount: number;
   // BE-P1 / BE-H3 — slot 우선순위(아침→점심→저녁→간식)로 가장 빠른 슬롯 한 건.
   // 사진이 없는 카드도 음식명으로 의미 단서 확보. 모든 끼니 부재 시 null.
-  // (legacy 평탄화 firstMealImagePath는 backend 응답에 없어 dead — 제거됨)
   firstMeal: {
     slot: MealSlot;
     imagePath: string | null;

@@ -87,5 +87,10 @@ export interface RecentEntry {
   weight: number | null;
   reflection: string | null;
   mealCount: number;
-  firstMealImagePath: string | null;
+  // BE-H3 / BE-P1 — slot 우선순위(아침→점심→저녁→간식)로 가장 빠른 슬롯 한 건.
+  firstMeal: {
+    slot: "breakfast" | "lunch" | "dinner" | "snack";
+    imagePath: string | null;
+    foodName: string | null;
+  } | null;
 }

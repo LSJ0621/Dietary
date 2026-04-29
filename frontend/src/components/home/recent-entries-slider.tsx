@@ -45,7 +45,7 @@ export function RecentEntriesSlider({ entries }: Props) {
 }
 
 function EntryCard({ entry, priority }: { entry: RecentEntry; priority?: boolean }) {
-  const img = imageUrl(entry.firstMealImagePath);
+  const img = imageUrl(entry.firstMeal?.imagePath);
 
   return (
     <li className="snap-start">

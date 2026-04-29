@@ -95,7 +95,7 @@ export function MealSlider({ entries }: Props) {
 }
 
 function MealCard({ entry }: { entry: RecentEntry }) {
-  const img = imageUrl(entry.firstMealImagePath);
+  const img = imageUrl(entry.firstMeal?.imagePath);
   return (
     <Link
       href={`/entries/${entry.date}`}
