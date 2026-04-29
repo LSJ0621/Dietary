@@ -118,13 +118,14 @@ interface ProjectSeed {
 }
 
 const PROJECTS: ProjectSeed[] = [
-  // 활성 1건 — frontend mock/project.ts ACTIVE_SEED
+  // 평가관 첫 진입 시 활성 프로젝트 0건 — 신규 생성 플로우 시연용.
+  // 이 프로젝트는 entries 그대로 유지(히스토리에서 책 미리보기 가능). status만 completed.
   {
     id: 'mock-project-active-001',
     name: '2026 봄 다이어트',
     startDate: '2026-02-01',
-    endDate: '2026-04-30',
-    status: 'active',
+    endDate: '2026-04-26',
+    status: 'completed',
     coverImagePath: '/images/covers/cover-spring.jpg',
     withEntries: true,
   },
@@ -184,8 +185,8 @@ const PROJECTS: ProjectSeed[] = [
     coverImagePath: null, // placeholder 검증
     withEntries: true,
   },
-  // 03-history 추가 종료 프로젝트 (주문 없음 → entries 불필요. 03 카드 그리드 시연용)
-  // frontend mock/history.ts EXTRA_BOOKS — latestOrderStatus 분포 화면 검증
+  // 03-history 추가 종료 프로젝트 — 30건 시드가 이 프로젝트들에도 재주문을 박으므로
+  // withEntries: true 로 전환(주문 박제 시 entries 0건이면 throw). 03 카드 그리드 시연 그대로 유지.
   {
     id: 'mock-project-summer-2024',
     name: '2024 여름 첫 도전',
@@ -193,7 +194,7 @@ const PROJECTS: ProjectSeed[] = [
     endDate: '2024-07-31',
     status: 'completed',
     coverImagePath: MOCK_PROJECT_COVERS[0],
-    withEntries: false,
+    withEntries: true,
   },
   {
     id: 'mock-project-spring-2024',
@@ -202,7 +203,7 @@ const PROJECTS: ProjectSeed[] = [
     endDate: '2024-04-30',
     status: 'completed',
     coverImagePath: MOCK_PROJECT_COVERS[2],
-    withEntries: false,
+    withEntries: true,
   },
   {
     id: 'mock-project-winter-2023',
@@ -211,7 +212,7 @@ const PROJECTS: ProjectSeed[] = [
     endDate: '2024-02-29',
     status: 'completed',
     coverImagePath: MOCK_PROJECT_COVERS[1],
-    withEntries: false,
+    withEntries: true,
   },
   {
     id: 'mock-project-fall-2023',
@@ -220,7 +221,7 @@ const PROJECTS: ProjectSeed[] = [
     endDate: '2023-11-30',
     status: 'completed',
     coverImagePath: MOCK_PROJECT_COVERS[4],
-    withEntries: false,
+    withEntries: true,
   },
   {
     id: 'mock-project-summer-2023',
@@ -229,7 +230,7 @@ const PROJECTS: ProjectSeed[] = [
     endDate: '2023-08-31',
     status: 'completed',
     coverImagePath: null,
-    withEntries: false,
+    withEntries: true,
   },
 ];
 
@@ -242,77 +243,320 @@ interface OrderSeed {
   rangeEnd: string;
   status: OrderStatus;
   createdAt: string; // ISO
+  // *At 명시 박제 — 미지정 시 computeTransitions 폴백.
+  // 명시 지정은 weeklyTrend 분포(KST 4/23~4/29) 정밀 컨트롤용.
+  processingAt?: string | null;
+  completedAt?: string | null;
+  cancelledAt?: string | null;
+  // 일괄 ZIP 추출 부분 성공 정책 — 실패 마크 박제 (status=pending + lastExportFailureCode NOT NULL).
+  lastExportFailureCode?: string | null;
+  lastExportFailureAt?: string | null;
 }
 
-// frontend mock/admin.ts DEFAULT_ORDER_SEEDS — 8건, status 4종 모두 분포
+// 평가관 첫 진입 시 운영자 대시보드 시연용 — 30건 박제.
+// 분포: pending(실패 마크) 5 + pending(신규) 4 + processing 2 + completed 14 + cancelled 5
+//   - 활성(pending+processing) 11건 = 11개 프로젝트에 1건씩 (partial unique 제약 회피)
+//   - 옛 주문 19건(completed 14 + cancelled 5)은 같은 프로젝트에 누적 → 재주문 시연
+// 시각: createdAt 모두 KST 2026-04-23~04-29 (7일 차트 채움). 시각 표기는 KST offset(+09:00)으로 명확.
+// completedAt도 같은 7일 안에 분포 — 이번 주(KST 월요일=4/27 부터) 완료 카운트가 채워짐.
 const ORDER_SEEDS: OrderSeed[] = [
-  // pending 3
+  // ───────────── 활성 11건 (pending 9 + processing 2) — 한 프로젝트당 1건 ─────────────
+
+  // pending(실패 마크) 5건
   {
-    id: 'mock-admin-order-001abc',
+    id: 'mock-admin-order-fail-01',
     projectId: 'mock-project-active-001',
     rangeStart: '2026-02-01',
     rangeEnd: '2026-04-26',
     status: 'pending',
-    createdAt: '2026-04-26T09:14:00.000Z',
+    createdAt: '2026-04-23T10:00:00+09:00',
+    lastExportFailureCode: 'EXPORT_FAILED',
+    lastExportFailureAt: '2026-04-29T11:30:00+09:00',
   },
   {
-    id: 'mock-admin-order-002def',
+    id: 'mock-admin-order-fail-02',
     projectId: 'mock-project-winter-2025',
     rangeStart: '2025-11-01',
     rangeEnd: '2026-01-31',
     status: 'pending',
-    createdAt: '2026-04-25T17:33:00.000Z',
+    createdAt: '2026-04-23T16:20:00+09:00',
+    lastExportFailureCode: 'EXPORT_FAILED',
+    lastExportFailureAt: '2026-04-29T11:30:00+09:00',
   },
   {
-    id: 'mock-admin-order-003ghi',
+    id: 'mock-admin-order-fail-03',
     projectId: 'mock-project-fall-2025',
     rangeStart: '2025-08-15',
     rangeEnd: '2025-10-31',
     status: 'pending',
-    createdAt: '2026-04-24T11:42:00.000Z',
+    createdAt: '2026-04-24T09:45:00+09:00',
+    lastExportFailureCode: 'EXPORT_FAILED',
+    lastExportFailureAt: '2026-04-29T11:30:00+09:00',
   },
-  // processing 2
   {
-    id: 'mock-admin-order-004jkl',
+    id: 'mock-admin-order-fail-04',
     projectId: 'mock-project-summer-2025',
     rangeStart: '2025-06-01',
     rangeEnd: '2025-08-14',
-    status: 'processing',
-    createdAt: '2026-04-22T08:20:00.000Z',
+    status: 'pending',
+    createdAt: '2026-04-25T13:10:00+09:00',
+    lastExportFailureCode: 'ORDER_NOT_FOUND',
+    lastExportFailureAt: '2026-04-29T11:30:00+09:00',
   },
   {
-    id: 'mock-admin-order-005mno',
+    id: 'mock-admin-order-fail-05',
     projectId: 'mock-project-spring-2025',
     rangeStart: '2025-03-01',
     rangeEnd: '2025-05-31',
-    status: 'processing',
-    createdAt: '2026-04-20T15:08:00.000Z',
+    status: 'pending',
+    createdAt: '2026-04-26T11:00:00+09:00',
+    lastExportFailureCode: 'EXPORT_FAILED',
+    lastExportFailureAt: '2026-04-29T11:30:00+09:00',
   },
-  // completed 2
+
+  // pending(신규) 4건
   {
-    id: 'mock-admin-order-006pqr',
+    id: 'mock-admin-order-new-01',
+    projectId: 'mock-project-winter-2024',
+    rangeStart: '2024-11-01',
+    rangeEnd: '2025-02-28',
+    status: 'pending',
+    createdAt: '2026-04-27T10:30:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-new-02',
+    projectId: 'mock-project-fall-2024',
+    rangeStart: '2024-08-01',
+    rangeEnd: '2024-10-31',
+    status: 'pending',
+    createdAt: '2026-04-28T14:15:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-new-03',
+    projectId: 'mock-project-summer-2024',
+    rangeStart: '2024-05-01',
+    rangeEnd: '2024-07-31',
+    status: 'pending',
+    createdAt: '2026-04-29T09:20:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-new-04',
+    projectId: 'mock-project-spring-2024',
+    rangeStart: '2024-03-01',
+    rangeEnd: '2024-04-30',
+    status: 'pending',
+    createdAt: '2026-04-29T16:45:00+09:00',
+  },
+
+  // processing 2건
+  {
+    id: 'mock-admin-order-proc-01',
+    projectId: 'mock-project-winter-2023',
+    rangeStart: '2023-12-01',
+    rangeEnd: '2024-02-29',
+    status: 'processing',
+    createdAt: '2026-04-28T11:00:00+09:00',
+    processingAt: '2026-04-29T10:15:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-proc-02',
+    projectId: 'mock-project-fall-2023',
+    rangeStart: '2023-09-01',
+    rangeEnd: '2023-11-30',
+    status: 'processing',
+    createdAt: '2026-04-27T15:30:00+09:00',
+    processingAt: '2026-04-29T11:00:00+09:00',
+  },
+
+  // ───────────── 옛 주문 19건 (completed 14 + cancelled 5) — 같은 프로젝트에 누적 ─────────────
+
+  // completed 14건 (createdAt·completedAt 모두 4/23~4/29 안. 이번 주(4/27~) 완료가 4건 분포)
+  {
+    id: 'mock-admin-order-done-01',
+    projectId: 'mock-project-winter-2025',
+    rangeStart: '2025-11-01',
+    rangeEnd: '2026-01-31',
+    status: 'completed',
+    createdAt: '2026-04-23T08:00:00+09:00',
+    processingAt: '2026-04-23T08:30:00+09:00',
+    completedAt: '2026-04-23T18:00:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-02',
+    projectId: 'mock-project-fall-2025',
+    rangeStart: '2025-08-15',
+    rangeEnd: '2025-10-31',
+    status: 'completed',
+    createdAt: '2026-04-23T11:00:00+09:00',
+    processingAt: '2026-04-23T11:30:00+09:00',
+    completedAt: '2026-04-23T20:00:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-03',
+    projectId: 'mock-project-summer-2025',
+    rangeStart: '2025-06-01',
+    rangeEnd: '2025-08-14',
+    status: 'completed',
+    createdAt: '2026-04-24T08:30:00+09:00',
+    processingAt: '2026-04-24T09:00:00+09:00',
+    completedAt: '2026-04-24T17:30:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-04',
+    projectId: 'mock-project-spring-2025',
+    rangeStart: '2025-03-01',
+    rangeEnd: '2025-05-31',
+    status: 'completed',
+    createdAt: '2026-04-24T14:00:00+09:00',
+    processingAt: '2026-04-24T14:30:00+09:00',
+    completedAt: '2026-04-24T22:00:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-05',
     projectId: 'mock-project-winter-2024',
     rangeStart: '2024-11-01',
     rangeEnd: '2025-02-28',
     status: 'completed',
-    createdAt: '2026-04-15T10:00:00.000Z',
+    createdAt: '2026-04-25T09:00:00+09:00',
+    processingAt: '2026-04-25T09:30:00+09:00',
+    completedAt: '2026-04-25T18:30:00+09:00',
   },
   {
-    id: 'mock-admin-order-007stu',
+    id: 'mock-admin-order-done-06',
     projectId: 'mock-project-fall-2024',
     rangeStart: '2024-08-01',
     rangeEnd: '2024-10-31',
     status: 'completed',
-    createdAt: '2026-04-10T14:35:00.000Z',
+    createdAt: '2026-04-25T15:00:00+09:00',
+    processingAt: '2026-04-25T15:30:00+09:00',
+    completedAt: '2026-04-25T23:30:00+09:00',
   },
-  // cancelled 1
   {
-    id: 'mock-admin-order-008vwx',
+    id: 'mock-admin-order-done-07',
+    projectId: 'mock-project-active-001',
+    rangeStart: '2026-02-01',
+    rangeEnd: '2026-04-20',
+    status: 'completed',
+    createdAt: '2026-04-26T08:00:00+09:00',
+    processingAt: '2026-04-26T08:30:00+09:00',
+    completedAt: '2026-04-26T17:00:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-08',
+    projectId: 'mock-project-summer-2024',
+    rangeStart: '2024-05-01',
+    rangeEnd: '2024-07-31',
+    status: 'completed',
+    createdAt: '2026-04-26T13:00:00+09:00',
+    processingAt: '2026-04-26T13:30:00+09:00',
+    completedAt: '2026-04-26T21:00:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-09',
+    projectId: 'mock-project-winter-2025',
+    rangeStart: '2025-11-15',
+    rangeEnd: '2025-12-31',
+    status: 'completed',
+    createdAt: '2026-04-27T09:00:00+09:00',
+    processingAt: '2026-04-27T09:30:00+09:00',
+    completedAt: '2026-04-27T18:00:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-10',
+    projectId: 'mock-project-spring-2024',
+    rangeStart: '2024-03-01',
+    rangeEnd: '2024-04-30',
+    status: 'completed',
+    createdAt: '2026-04-27T14:30:00+09:00',
+    processingAt: '2026-04-27T15:00:00+09:00',
+    completedAt: '2026-04-27T22:30:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-11',
+    projectId: 'mock-project-fall-2025',
+    rangeStart: '2025-09-01',
+    rangeEnd: '2025-10-15',
+    status: 'completed',
+    createdAt: '2026-04-28T08:30:00+09:00',
+    processingAt: '2026-04-28T09:00:00+09:00',
+    completedAt: '2026-04-28T16:30:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-12',
+    projectId: 'mock-project-summer-2023',
+    rangeStart: '2023-06-01',
+    rangeEnd: '2023-08-31',
+    status: 'completed',
+    createdAt: '2026-04-28T13:00:00+09:00',
+    processingAt: '2026-04-28T13:30:00+09:00',
+    completedAt: '2026-04-28T20:30:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-13',
+    projectId: 'mock-project-winter-2023',
+    rangeStart: '2023-12-15',
+    rangeEnd: '2024-01-31',
+    status: 'completed',
+    createdAt: '2026-04-29T08:00:00+09:00',
+    processingAt: '2026-04-29T08:30:00+09:00',
+    completedAt: '2026-04-29T13:00:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-done-14',
+    projectId: 'mock-project-spring-2025',
+    rangeStart: '2025-04-01',
+    rangeEnd: '2025-05-15',
+    status: 'completed',
+    createdAt: '2026-04-29T11:30:00+09:00',
+    processingAt: '2026-04-29T12:00:00+09:00',
+    completedAt: '2026-04-29T19:00:00+09:00',
+  },
+
+  // cancelled 5건 (createdAt·cancelledAt 모두 4/23~4/29 안)
+  {
+    id: 'mock-admin-order-cncl-01',
     projectId: 'mock-project-fall-2025',
     rangeStart: '2025-08-15',
     rangeEnd: '2025-09-15',
     status: 'cancelled',
-    createdAt: '2026-04-08T09:00:00.000Z',
+    createdAt: '2026-04-24T10:00:00+09:00',
+    cancelledAt: '2026-04-24T11:30:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-cncl-02',
+    projectId: 'mock-project-winter-2024',
+    rangeStart: '2024-11-01',
+    rangeEnd: '2024-12-31',
+    status: 'cancelled',
+    createdAt: '2026-04-25T11:00:00+09:00',
+    cancelledAt: '2026-04-25T13:00:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-cncl-03',
+    projectId: 'mock-project-spring-2024',
+    rangeStart: '2024-03-01',
+    rangeEnd: '2024-03-31',
+    status: 'cancelled',
+    createdAt: '2026-04-26T16:00:00+09:00',
+    cancelledAt: '2026-04-26T18:30:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-cncl-04',
+    projectId: 'mock-project-summer-2023',
+    rangeStart: '2023-07-01',
+    rangeEnd: '2023-08-15',
+    status: 'cancelled',
+    createdAt: '2026-04-27T12:00:00+09:00',
+    cancelledAt: '2026-04-27T13:30:00+09:00',
+  },
+  {
+    id: 'mock-admin-order-cncl-05',
+    projectId: 'mock-project-summer-2023',
+    rangeStart: '2023-06-15',
+    rangeEnd: '2023-07-31',
+    status: 'cancelled',
+    createdAt: '2026-04-29T14:00:00+09:00',
+    cancelledAt: '2026-04-29T15:00:00+09:00',
   },
 ];
 
@@ -587,6 +831,29 @@ async function main(): Promise<void> {
     });
 
     const transitions = computeTransitions(o.status, createdAt);
+    // 명시 박제 우선 — 미지정 시 transitions 폴백.
+    // weeklyTrend(KST 7일) 정밀 분포를 위해 시드별 *At 직접 컨트롤 가능.
+    const processingAt =
+      o.processingAt !== undefined
+        ? o.processingAt === null
+          ? null
+          : new Date(o.processingAt)
+        : transitions.processingAt;
+    const completedAt =
+      o.completedAt !== undefined
+        ? o.completedAt === null
+          ? null
+          : new Date(o.completedAt)
+        : transitions.completedAt;
+    const cancelledAt =
+      o.cancelledAt !== undefined
+        ? o.cancelledAt === null
+          ? null
+          : new Date(o.cancelledAt)
+        : transitions.cancelledAt;
+    const lastExportFailureAt = o.lastExportFailureAt
+      ? new Date(o.lastExportFailureAt)
+      : null;
 
     await prisma.order.create({
       data: {
@@ -595,9 +862,12 @@ async function main(): Promise<void> {
         rangeStart,
         rangeEnd,
         status: o.status,
-        processingAt: transitions.processingAt,
-        completedAt: transitions.completedAt,
-        cancelledAt: transitions.cancelledAt,
+        processingAt,
+        completedAt,
+        cancelledAt,
+        // 일괄 ZIP 부분 성공 정책의 영구 추적 마크 (시드별 옵션, 기본 null)
+        lastExportFailureCode: o.lastExportFailureCode ?? null,
+        lastExportFailureAt,
         // Order.createdAt은 박제 createdAt과 동기화 (시연 시각 일치)
         createdAt,
         // Json 컬럼 — Prisma는 객체 그대로 받음 (cast 불필요, but 타입 호환 위해 assertion)
