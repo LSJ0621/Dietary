@@ -2,11 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  // 외부 이미지 호스트 — next/image가 거절하지 않게 등록.
-  //  - Unsplash: 시드의 끼니·표지 이미지
-  //  - localhost: backend가 /static/ 으로 서빙하는 사용자 업로드 (docker 호스트 포트)
-  //  - backend: docker compose 네트워크 내부 접근 (SSR 측)
+  // 이미지 옵티마이저 비활성 — docker compose 환경에서 옵티마이저는 SSR(frontend 컨테이너 안)
+  // 측에서 src URL을 fetch하는데, localhost:3001이 컨테이너 안에서 자기 자신을 가리켜
+  // backend 못 찾음 → 500. unoptimized는 브라우저가 직접 src로 fetch하므로 호스트 머신
+  // backend 정상 접근. 사용자 업로드 이미지는 최적화 가치 낮고, unsplash는 이미 적정 사이즈.
   images: {
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "http", hostname: "localhost" },
