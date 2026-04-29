@@ -2,28 +2,26 @@
 
 // 06-projects-form §5.4 — 기간 입력.
 // 두 date input + endDate < startDate 즉시 인라인 메시지 + (편집) 422 RANGE_SHRINK_ORPHANS_RECORDS 안전망.
-// shrinkError 동봉 시 인라인 메시지 + 자동 보정 버튼.
+// shrinkAffected 동봉 시 인라인 메시지로 "기록 N개가 함께 삭제됨"을 미리 알림.
+// 실제 확인은 폼 셸의 ConfirmShrinkDeletesDialog에서 진행한다.
 // `aria-live="polite"`로 안전망 메시지를 SR이 부드럽게 알림.
 
 import { useId } from "react";
-import { Wand2 } from "lucide-react";
-import type { MinimumRange } from "@/lib/types/project-form";
+import type { ShrinkAffected } from "@/lib/types/project-form";
 
 interface Props {
   startDate: string;
   endDate: string;
-  // 422 응답이 동반한 minimumRange — 인라인 안전망 메시지 + 자동 보정 버튼 노출.
-  shrinkError: MinimumRange | null;
+  // 422 응답이 동반한 영향받는 기록 정보 — 인라인 안내 메시지 노출.
+  shrinkAffected: ShrinkAffected | null;
   onChange: (next: { startDate: string; endDate: string }) => void;
-  onAutoFix: (range: MinimumRange) => void;
 }
 
 export function ProjectPeriodInput({
   startDate,
   endDate,
-  shrinkError,
+  shrinkAffected,
   onChange,
-  onAutoFix,
 }: Props) {
   const baseId = useId();
   const startId = `${baseId}-start`;
@@ -81,25 +79,17 @@ export function ProjectPeriodInput({
         </p>
       )}
 
-      {/* 422 안전망 — minimumRange 동봉 시 자동 보정 버튼 함께 노출 */}
-      {shrinkError && !orderViolation && (
-        <div className="projects-form-shrink-banner" aria-live="polite">
-          <p className="projects-form-shrink-text">
-            기록이 있는 날짜 바깥으로는 줄일 수 없어요.{" "}
-            <strong>
-              {shrinkError.startDate} ~ {shrinkError.endDate}
-            </strong>{" "}
-            범위 안에서 다시 골라 주세요.
-          </p>
-          <button
-            type="button"
-            className="projects-form-shrink-fix"
-            onClick={() => onAutoFix(shrinkError)}
-          >
-            <Wand2 size={13} strokeWidth={1.7} />
-            안전한 범위로 맞추기
-          </button>
-        </div>
+      {/* 422 안전망 — 잘려나갈 기록 수 미리 안내. 저장 시 다이얼로그가 한 번 더 확인. */}
+      {shrinkAffected && !orderViolation && (
+        <p
+          className="projects-form-shrink-banner"
+          role="status"
+          aria-live="polite"
+        >
+          이 기간으로 줄이면 기록{" "}
+          <strong>{shrinkAffected.affectedEntryCount}개</strong>가 함께
+          삭제돼요. 저장하면 한 번 더 확인할게요.
+        </p>
       )}
     </section>
   );

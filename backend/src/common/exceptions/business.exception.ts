@@ -8,7 +8,7 @@ import { ErrorCode } from '../error-code.enum';
  * @param code   ErrorCode enum 값 — 클라이언트가 분기에 사용
  * @param status HTTP 상태 코드 (400/404/409/413/422 등)
  * @param message 사람이 읽을 메시지 (한국어 OK)
- * @param extra  응답 본문에 함께 노출할 부가 정보 (예: minimumRange)
+ * @param extra  응답 본문에 함께 노출할 부가 정보 (예: affectedEntryCount/affectedDates)
  */
 export class BusinessException extends HttpException {
   constructor(

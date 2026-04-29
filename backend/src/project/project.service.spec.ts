@@ -47,16 +47,26 @@ describe('unit: ProjectService', () => {
       },
       dailyEntry: {
         findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      meal: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       // findAll의 latestOrderStatus 산출용 — projectId IN (...) 한 번의 raw query.
       // 03-history.md §11 BE-Hist-1: N+1 회피를 위해 groupBy 또는 raw로 일괄 조회.
       order: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-      // findAll 의 $transaction([count, findMany]) 호출 형태를 단순 Promise.all 로 대체
-      $transaction: jest
-        .fn()
-        .mockImplementation((queries: Promise<unknown>[]) => Promise.all(queries)),
+      // $transaction 두 형태 모두 처리:
+      //  - 배열: findAll 의 [count, findMany] → Promise.all
+      //  - 콜백: update() cascade soft delete → 콜백을 prisma 자체로 호출
+      $transaction: jest.fn().mockImplementation((arg: unknown) => {
+        if (typeof arg === 'function') {
+          return (arg as (tx: unknown) => unknown)(prisma);
+        }
+        return Promise.all(arg as Promise<unknown>[]);
+      }),
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -461,8 +471,88 @@ describe('unit: ProjectService', () => {
       const res = await service.update('cuid_p1', { name: '봄 v2' });
 
       expect(res.name).toBe('봄 v2');
-      // 기간 미변경 → 고아화 검사 건너뜀
+      // 기간 미변경 → 고아화 검사 건너뜀 (findMany 도 호출되면 안 됨)
       expect(prisma.dailyEntry.findFirst).not.toHaveBeenCalled();
+      expect(prisma.dailyEntry.findMany).not.toHaveBeenCalled();
+    });
+
+    it('기간 축소 시 confirmShrinkDeletes=true면 고아 기록을 cascade soft delete하고 프로젝트 기간을 갱신한다', async () => {
+      // 기존 프로젝트 조회
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      // 새 범위(2-10 ~ 4-20) 밖 고아 3건
+      prisma.dailyEntry.findMany.mockResolvedValue([
+        { id: 'd1', date: new Date('2026-02-03T00:00:00.000Z') },
+        { id: 'd2', date: new Date('2026-02-05T00:00:00.000Z') },
+        { id: 'd3', date: new Date('2026-04-25T00:00:00.000Z') },
+      ]);
+      prisma.meal.updateMany.mockResolvedValue({ count: 4 });
+      prisma.dailyEntry.updateMany.mockResolvedValue({ count: 3 });
+      prisma.project.update.mockResolvedValue({
+        ...baseProject,
+        startDate: new Date('2026-02-10T00:00:00.000Z'),
+        endDate: new Date('2026-04-20T00:00:00.000Z'),
+      });
+
+      const res = await service.update('cuid_p1', {
+        startDate: '2026-02-10',
+        endDate: '2026-04-20',
+        confirmShrinkDeletes: true,
+      });
+
+      // 응답 매핑 검증
+      expect(res.startDate).toBe('2026-02-10');
+      expect(res.endDate).toBe('2026-04-20');
+
+      // 트랜잭션 콜백 형태로 한 번 호출됨
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(typeof prisma.$transaction.mock.calls[0][0]).toBe('function');
+
+      // cascade 호출 검증 — meal 먼저, 그 다음 dailyEntry, 마지막에 project
+      expect(prisma.meal.updateMany).toHaveBeenCalledWith({
+        where: { dailyEntryId: { in: ['d1', 'd2', 'd3'] }, deletedAt: null },
+        data: { deletedAt: expect.any(Date) },
+      });
+      expect(prisma.dailyEntry.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['d1', 'd2', 'd3'] } },
+        data: { deletedAt: expect.any(Date) },
+      });
+
+      // 호출 순서 — meal → dailyEntry → project
+      const mealOrder = prisma.meal.updateMany.mock.invocationCallOrder[0];
+      const entryOrder = prisma.dailyEntry.updateMany.mock.invocationCallOrder[0];
+      const projectOrder = prisma.project.update.mock.invocationCallOrder[0];
+      expect(mealOrder).toBeLessThan(entryOrder);
+      expect(entryOrder).toBeLessThan(projectOrder);
+
+      // 부모/자식 동일 deletedAt 타임스탬프 (ERD §4.3)
+      const mealDeletedAt = prisma.meal.updateMany.mock.calls[0][0].data.deletedAt;
+      const entryDeletedAt =
+        prisma.dailyEntry.updateMany.mock.calls[0][0].data.deletedAt;
+      expect(mealDeletedAt).toBe(entryDeletedAt);
+    });
+
+    it('고아 0건이면 confirmShrinkDeletes 값 무관하게 평소대로 update한다', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      // 새 범위 밖 고아 0건
+      prisma.dailyEntry.findMany.mockResolvedValue([]);
+      prisma.project.update.mockResolvedValue({
+        ...baseProject,
+        endDate: new Date('2026-04-20T00:00:00.000Z'),
+      });
+
+      const res = await service.update('cuid_p1', {
+        endDate: '2026-04-20',
+        confirmShrinkDeletes: true,
+      });
+
+      expect(res.endDate).toBe('2026-04-20');
+      // cascade soft delete 미호출 — 고아가 없으므로
+      expect(prisma.meal.updateMany).not.toHaveBeenCalled();
+      expect(prisma.dailyEntry.updateMany).not.toHaveBeenCalled();
+      // 트랜잭션 콜백도 사용 안 함 (평소 update 경로)
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      // 평소 update 1회만
+      expect(prisma.project.update).toHaveBeenCalledTimes(1);
     });
   });
 

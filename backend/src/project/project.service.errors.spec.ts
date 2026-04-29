@@ -48,14 +48,23 @@ describe('unit: ProjectService — errors', () => {
       },
       dailyEntry: {
         findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      meal: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       // BE-Hist-1 — findAll이 latestOrderStatus 산출용 order.findMany 호출 (errors spec은 happy 경로 무관).
       order: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-      $transaction: jest
-        .fn()
-        .mockImplementation((queries: Promise<unknown>[]) => Promise.all(queries)),
+      // 배열/콜백 두 형태 모두 지원 — happy spec 과 동일 패턴
+      $transaction: jest.fn().mockImplementation((arg: unknown) => {
+        if (typeof arg === 'function') {
+          return (arg as (tx: unknown) => unknown)(prisma);
+        }
+        return Promise.all(arg as Promise<unknown>[]);
+      }),
     };
 
     const moduleRef = await Test.createTestingModule({
@@ -155,26 +164,14 @@ describe('unit: ProjectService — errors', () => {
   // ─────────────────────────── RANGE_SHRINK_ORPHANS_RECORDS (422) ───────────────────────────
 
   describe('RANGE_SHRINK_ORPHANS_RECORDS (422)', () => {
-    it('PATCH 로 기간 축소 시 범위 밖 기록이 있으면 422 + minimumRange 동봉', async () => {
+    it('confirmShrinkDeletes 미지정 + 고아 발생 시 422 + affectedEntryCount/affectedDates 동봉', async () => {
       prisma.project.findFirst.mockResolvedValue(baseProject);
 
-      // 고아화 후보 1건 — 새 범위(2-10 ~ 4-20) 바깥의 기록
-      prisma.dailyEntry.findFirst
-        .mockResolvedValueOnce({
-          // 첫 호출: 범위 밖 존재 여부 (truthy 면 OK)
-          id: 'd_orphan',
-          date: new Date('2026-02-03T00:00:00.000Z'),
-        })
-        // 두 번째 호출: earliest (asc 정렬)
-        .mockResolvedValueOnce({
-          id: 'd_earliest',
-          date: new Date('2026-02-03T00:00:00.000Z'),
-        })
-        // 세 번째 호출: latest (desc 정렬)
-        .mockResolvedValueOnce({
-          id: 'd_latest',
-          date: new Date('2026-04-21T00:00:00.000Z'),
-        });
+      // 고아 후보 2건 — 새 범위(2-10 ~ 4-20) 바깥
+      prisma.dailyEntry.findMany.mockResolvedValue([
+        { id: 'd_a', date: new Date('2026-02-04T00:00:00.000Z') },
+        { id: 'd_b', date: new Date('2026-02-05T00:00:00.000Z') },
+      ]);
 
       await expect(
         service.update('cuid_p1', {
@@ -183,16 +180,39 @@ describe('unit: ProjectService — errors', () => {
         }),
       ).rejects.toMatchObject({
         code: ErrorCode.RANGE_SHRINK_ORPHANS_RECORDS,
-        // BusinessException.extra → docs §5 응답 본문 minimumRange
         extra: {
-          minimumRange: {
-            startDate: '2026-02-03',
-            endDate: '2026-04-21',
-          },
+          affectedEntryCount: 2,
+          affectedDates: ['2026-02-04', '2026-02-05'],
         },
       });
 
-      // 거부됐으니 update 미호출
+      // 확인 안 됐으니 cascade soft delete · update 모두 미호출
+      expect(prisma.meal.updateMany).not.toHaveBeenCalled();
+      expect(prisma.dailyEntry.updateMany).not.toHaveBeenCalled();
+      expect(prisma.project.update).not.toHaveBeenCalled();
+    });
+
+    it('confirmShrinkDeletes=false 명시 + 고아 발생 시에도 동일하게 422', async () => {
+      prisma.project.findFirst.mockResolvedValue(baseProject);
+      prisma.dailyEntry.findMany.mockResolvedValue([
+        { id: 'd_a', date: new Date('2026-02-04T00:00:00.000Z') },
+        { id: 'd_b', date: new Date('2026-02-05T00:00:00.000Z') },
+      ]);
+
+      await expect(
+        service.update('cuid_p1', {
+          startDate: '2026-02-10',
+          endDate: '2026-04-20',
+          confirmShrinkDeletes: false,
+        }),
+      ).rejects.toMatchObject({
+        code: ErrorCode.RANGE_SHRINK_ORPHANS_RECORDS,
+        extra: {
+          affectedEntryCount: 2,
+          affectedDates: ['2026-02-04', '2026-02-05'],
+        },
+      });
+
       expect(prisma.project.update).not.toHaveBeenCalled();
     });
   });

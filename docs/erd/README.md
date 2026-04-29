@@ -121,6 +121,7 @@ DB 저장은 UTC, 표시는 프론트에서 KST 변환.
 
 **cascade 규칙**
 - 부모(Project) soft delete → 자식(DailyEntry·Order)에 **동일 `deletedAt` 타임스탬프**를 Service 계층에서 공유 부여. 타임스탬프가 같으면 "한 번에 사라진 그룹"으로 간주 → 복구 시에도 동일 타임스탬프 기준으로 되돌린다.
+- 동일 정책이 적용되는 부분 cascade 케이스: ① `DailyEntry` 단건 삭제 시 자식 `Meal`에 동일 `deletedAt` 부여 ② 프로젝트 기간 축소(FR-L1-P08, [erd/01-project.md §5.3](./01-project.md#53-service-계층-검증-db로-강제-불가))로 잘려나가는 `DailyEntry`+`Meal`에 동일 `deletedAt` 부여.
 - 복구 UI는 Post-MVP ([99-post-mvp §2.6](../prd/99-post-mvp.md)). 컬럼은 MVP부터 보유해야 후속 복구 기능이 스키마 변경 없이 붙는다.
 
 **외래키 동작**: 전 관계에서 `ON DELETE RESTRICT`. Soft delete 전제이므로 hard delete는 발생하지 않음. 부모가 살아있고 자식이 soft delete된 상태는 허용.

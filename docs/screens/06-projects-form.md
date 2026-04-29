@@ -48,7 +48,7 @@
 | **EditNotFound** | `/projects/{id}/edit` + 404 `PROJECT_NOT_FOUND` | Next.js `notFound()` |
 | **Loading** | 첫 fetch 대기 | 폼 형태 skeleton |
 | **Saving** | 저장·종료·표지 업로드 진행 중 | 액션 버튼 disabled + 스피너 |
-| **Error** | 5xx · 네트워크 · `RANGE_SHRINK_ORPHANS_RECORDS`(422) | 인라인 메시지(필드별) + 토스트(전역). 입력 데이터 보존 |
+| **Error** | 5xx · 네트워크 · `RANGE_SHRINK_ORPHANS_RECORDS`(422) | 다이얼로그(확인) + 인라인 메시지(필드별) + 토스트(전역). 입력 데이터 보존 |
 
 ---
 
@@ -118,7 +118,7 @@ placeholder: *"예: 2026 봄 다이어트"*
 | 시작일 — date input | 유효 날짜 |
 | 종료일 — date input, ≥ 시작일 | `endDate < startDate` 차단 (`INVALID_DATE_RANGE` 안전망) |
 
-**편집 모드 + 기간 축소** 시 `422 RANGE_SHRINK_ORPHANS_RECORDS` 응답에 `minimumRange` 동봉. 인라인 메시지: *"기록이 있는 날짜 바깥으로는 줄일 수 없어요. {minStart} ~ {minEnd} 범위 안에서 다시 골라 주세요."* + 자동 보정 버튼.
+**편집 모드 + 기간 축소** 시 1차 PATCH는 `422 RANGE_SHRINK_ORPHANS_RECORDS` + `affectedEntryCount`/`affectedDates` 응답. 프론트는 즉시 `ConfirmShrinkDeletesDialog`를 자동 오픈해 첫 5개 날짜를 칩으로 미리보기하고 6개 이상이면 "외 N개" suffix를 붙인다. 사용자가 [지우고 줄이기]를 누르면 같은 본문에 `confirmShrinkDeletes: true`를 실어 재호출 → 200. [취소] 시 폼 그대로 유지하고 인라인 메시지(*"이 기간으로 줄이면 기록 N개가 함께 삭제돼요. 저장하면 한 번 더 확인할게요."*)만 남긴다. 사용자가 기간을 다시 변경하면 인라인 메시지 즉시 사라짐.
 
 ### 5.5 액션 바
 | 버튼 | 노출 | 동작 |
@@ -152,7 +152,7 @@ placeholder: *"예: 2026 봄 다이어트"*
 | 저장 (Edit) | Edit | `PATCH /projects/{id}` 본문 (변경된 필드만 — 또는 전체 — 백엔드가 PartialType) |
 | 책 닫기 | Edit + 활성 | `PATCH /projects/{id}/close` (본문 없음) |
 | NewBlocked 진입 판정 | New | `GET /projects/active` 200이면 NewBlocked. 또는 `POST /projects` 시 409 응답 받아 사후 분기 |
-| 기간 축소 안전망 | Edit | `PATCH /projects/{id}` 422 `RANGE_SHRINK_ORPHANS_RECORDS` 응답의 `minimumRange.{startDate, endDate}` |
+| 기간 축소 시 기록 함께 삭제 | Edit | `PATCH /projects/{id}` 422 응답의 `affectedEntryCount`(number) / `affectedDates`(string[]). 사용자 확인 후 본문 `confirmShrinkDeletes: true`로 재호출 |
 
 ---
 
@@ -167,7 +167,7 @@ placeholder: *"예: 2026 봄 다이어트"*
 | 이름 50자 초과 | 입력 차단 + 카운터 강조 |
 | 기간 input 변경 | onChange dirty 마킹. `endDate < startDate` 즉시 인라인 메시지 |
 | 저장 클릭 | 사진 업로드 진행 중이면 대기 → POST 또는 PATCH → 성공 라우팅 + `revalidatePath` |
-| 저장 실패 422 (`RANGE_SHRINK_ORPHANS_RECORDS`) | 인라인 메시지 + `minimumRange`로 자동 보정 버튼 |
+| 저장 실패 422 (`RANGE_SHRINK_ORPHANS_RECORDS`) | `ConfirmShrinkDeletesDialog` 자동 오픈 + 인라인 메시지(취소 시 잔존) |
 | 저장 실패 409 (`ACTIVE_PROJECT_ALREADY_EXISTS`) | NewBlocked 카드로 전환 |
 | 책 닫기 클릭 | 다이얼로그 → `PATCH .../close` → `/`로 |
 | 취소 + 변경 있음 | 확인 다이얼로그 |
@@ -214,7 +214,7 @@ placeholder: *"예: 2026 봄 다이어트"*
 
 | ID | 화면 영역 | 현재 임시 대응 | 보강 후 동작 | 우선순위 |
 |----|----------|--------------|------------|--------|
-| **BE-PF1** ✅ | §5.4 기간 축소 안전망 (422 detail 운반) | ~~`apiFetch`가 비-2xx에서 단순 throw — `minimumRange` UI 안전망이 dead branch~~ | ✅ **0.1.2 완료** — `apiFetch`가 envelope 표준 4 필드(`statusCode`/`error`/`message`/`code`) 외 나머지를 `detail`로 추출 → `BusinessError.detail.minimumRange` 운반. 백엔드 envelope spread 정합 확인(`docs/api/01-project.md` 422 응답과 일치). `project-form-shell.tsx:271-279` 인라인 안전망·자동 보정 버튼 동작. 05 BE-E1·09 BE-AD5와 동일 PR | ~~중~~ ✅ |
+| **BE-PF1** ✅ | §5.4 기간 축소 안전망 (422 detail 운반) | ~~`apiFetch`가 비-2xx에서 단순 throw — `minimumRange` UI 안전망이 dead branch~~ | ✅ **0.1.2 완료** — `apiFetch`가 envelope 표준 4 필드(`statusCode`/`error`/`message`/`code`) 외 나머지를 `detail`로 추출 → `BusinessError.detail.affectedEntryCount`/`detail.affectedDates` 운반. 백엔드 envelope spread 정합 확인(`docs/api/01-project.md` 422 응답과 일치). `project-form-shell.tsx:271-279` 인라인 안전망·자동 보정 버튼 동작. 05 BE-E1·09 BE-AD5와 동일 PR | ~~중~~ ✅ |
 | **BE-PF2** ✅ | mock 페이지 간 mutation 영속화 (dev 한계) | ~~globalThis 싱글턴 + force-dynamic 패턴이지만 Turbopack RSC worker 격리로 같은 worker 안에서만 동작~~ | ✅ **0.2.0 해소** — 백엔드 단일 진실 전환으로 `lib/mock/`·`shouldUseMock` 분기 일괄 삭제. mutation은 실 DB에 영속, RSC `force-dynamic` + `router.refresh`로 모든 화면에 즉시 반영. dev/production 차이 없음 | ~~하~~ ✅ |
 
 ---
@@ -227,3 +227,4 @@ placeholder: *"예: 2026 봄 다이어트"*
 | 0.1.1 | 2026-04-27 | 화면 1차 구현 + 시니어 검증(2라운드 통과) — `getActiveProjectMock()` getter 통일(book-preview·admin 회귀 차단), 닫힌 책 history archive(BE-PF2 한계 인지), 사후 NewBlocked 활성 ID `getActiveProject()` fetch, 이름 카운터 헤딩 옆 분리, 표지 fail 라벨 *"다시 시도"* + nowrap, CoverUploader name prop alt 동적, CloseProjectDialog Button type 명시. §11 BE-PF1·PF2 박제 |
 | 0.1.2 | 2026-04-28 | **BE-PF1 ✅ 완료** — `apiFetch` 도메인 에러 매핑(05 BE-E1·09 BE-AD5와 일괄). `BusinessError.detail`로 `minimumRange` 운반 정합. `getActiveProject`·`getEntry`(api/project.ts)의 dead `if (res.status === 404) return null` 제거 → try/catch + `NO_ACTIVE_PROJECT`/`ENTRY_NOT_FOUND` 매핑으로 NoActive·EmptyDate 분기 보존. `mockUploadCoverImage` `UPLOAD_FAILED` → 백엔드 enum 정합 위해 `HTTP_ERROR`로 정렬(호출자 code 분기 X). 시니어 A·B 병렬 검증 통과 |
 | 0.2.0 | 2026-04-29 | **BE-PF2 ✅ 해소** — frontend mock dead code 일괄 정리. `lib/mock/` 13 파일 + `shouldUseMock` 분기 17건 + `NEXT_PUBLIC_USE_MOCK` env 삭제. mutation 영속화는 실 DB로 본질적 해소(dev/production 차이 없음). `caseId` 시그니처는 호환 위해 유지(파라미터 무시) |
+| 0.2 | 2026-04-29 | 기간 축소 정책 변경 — 거부 → 확인 후 함께 삭제. `confirmShrinkDeletes` 플래그 + 422 응답 detail이 `affectedEntryCount`/`affectedDates`로 변경. 자동 보정 버튼 제거. |

@@ -92,7 +92,7 @@ CREATE UNIQUE INDEX project_active_unique
 
 ### 5.3 Service 계층 검증 (DB로 강제 불가)
 
-- **프로젝트 기간 축소 시 기록 고아화 방지** (FR-L1-P08): 편집 요청의 새 `startDate`·`endDate` 범위 밖에 `DailyEntry`(soft delete 제외)가 1건이라도 존재하면 거부한다. 응답 메시지에는 "축소 가능한 최소 범위"(가장 이른 기록일 ~ 가장 늦은 기록일)를 함께 반환해 클라이언트가 사용자에게 안내할 수 있게 한다.
+- **프로젝트 기간 축소 시 기록 함께 삭제** (FR-L1-P08): 편집 요청의 새 `startDate`·`endDate` 범위 밖에 `DailyEntry`(soft delete 제외)가 1건 이상 존재하면 1차 응답으로 `RANGE_SHRINK_ORPHANS_RECORDS(422)` + 영향 정보(`affectedEntryCount`/`affectedDates`) 반환. 클라이언트가 사용자 확인을 받은 뒤 본문에 `confirmShrinkDeletes: true`를 실어 재호출하면 잘려나가는 `DailyEntry` 및 자식 `Meal`을 cascade soft delete([README §4.3](./README.md#43-soft-delete) 부모/자식 동일 `deletedAt` 정책 — daily-entry 단건 삭제 케이스와 동일 적용)하면서 프로젝트 기간을 갱신한다. soft delete·기간 갱신은 한 트랜잭션으로 묶어 원자성을 보장한다.
 - **표지 이미지 덮어쓰기 금지** (FR-L1-P07): 새 표지 업로드는 새 파일명으로 저장. 이미 박제된 주문 스냅샷이 기존 `coverImagePath`를 참조하므로 원본을 덮으면 과거 주문의 책 표지가 깨진다 (ADR-0005 스냅샷 불변성, ERD `03-meal.md §4.2`와 동일 원칙).
 
 ---

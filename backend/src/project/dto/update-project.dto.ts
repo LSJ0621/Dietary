@@ -1,4 +1,4 @@
-import { IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Length, Matches } from 'class-validator';
 
 /**
  * PATCH /projects/:id 요청 본문.
@@ -28,6 +28,13 @@ export class UpdateProjectDto {
   @IsOptional()
   @IsString()
   coverImagePath?: string | null;
+
+  // 기간 축소 시 잘려나갈 기록을 함께 soft delete 할지 여부.
+  // false/미지정이고 고아 기록이 존재하면 422(RANGE_SHRINK_ORPHANS_RECORDS) — 다이얼로그 노출.
+  // true 면 cascade soft delete + 기간 갱신을 한 트랜잭션으로 진행.
+  @IsOptional()
+  @IsBoolean()
+  confirmShrinkDeletes?: boolean;
 }
 
 /**

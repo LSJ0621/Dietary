@@ -8,7 +8,7 @@
 //   ④ 클라이언트 검증(이름·기간 순서·1~50자) → 저장 disabled 사유
 //   ⑤ Cmd/Ctrl+S 단축키 (§7)
 //   ⑥ 저장/닫기 결과 라우팅(referrer fallback + revalidate)
-//   ⑦ 서버 422 RANGE_SHRINK_ORPHANS_RECORDS 안전망(§5.4) — minimumRange를 PeriodInput에 전달
+//   ⑦ 서버 422 RANGE_SHRINK_ORPHANS_RECORDS — affectedEntryCount/affectedDates를 받아 ConfirmShrinkDeletesDialog 자동 오픈, 확인 시 confirmShrinkDeletes:true로 재호출
 //   ⑧ 서버 409 ACTIVE_PROJECT_ALREADY_EXISTS 사후 분기 — NewBlocked로 교체
 //
 // react-hook-form + zod 미도입: 05-entry와 동일 사유.
@@ -36,8 +36,8 @@ import {
 import { Button } from "@/components/ui/button";
 import type { Project } from "@/lib/types/project";
 import type {
-  MinimumRange,
   ProjectFormValues,
+  ShrinkAffected,
 } from "@/lib/types/project-form";
 import { BusinessError } from "@/lib/api/client";
 import {
@@ -52,6 +52,7 @@ import { ProjectNameInput } from "./project-name-input";
 import { ProjectPeriodInput } from "./project-period-input";
 import { ProjectActionBar } from "./project-action-bar";
 import { CloseProjectDialog } from "./close-project-dialog";
+import { ConfirmShrinkDeletesDialog } from "./confirm-shrink-deletes-dialog";
 import { NewBlockedCard } from "./new-blocked-card";
 
 interface Props {
@@ -125,9 +126,12 @@ export function ProjectFormShell({ initialProject }: Props) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  // 422 RANGE_SHRINK_ORPHANS_RECORDS 안전망 상태 — 서버에서 받은 minimumRange.
-  // 자동 보정 또는 사용자 수동 변경 시 null로 리셋.
-  const [shrinkError, setShrinkError] = useState<MinimumRange | null>(null);
+  // 422 RANGE_SHRINK_ORPHANS_RECORDS 안전망 상태 — 서버에서 받은 영향받는 기록 정보.
+  // 사용자가 기간을 다시 바꾸거나 다이얼로그 확인을 마치면 null로 리셋.
+  const [shrinkAffected, setShrinkAffected] =
+    useState<ShrinkAffected | null>(null);
+  // 확인 다이얼로그 open 상태 — 422 응답을 받으면 자동으로 true.
+  const [confirmShrinkOpen, setConfirmShrinkOpen] = useState(false);
 
   // 409 ACTIVE_PROJECT_ALREADY_EXISTS 사후 분기 — 저장 시 받으면 NewBlocked로 교체.
   // detail에 활성 책의 id가 없을 수 있어, 진입 시 RSC 사전 차단이 정 경로.
@@ -158,21 +162,13 @@ export function ProjectFormShell({ initialProject }: Props) {
   const handlePeriodChange = useCallback(
     (next: { startDate: string; endDate: string }) => {
       setValues((prev) => ({ ...prev, ...next }));
-      // 사용자가 기간을 바꾸면 이전 422 안전망 메시지는 더 이상 유효하지 않음.
-      if (shrinkError) setShrinkError(null);
+      // 사용자가 기간을 바꾸면 이전 422 안전망은 더 이상 유효하지 않음.
+      // 다이얼로그가 열려 있을 일은 거의 없지만 안전망으로 같이 닫는다.
+      if (shrinkAffected) setShrinkAffected(null);
+      if (confirmShrinkOpen) setConfirmShrinkOpen(false);
     },
-    [shrinkError],
+    [shrinkAffected, confirmShrinkOpen],
   );
-
-  const handleAutoFix = useCallback((range: MinimumRange) => {
-    setValues((prev) => ({
-      ...prev,
-      startDate: range.startDate,
-      endDate: range.endDate,
-    }));
-    setShrinkError(null);
-    toast.success("안전한 범위로 맞췄어요. 다시 저장해 보세요.");
-  }, []);
 
   const handleCoverUploaded = useCallback((path: string) => {
     setValues((prev) => ({ ...prev, coverImagePath: path }));
@@ -264,15 +260,56 @@ export function ProjectFormShell({ initialProject }: Props) {
     ],
   );
 
-  // 422·409 ErrorCode 분기 — minimumRange 안전망 / NewBlocked 사후 전환.
+  // 다이얼로그에서 "지우고 줄이기" — 같은 본문에 confirmShrinkDeletes:true 합쳐 PATCH 재호출.
+  // 단순화를 위해 dirty 본문은 diffPatch로 다시 계산. 200 응답이면 평소 라우팅.
+  const handleConfirmShrinkDeletes = useCallback(async () => {
+    if (!initialProject || saving) return;
+    const body = diffPatch(initial, values);
+    setSaving(true);
+    try {
+      const updated = await updateProject(initialProject.id, {
+        ...body,
+        confirmShrinkDeletes: true,
+      });
+      toast.success("책을 수정했어요.");
+      setShrinkAffected(null);
+      setConfirmShrinkOpen(false);
+      navigateTo(
+        updated.status === "active" ? "/project" : `/history/${updated.id}`,
+      );
+    } catch (err) {
+      if (err instanceof BusinessError) {
+        await handleBusinessError(err);
+      } else {
+        toast.error("저장에 실패했어요. 잠시 후 다시 시도해 주세요.");
+      }
+    } finally {
+      setSaving(false);
+    }
+    // handleBusinessError는 컴포넌트 내부 함수라 closure로 항상 최신 — deps에 추가 불필요.
+  }, [initialProject, saving, initial, values, navigateTo]);
+
+  // 422·409 ErrorCode 분기 — 기간 축소 확인 다이얼로그 / NewBlocked 사후 전환.
   async function handleBusinessError(err: BusinessError): Promise<void> {
     if (err.code === "RANGE_SHRINK_ORPHANS_RECORDS") {
-      const detail = err.detail as { minimumRange?: MinimumRange } | undefined;
-      if (detail?.minimumRange) {
-        setShrinkError(detail.minimumRange);
-        toast.warning(err.message);
+      const detail = err.detail as
+        | { affectedEntryCount?: number; affectedDates?: string[] }
+        | undefined;
+      if (
+        detail &&
+        typeof detail.affectedEntryCount === "number" &&
+        Array.isArray(detail.affectedDates)
+      ) {
+        setShrinkAffected({
+          affectedEntryCount: detail.affectedEntryCount,
+          affectedDates: detail.affectedDates,
+        });
+        setConfirmShrinkOpen(true);
         return;
       }
+      // detail 누락 시 폴백 — 일반 토스트로 떨어트림.
+      toast.error(err.message);
+      return;
     }
     if (err.code === "ACTIVE_PROJECT_ALREADY_EXISTS") {
       // NewBlockedCard "지금 책 닫기"는 정확한 활성 ID가 필요함(closeProject가 ID 매치 검증).
@@ -368,9 +405,8 @@ export function ProjectFormShell({ initialProject }: Props) {
       <ProjectPeriodInput
         startDate={values.startDate}
         endDate={values.endDate}
-        shrinkError={shrinkError}
+        shrinkAffected={shrinkAffected}
         onChange={handlePeriodChange}
-        onAutoFix={handleAutoFix}
       />
 
       <ProjectActionBar
@@ -387,6 +423,14 @@ export function ProjectFormShell({ initialProject }: Props) {
         open={closeOpen}
         onOpenChange={setCloseOpen}
         onConfirm={handleCloseProject}
+      />
+
+      <ConfirmShrinkDeletesDialog
+        open={confirmShrinkOpen}
+        onOpenChange={setConfirmShrinkOpen}
+        affected={shrinkAffected}
+        pending={saving}
+        onConfirm={handleConfirmShrinkDeletes}
       />
 
       {/* dirty 가드 — 변경 사항 폐기 확인 */}

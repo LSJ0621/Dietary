@@ -6,7 +6,7 @@
 //   { statusCode, error, message, code, ...extra }
 //
 // 여기서 `extra`는 BusinessException 생성자에 넘긴 부가 페이로드가 spread된 결과다.
-// 예: RANGE_SHRINK_ORPHANS_RECORDS는 `{ minimumRange: { from, to } }`를 함께 던진다.
+// 예: RANGE_SHRINK_ORPHANS_RECORDS는 `{ affectedEntryCount, affectedDates }`를 함께 던진다.
 //
 // 본 모듈은 비-2xx 응답을 BusinessError로 변환해, 호출자가 도메인 분기 패턴
 // (`err instanceof BusinessError && err.code === "X"`)을 일관되게 쓰게 한다.
@@ -37,8 +37,8 @@ function resolveApiBase(): string {
 // status·code·detail 시그니처는 BusinessException(extra)와 1:1 정합.
 //
 // detail은 표준 4개 필드(statusCode·error·message·code)를 제외한 나머지 페이로드.
-// 예: RANGE_SHRINK_ORPHANS_RECORDS의 경우 `{ minimumRange: { from, to } }`.
-// 호출자는 `(err.detail as { minimumRange?: ... }).minimumRange` 형태로 좁혀서 사용.
+// 예: RANGE_SHRINK_ORPHANS_RECORDS의 경우 `{ affectedEntryCount, affectedDates }`.
+// 호출자는 `(err.detail as { affectedEntryCount?: number; affectedDates?: string[] })` 형태로 좁혀서 사용.
 export class BusinessError extends Error {
   readonly status: number;
   readonly code: string;

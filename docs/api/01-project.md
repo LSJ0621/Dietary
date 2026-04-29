@@ -178,6 +178,7 @@
 | `startDate` | string (YYYY-MM-DD) | 새 시작일 |
 | `endDate` | string (YYYY-MM-DD) | 새 종료일. 본문에 포함된다면 `startDate` 이상이어야 함 |
 | `coverImagePath` | string \| null | #7 임시 업로드 응답으로 받은 경로. `null`이면 표지 제거 |
+| `confirmShrinkDeletes` | boolean | (기본 false) 기간 축소로 기록이 잘려나갈 때 함께 삭제할지 명시. true가 아니면 422로 거부 |
 
 **성공 응답** — `200 OK`
 
@@ -189,28 +190,26 @@
 |------|------|------|
 | 404 | `PROJECT_NOT_FOUND` | 존재하지 않음 |
 | 400 | `INVALID_DATE_RANGE` | `endDate < startDate` (둘 중 하나만 본문에 있어도 기존 값과 비교) |
-| 422 | `RANGE_SHRINK_ORPHANS_RECORDS` | 새 기간이 기존 기록을 고아화시킴 (FR-L1-P08). 응답 본문에 축소 가능한 최소 범위 동봉 |
+| 422 | `RANGE_SHRINK_ORPHANS_RECORDS` | 새 기간 밖에 기록이 존재해 사용자 확인이 필요함 (FR-L1-P08). 응답 본문에 영향 정보 동봉 — `confirmShrinkDeletes:true`로 재호출 시 진행 |
 | 400 | `EMPTY_PATCH_BODY` | 본문에 갱신할 필드가 하나도 없음 |
 | 400 | `VALIDATION_FAILED` | 길이·형식 위반 |
 
-**기록 고아화 에러 응답 예시**
+**기록 함께 삭제 확인 응답 예시**
 
 ```json
 {
   "statusCode": 422,
   "error": "Unprocessable Entity",
-  "message": "축소된 기간 밖에 기록이 존재합니다.",
+  "message": "삭제될 기간 안에 기록이 존재합니다.",
   "code": "RANGE_SHRINK_ORPHANS_RECORDS",
-  "minimumRange": {
-    "startDate": "2026-02-03",
-    "endDate": "2026-04-21"
-  }
+  "affectedEntryCount": 2,
+  "affectedDates": ["2026-02-04", "2026-02-05"]
 }
 ```
 
 **비즈니스 규칙**
 
-- FR-L1-P08 기간 축소 검증 — 새 `startDate`·`endDate` 범위 밖에 `DailyEntry`(soft delete 제외)가 1건이라도 있으면 거부. ERD `01-project.md §5.3`이 단일 관리. 응답의 `minimumRange`는 실제 기록의 가장 이른 날 ~ 가장 늦은 날.
+- FR-L1-P08 — 기간을 자유롭게 조정 가능. 새 범위 밖에 `DailyEntry`(soft delete 제외)가 있으면 1차 호출은 422로 거부하고 응답에 `affectedEntryCount`/`affectedDates`(asc 정렬) 동봉. 클라이언트가 사용자 확인을 받은 뒤 같은 본문 + `confirmShrinkDeletes: true`로 재호출하면 **잘려나가는 `DailyEntry`와 자식 `Meal`을 cascade soft delete**(동일 `deletedAt` 타임스탬프)하면서 기간을 갱신한다. 한 트랜잭션으로 묶어 원자성 보장 (ERD `01-project.md §4.3` 부모/자식 동일 deletedAt 정책 준수).
 - 표지 교체 — 새 `coverImagePath`로 갱신. 기존 박제된 주문의 표지는 영향받지 않는다 (ADR-0005). `null` 전달 시 표지 제거.
 - 활성·종료 상태 무관하게 편집 가능 (FR-L1-P06). 단, 종료 프로젝트의 `endDate`를 미래로 늘려도 자동으로 `active`로 되돌아가지 않는다 (ERD `01-project.md §6` 단방향 전이).
 

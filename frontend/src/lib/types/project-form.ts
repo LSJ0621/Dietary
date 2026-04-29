@@ -16,11 +16,11 @@ export interface CoverImageUploadResponse {
   coverImagePath: string;
 }
 
-// 422 RANGE_SHRINK_ORPHANS_RECORDS 응답에 동봉되는 보정 가능한 최소 범위.
-// `BusinessError.detail`로 함께 던져 인라인 안전망 + 자동 보정 버튼이 사용한다.
-export interface MinimumRange {
-  startDate: string; // YYYY-MM-DD
-  endDate: string;
+// 422 RANGE_SHRINK_ORPHANS_RECORDS 응답에 동봉되는 영향받는 기록 정보.
+// 사용자가 다이얼로그에서 확인을 누르면 같은 본문 + confirmShrinkDeletes:true로 재호출한다.
+export interface ShrinkAffected {
+  affectedEntryCount: number;
+  affectedDates: string[]; // YYYY-MM-DD asc
 }
 
 // `POST /projects` / `PATCH /projects/{id}` 본문 (Partial은 PATCH 한정).
@@ -32,4 +32,7 @@ export interface CreateProjectInput {
 }
 
 // PATCH는 PartialType — 모든 필드 선택. 단 1개 이상 필수.
-export type UpdateProjectInput = Partial<CreateProjectInput>;
+// confirmShrinkDeletes는 신규 프로젝트엔 의미 없으므로 PATCH 전용으로 별도 확장.
+export type UpdateProjectInput = Partial<CreateProjectInput> & {
+  confirmShrinkDeletes?: boolean;
+};

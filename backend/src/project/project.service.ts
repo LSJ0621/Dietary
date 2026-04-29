@@ -278,37 +278,59 @@ export class ProjectService {
     }
 
     // 기간 축소 시 기존 기록 고아화 검사 (FR-L1-P08)
+    // 정책: 거부가 아니라 "확인 후 cascade soft delete + 기간 갱신" 으로 진행.
     if (dto.startDate !== undefined || dto.endDate !== undefined) {
-      const orphan = await this.prisma.dailyEntry.findFirst({
+      const orphans = await this.prisma.dailyEntry.findMany({
         where: {
           projectId: id,
           deletedAt: null,
           OR: [{ date: { lt: newStart } }, { date: { gt: newEnd } }],
         },
+        select: { id: true, date: true },
+        orderBy: { date: 'asc' },
       });
-      if (orphan) {
-        const earliest = await this.prisma.dailyEntry.findFirst({
-          where: { projectId: id, deletedAt: null },
-          orderBy: { date: 'asc' },
-        });
-        const latest = await this.prisma.dailyEntry.findFirst({
-          where: { projectId: id, deletedAt: null },
-          orderBy: { date: 'desc' },
-        });
-        throw new BusinessException(
-          ErrorCode.RANGE_SHRINK_ORPHANS_RECORDS,
-          422,
-          '축소된 기간 밖에 기록이 존재합니다.',
-          {
-            minimumRange: {
-              startDate: formatDateOnly(earliest!.date),
-              endDate: formatDateOnly(latest!.date),
+
+      if (orphans.length > 0) {
+        // 사용자가 다이얼로그에서 확인하기 전이면 422 — 영향 받는 건수·날짜를 동봉.
+        if (dto.confirmShrinkDeletes !== true) {
+          throw new BusinessException(
+            ErrorCode.RANGE_SHRINK_ORPHANS_RECORDS,
+            422,
+            '삭제될 기간 안에 기록이 존재합니다.',
+            {
+              affectedEntryCount: orphans.length,
+              affectedDates: orphans.map((o) => formatDateOnly(o.date)),
             },
-          },
-        );
+          );
+        }
+
+        // 확인됨 → cascade soft delete + 프로젝트 갱신을 한 트랜잭션으로 묶음.
+        // ERD §4.3 — 부모/자식 동일 deletedAt 타임스탬프 (daily-entry.service.ts:241-251 패턴 동일).
+        const orphanIds = orphans.map((o) => o.id);
+        const now = new Date();
+        const data: Prisma.ProjectUpdateInput = {};
+        if (dto.name !== undefined) data.name = dto.name;
+        if (dto.startDate !== undefined) data.startDate = newStart;
+        if (dto.endDate !== undefined) data.endDate = newEnd;
+        if (dto.coverImagePath !== undefined) data.coverImagePath = dto.coverImagePath;
+
+        const updated = await this.prisma.$transaction(async (tx) => {
+          // 자식 Meal 먼저 — 부모/자식 동일 deletedAt 보장
+          await tx.meal.updateMany({
+            where: { dailyEntryId: { in: orphanIds }, deletedAt: null },
+            data: { deletedAt: now },
+          });
+          await tx.dailyEntry.updateMany({
+            where: { id: { in: orphanIds } },
+            data: { deletedAt: now },
+          });
+          return tx.project.update({ where: { id }, data });
+        });
+        return toProjectResponse(updated);
       }
     }
 
+    // 고아 0건 — confirmShrinkDeletes 값과 무관하게 평소대로 update.
     const data: Prisma.ProjectUpdateInput = {};
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.startDate !== undefined) data.startDate = newStart;
