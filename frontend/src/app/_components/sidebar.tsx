@@ -163,8 +163,8 @@ export function Sidebar() {
         aria-hidden={collapsed}
       >
         <div className="diet-sidebar-head">
-          <Link href="/" className="diet-logo" aria-label="SweetBook 홈">
-            SweetBook
+          <Link href="/" className="diet-logo" aria-label="Dietary 홈">
+            Dietary
           </Link>
           <button
             type="button"

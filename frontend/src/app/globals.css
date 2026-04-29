@@ -6144,10 +6144,13 @@
   margin-left: auto;
   transition: transform 160ms ease;
   color: #6b6f68;
+  /* 접힘 — 왼쪽을 가리킴(▼ 아이콘을 -90도 회전) */
+  transform: rotate(-90deg);
 }
 
 .diet-nav-parent .diet-nav-chevron.is-expanded {
-  transform: rotate(180deg);
+  /* 펼침 — 아래로 향함 */
+  transform: rotate(0deg);
 }
 
 /* 부모 노드에서 ::before 활성 마커는 표시하지 않음 — 활성은 자식이 가짐 */
