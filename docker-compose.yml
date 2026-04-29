@@ -43,6 +43,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # frontend SSR fetch가 backend ready 전에 시도되면 fetch failed.
+    # /api/dashboard 응답 200을 healthy 기준으로 (시드·migrate 끝난 시점).
+    # node 내장 fetch 사용 — alpine 이미지에 별도 패키지 설치 불필요.
+    healthcheck:
+      test: ['CMD-SHELL', 'node -e "fetch(\"http://localhost:3001/api/dashboard\").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
 
   frontend:
     build:
@@ -65,7 +74,8 @@ services:
       - /app/node_modules
       - /app/.next
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
   # ====== Test profile ======
   # `docker-compose --profile test up --abort-on-container-exit` 한 줄로
